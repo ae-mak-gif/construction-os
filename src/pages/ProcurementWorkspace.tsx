@@ -9,7 +9,7 @@ import { formatCurrency, formatDateShort } from '@/utils/format';
 
 type RequestRow = {
   id: string; requestNumber: string; description: string; projectId: string; project: string;
-  amount: number; status: string; requiredDate: string; notes: string;
+  amount: number; quantity: number; unit: string; status: string; requiredDate: string; notes: string;
 };
 type PurchaseOrderRow = {
   id: string; poNumber: string; projectId: string; project: string; supplierId: string;
@@ -21,9 +21,10 @@ const parseQuantity = (notes: string) => {
   const match = notes.match(/Quantity:\s*([0-9.]+)/i);
   return match ? Number(match[1]) : 1;
 };
+const parseUnit = (notes: string) => notes.match(/Quantity:\s*[0-9.]+\s+(.+)$/i)?.[1]?.trim() || 'pcs';
 
 export function ProcurementWorkspace() {
-  const { records, create, update, refresh } = useBuildFlowData();
+  const { records, create, refresh } = useBuildFlowData();
   const { membership } = useAuth();
   const [canCreate, setCanCreate] = useState(false);
   const [canApprove, setCanApprove] = useState(false);
@@ -68,6 +69,8 @@ export function ProcurementWorkspace() {
     projectId: String(row.project_id ?? ''),
     project: String(projectById.get(String(row.project_id))?.name ?? 'Unassigned project'),
     amount: Number(row.estimated_amount ?? 0),
+    quantity: Number(row.quantity ?? parseQuantity(String(row.notes ?? ''))),
+    unit: String(row.unit ?? parseUnit(String(row.notes ?? ''))),
     status: String(row.status ?? 'pending'),
     requiredDate: String(row.required_date ?? ''),
     notes: String(row.notes ?? ''),
@@ -105,8 +108,10 @@ export function ProcurementWorkspace() {
         description: requestForm.description.trim(),
         status: 'pending',
         estimated_amount: amount,
+        quantity,
+        unit: requestForm.unit.trim() || 'pcs',
         required_date: requestForm.requiredDate || null,
-        notes: `Quantity: ${quantity} ${requestForm.unit.trim() || 'units'}`,
+        notes: null,
       });
       await refresh();
       setShowRequest(false);
@@ -128,30 +133,18 @@ export function ProcurementWorkspace() {
     }
     setBusy(true); setError(''); setNotice('');
     try {
-      const subtotal = quantity * unitPrice;
-      const order = await create('purchase_orders', {
-        project_id: selectedRequestRow.projectId || null,
-        supplier_id: poForm.supplierId,
-        purchase_request_id: selectedRequestRow.id,
-        po_number: poForm.poNumber.trim(),
-        status: 'draft',
-        order_date: today(),
-        expected_delivery_date: poForm.expectedDate || null,
-        subtotal,
-        tax_amount: 0,
-        total_amount: subtotal,
-        notes: `Created from request ${selectedRequestRow.requestNumber}`,
+      if (!membership?.organization_id) throw new Error('Your active organisation could not be verified. Sign in again and retry.');
+      const { error: orderError } = await supabase.rpc('create_purchase_order_from_request', {
+        target_organization_id: membership.organization_id,
+        target_purchase_request_id: selectedRequestRow.id,
+        target_supplier_id: poForm.supplierId,
+        target_po_number: poForm.poNumber.trim(),
+        target_quantity: quantity,
+        target_unit: poForm.unit.trim() || selectedRequestRow.unit || 'pcs',
+        target_unit_price: unitPrice,
+        target_expected_delivery_date: poForm.expectedDate || null,
       });
-      await create('purchase_order_items', {
-        purchase_order_id: order.id,
-        description: selectedRequestRow.description,
-        quantity,
-        unit: poForm.unit.trim() || 'pcs',
-        unit_price: unitPrice,
-        total_price: subtotal,
-      });
-      await update('purchase_orders', order.id, { status: 'ordered' });
-      await update('purchase_requests', selectedRequestRow.id, { status: 'ordered' });
+      if (orderError) throw new Error(orderError.message);
       await refresh();
       setSelectedRequest(null);
       setPoForm({ supplierId: '', poNumber: '', quantity: '1', unit: 'pcs', unitPrice: '', expectedDate: '' });
@@ -197,7 +190,7 @@ export function ProcurementWorkspace() {
     {notice && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
     <Card><CardHeader title="Procurement sequence" subtitle="Each stage is recorded against the live organisation workspace." /><CardBody><div className="flex flex-wrap items-center gap-2 text-xs font-medium text-gray-600">{['Request','Approval & PO','Supplier delivery','Goods receipt','Inventory update'].map((step,index)=><div key={step} className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-100 text-brand-700">{index+1}</span>{step}{index<4&&<ArrowRight size={13} className="text-gray-300" />}</div>)}</div></CardBody></Card>
     <Card><CardHeader title="Purchase requests" subtitle={`${requests.length} live requests`} /><CardBody><div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead><tr className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500"><th className="px-3 py-3">Request</th><th className="px-3 py-3">Description</th><th className="px-3 py-3">Project</th><th className="px-3 py-3">Estimated</th><th className="px-3 py-3">Required</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Action</th></tr></thead><tbody>
-      {requests.map((row)=><tr key={row.id} className="border-b border-gray-100"><td className="px-3 py-3 font-mono text-xs text-gray-500">{row.requestNumber}</td><td className="px-3 py-3 font-medium text-gray-800">{row.description}<p className="mt-1 text-xs text-gray-400">{row.notes}</p></td><td className="px-3 py-3 text-gray-500">{row.project}</td><td className="px-3 py-3">{formatCurrency(row.amount)}</td><td className="px-3 py-3 text-gray-500">{formatDateShort(row.requiredDate)}</td><td className="px-3 py-3"><StatusBadge status={statusLabel(row.status)} /></td><td className="px-3 py-3">{canApprove && row.status === 'pending' && <button type="button" onClick={()=>{setSelectedRequest(row.id);setPoForm({supplierId:'',poNumber:`PO-${new Date().getFullYear()}-${String(purchaseOrders.length+1).padStart(3,'0')}`,quantity:String(parseQuantity(row.notes)),unit:row.notes.split(' ').slice(2).join(' ')||'pcs',unitPrice:row.amount>0?(row.amount/Math.max(1,parseQuantity(row.notes))).toFixed(2):'',expectedDate:row.requiredDate});setError('');}} className="text-xs font-semibold text-brand-700 hover:text-brand-900">Approve & create PO</button>}</td></tr>)}
+      {requests.map((row)=><tr key={row.id} className="border-b border-gray-100"><td className="px-3 py-3 font-mono text-xs text-gray-500">{row.requestNumber}</td><td className="px-3 py-3 font-medium text-gray-800">{row.description}<p className="mt-1 text-xs text-gray-400">{row.notes}</p></td><td className="px-3 py-3 text-gray-500">{row.project}</td><td className="px-3 py-3">{formatCurrency(row.amount)}</td><td className="px-3 py-3 text-gray-500">{formatDateShort(row.requiredDate)}</td><td className="px-3 py-3"><StatusBadge status={statusLabel(row.status)} /></td><td className="px-3 py-3">{canApprove && row.status === 'pending' && <button type="button" onClick={()=>{setSelectedRequest(row.id);setPoForm({supplierId:'',poNumber:`PO-${new Date().getFullYear()}-${String(purchaseOrders.length+1).padStart(3,'0')}`,quantity:String(row.quantity),unit:row.unit,unitPrice:row.amount>0?(row.amount/Math.max(1,row.quantity)).toFixed(2):'',expectedDate:row.requiredDate});setError('');}} className="text-xs font-semibold text-brand-700 hover:text-brand-900">Approve & create PO</button>}</td></tr>)}
       {requests.length===0&&<tr><td colSpan={7} className="px-3 py-8 text-center text-sm text-gray-400">No purchase requests have been recorded.</td></tr>}
     </tbody></table></div></CardBody></Card>
     <Card><CardHeader title="Purchase orders" subtitle={`${purchaseOrders.length} live purchase orders`} /><CardBody><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead><tr className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500"><th className="px-3 py-3">PO number</th><th className="px-3 py-3">Project</th><th className="px-3 py-3">Supplier</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Expected</th><th className="px-3 py-3">Status</th></tr></thead><tbody>{purchaseOrders.map((po)=><tr key={po.id} className="border-b border-gray-100"><td className="px-3 py-3 font-mono text-xs">{po.poNumber}</td><td className="px-3 py-3">{po.project}</td><td className="px-3 py-3">{po.supplier}</td><td className="px-3 py-3 font-semibold">{formatCurrency(po.total)}</td><td className="px-3 py-3">{formatDateShort(po.expectedDate)}</td><td className="px-3 py-3"><StatusBadge status={po.status.replace('_',' ')} /></td></tr>)}{purchaseOrders.length===0&&<tr><td colSpan={6} className="px-3 py-8 text-center text-sm text-gray-400">No purchase orders have been issued.</td></tr>}</tbody></table></div></CardBody></Card>
@@ -205,6 +198,6 @@ export function ProcurementWorkspace() {
 
     {showRequest && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"><form onSubmit={(event)=>void submitRequest(event)} className="w-full max-w-xl space-y-4 rounded-2xl bg-white p-6 shadow-xl"><div className="flex items-center justify-between"><h3 className="text-lg font-semibold">New purchase request</h3><button type="button" onClick={()=>setShowRequest(false)} className="text-sm text-gray-500">Close</button></div><label className="block text-sm font-medium text-gray-700">Item / description<input required value={requestForm.description} onChange={(event)=>setRequestForm({...requestForm,description:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label><label className="block text-sm font-medium text-gray-700">Project<select value={requestForm.projectId} onChange={(event)=>setRequestForm({...requestForm,projectId:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2"><option value="">General / not project linked</option>{projects.map((project)=><option key={project.id} value={project.id}>{String(project.name)}</option>)}</select></label><div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium text-gray-700">Quantity<input required type="number" min="0.01" step="0.01" value={requestForm.quantity} onChange={(event)=>setRequestForm({...requestForm,quantity:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label><label className="text-sm font-medium text-gray-700">Unit<input value={requestForm.unit} onChange={(event)=>setRequestForm({...requestForm,unit:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label></div><div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium text-gray-700">Estimated amount<input type="number" min="0" step="0.01" value={requestForm.amount} onChange={(event)=>setRequestForm({...requestForm,amount:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label><label className="text-sm font-medium text-gray-700">Required by<input type="date" value={requestForm.requiredDate} onChange={(event)=>setRequestForm({...requestForm,requiredDate:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label></div><div className="flex justify-end gap-2 border-t border-gray-100 pt-3"><button type="button" onClick={()=>setShowRequest(false)} className="rounded-lg border border-gray-200 px-4 py-2 text-sm">Cancel</button><button type="submit" disabled={busy} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy?'Saving…':'Save request'}</button></div></form></div>}
 
-    {selectedRequestRow && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"><form onSubmit={(event)=>void createPurchaseOrder(event)} className="w-full max-w-xl space-y-4 rounded-2xl bg-white p-6 shadow-xl"><div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Approve request & issue purchase order</h3><button type="button" onClick={()=>setSelectedRequest(null)} className="text-sm text-gray-500">Close</button></div><p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">{selectedRequestRow.requestNumber} · {selectedRequestRow.description}</p><label className="block text-sm font-medium text-gray-700">Supplier<select required value={poForm.supplierId} onChange={(event)=>setPoForm({...poForm,supplierId:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2"><option value="">Select supplier</option>{suppliers.map((supplier)=><option key={supplier.id} value={supplier.id}>{String(supplier.name)}</option>)}</select></label><div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium text-gray-700">PO number<input required value={poForm.poNumber} onChange={(event)=>setPoForm({...poForm,poNumber:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label><label className="text-sm font-medium text-gray-700">Quantity<input required type="number" min="0.01" step="0.01" value={poForm.quantity} onChange={(event)=>setPoForm({...poForm,quantity:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label><label className="text-sm font-medium text-gray-700">Unit<input value={poForm.unit} onChange={(event)=>setPoForm({...poForm,unit:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label><label className="text-sm font-medium text-gray-700">Unit price<input required type="number" min="0" step="0.01" value={poForm.unitPrice} onChange={(event)=>setPoForm({...poForm,unitPrice:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label></div><label className="block text-sm font-medium text-gray-700">Expected delivery<input type="date" value={poForm.expectedDate} onChange={(event)=>setPoForm({...poForm,expectedDate:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label><p className="text-xs text-gray-500">The PO is created as a draft, receives its line item, then transitions to ordered. The approval transition is enforced by database permissions.</p><div className="flex justify-end gap-2 border-t border-gray-100 pt-3"><button type="button" onClick={()=>setSelectedRequest(null)} className="rounded-lg border border-gray-200 px-4 py-2 text-sm">Cancel</button><button type="submit" disabled={busy||!canApprove||suppliers.length===0} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy?'Issuing…':'Approve & issue PO'}</button></div></form></div>}
+    {selectedRequestRow && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"><form onSubmit={(event)=>void createPurchaseOrder(event)} className="w-full max-w-xl space-y-4 rounded-2xl bg-white p-6 shadow-xl"><div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Approve request & issue purchase order</h3><button type="button" onClick={()=>setSelectedRequest(null)} className="text-sm text-gray-500">Close</button></div><p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">{selectedRequestRow.requestNumber} · {selectedRequestRow.description}</p><label className="block text-sm font-medium text-gray-700">Supplier<select required value={poForm.supplierId} onChange={(event)=>setPoForm({...poForm,supplierId:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2"><option value="">Select supplier</option>{suppliers.map((supplier)=><option key={supplier.id} value={supplier.id}>{String(supplier.name)}</option>)}</select></label><div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium text-gray-700">PO number<input required value={poForm.poNumber} onChange={(event)=>setPoForm({...poForm,poNumber:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label><label className="text-sm font-medium text-gray-700">Quantity<input required type="number" min="0.01" step="0.01" value={poForm.quantity} onChange={(event)=>setPoForm({...poForm,quantity:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label><label className="text-sm font-medium text-gray-700">Unit<input value={poForm.unit} onChange={(event)=>setPoForm({...poForm,unit:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label><label className="text-sm font-medium text-gray-700">Unit price<input required type="number" min="0" step="0.01" value={poForm.unitPrice} onChange={(event)=>setPoForm({...poForm,unitPrice:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label></div><label className="block text-sm font-medium text-gray-700">Expected delivery<input type="date" value={poForm.expectedDate} onChange={(event)=>setPoForm({...poForm,expectedDate:event.target.value})} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label><p className="text-xs text-gray-500">The request, purchase order, line item and approval transition are committed together. If any step fails, none of the records are partially created.</p><div className="flex justify-end gap-2 border-t border-gray-100 pt-3"><button type="button" onClick={()=>setSelectedRequest(null)} className="rounded-lg border border-gray-200 px-4 py-2 text-sm">Cancel</button><button type="submit" disabled={busy||!canApprove||suppliers.length===0} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy?'Issuing…':'Approve & issue PO'}</button></div></form></div>}
   </div>;
 }
