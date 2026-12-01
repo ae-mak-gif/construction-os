@@ -840,13 +840,13 @@ function ProjectTabContent({
                   <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-gray-800">{formatDateShort(String(row.diary_date ?? row.created_at ?? ''))}</strong><div className="flex items-center gap-3"><span className="text-xs text-gray-500">{Number(row.labour_count ?? 0)} people recorded</span>{canUpdateSiteDiary && <button type="button" onClick={() => { setEditingDiaryId(row.id); setDiaryError(''); setDiaryNotice(''); setDiaryForm({ diaryDate: String(row.diary_date ?? '').slice(0, 10), weather: String(row.weather_conditions ?? ''), siteConditions: String(row.site_conditions ?? ''), workPerformed: String(row.work_performed ?? ''), labourCount: String(row.labour_count ?? 0), plantEquipment: String(row.plant_equipment ?? ''), materialsDelivered: String(row.materials_delivered ?? ''), delays: String(row.delays_disruptions ?? ''), instructions: String(row.instructions_received ?? ''), safety: String(row.safety_observations ?? '') }); }} className="text-xs font-semibold text-brand-700">Edit</button>}</div></div>
                   <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{String(row.work_performed ?? '')}</p>
                   <div className="mt-2 grid gap-1 text-xs text-gray-500 md:grid-cols-2">
-                    {row.weather_conditions && <p>Weather: {String(row.weather_conditions)}</p>}
-                    {row.site_conditions && <p>Site conditions: {String(row.site_conditions)}</p>}
-                    {row.plant_equipment && <p>Plant/equipment: {String(row.plant_equipment)}</p>}
-                    {row.materials_delivered && <p>Materials: {String(row.materials_delivered)}</p>}
-                    {row.delays_disruptions && <p>Delays: {String(row.delays_disruptions)}</p>}
-                    {row.instructions_received && <p>Instructions: {String(row.instructions_received)}</p>}
-                    {row.safety_observations && <p>Safety: {String(row.safety_observations)}</p>}
+                    {Boolean(row.weather_conditions) && <p>Weather: {String(row.weather_conditions)}</p>}
+                    {Boolean(row.site_conditions) && <p>Site conditions: {String(row.site_conditions)}</p>}
+                    {Boolean(row.plant_equipment) && <p>Plant/equipment: {String(row.plant_equipment)}</p>}
+                    {Boolean(row.materials_delivered) && <p>Materials: {String(row.materials_delivered)}</p>}
+                    {Boolean(row.delays_disruptions) && <p>Delays: {String(row.delays_disruptions)}</p>}
+                    {Boolean(row.instructions_received) && <p>Instructions: {String(row.instructions_received)}</p>}
+                    {Boolean(row.safety_observations) && <p>Safety: {String(row.safety_observations)}</p>}
                   </div>
                 </article>
               ))}
