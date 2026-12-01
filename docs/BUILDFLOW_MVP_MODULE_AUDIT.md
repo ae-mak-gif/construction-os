@@ -99,3 +99,37 @@ Fresh Git-source deployments were polled by deployment ID and all five reached *
 - Save errors and in-flight state are visible in the form, and duplicate submissions are blocked.
 
 PR #19 is draft and unmerged. GitHub CI run #45135883076 was in progress at the time of this audit update. Its Vercel Preview deployment was also building. No branch-specific Development Supabase Preview variables were added for PR #19; the earlier user approval covered only PRs #14–#18. Do not infer authenticated backend connectivity from a successful build. Runtime tests must verify BOQ create/update/delete and purchase-request project association, role permissions and refresh persistence.
+
+
+## Current branch-level implementation and verification update — 1 December 2026
+
+This update records source/CI evidence only. It does not convert the preliminary static audit into authenticated UAT or certify any module as release-ready.
+
+### Targeted workstreams now present
+- PR #5: dashboard identity labels use permitted profile context.
+- PR #6: Risk & Quality navigation is permission-scoped.
+- PR #7: Communications refreshes after live message hydration.
+- PR #8: Operations task, BOQ and procurement views refresh from live records.
+- PR #9: client-portal update requests are isolated when users switch projects.
+- PR #10: project-manager identity labels use permitted profile context.
+- PR #11: project progress updates persist with save/error feedback.
+- PR #14: finance permissions and inline action errors.
+- PR #15: task-to-project linking and inline error handling.
+- PR #16: project administration permissions are organisation-scoped.
+- PR #17: procurement permission lookup fails closed on errors.
+- PR #18: CRM validation and inline action feedback.
+- PR #19: BOQ deletion and purchase-request validation/feedback.
+
+Latest checked head CI runs passed on these branches: #5–#11 (runs #228, #244, #245, #246, #248, #247 and #256) and #14–#19 (runs #267, #257, #268, #269, #227 and #270). These checks cover automated dependency/security, lint, typecheck and build workflows; they do not prove runtime persistence, RLS behaviour or browser usability.
+
+### Current high-priority acceptance gaps
+1. **Authenticated VEA:** version 20 is deployed with JWT verification; the three specialists are Project, Finance and Operations followed by Executive synthesis. The six-project authenticated acceptance run is still outstanding.
+2. **Role and tenant isolation:** require separate authenticated tests for organisation admin, project manager, finance user, site manager and external client. A hidden tab is not proof of server-side denial.
+3. **Connected workflows:** complete at least one persisted browser journey from project/BOQ through purchase request, approval, PO/receiving, stock/cost update and project/client reporting. Verify all linked records after refresh.
+4. **Finance integrity:** independently reconcile budget, BOQ, committed cost, actual cost, invoice and payment totals. Confirm no double-counting and that denied actions fail closed.
+5. **Client portal:** verify only explicitly shared project records/documents are visible and stale responses cannot leak a previous project's data after switching.
+6. **Resource modules:** staff, equipment, inventory/material movement and workshop controls require explicit capability inventory and role-based runtime tests; a page or table alone is not sufficient.
+7. **Commercial entitlements:** the current public database schema has no persisted subscription/plan/entitlement/billing/tier model. Pilot provisioning is manual; paid tiers and automated quotas are not verified.
+
+### Audit disposition
+The targeted branches have materially improved source-level reliability, and their current CI runs pass. They remain Draft and must be integrated in dependency order, reviewed against the latest parent commits, then retested in an authenticated Preview session. No module is certified MVP-ready by this update. Do not merge Draft PRs or promote to Production on the basis of CI alone.
