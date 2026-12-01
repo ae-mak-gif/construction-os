@@ -149,7 +149,7 @@ Deno.serve(async (request: Request) => {
     if (data.status !== "open") return json({ error: "This conversation is no longer open." }, 409);
     conversation = data;
   } else {
-    const { data, error } = await admin.from("vea_conversations").insert({ organization_id: organizationId, created_by: userId, title: message.slice(0,72), status: "open", context: { source: "vea-chat", mode: "read_only", orchestration: "sequential_specialists_with_pacing" } }).select("id,title,status").single();
+    const { data, error } = await admin.from("vea_conversations").insert({ organization_id: organizationId, created_by: userId, title: message.slice(0,72), status: "open", context: { source: "vea-chat", mode: "read_only", orchestration: "single_main_vea", specialists_paused: true } }).select("id,title,status").single();
     if (error || !data) return json({ error: "Unable to start a VEA conversation." }, 500);
     conversation = data;
   }
@@ -160,7 +160,7 @@ Deno.serve(async (request: Request) => {
   const { data: parentRun, error: parentError } = await admin.from("vea_agent_runs").insert({
     organization_id: organizationId, conversation_id: conversationId, requested_by: userId, agent_key: "executive_orchestrator", status: "running",
     input_summary: message.slice(0,240), model_id: MODEL_ID, started_at: new Date().toISOString(),
-    metadata: { orchestration: "three_priority_specialists_then_synthesis", specialists: Object.values(AGENTS).map(a => a.dbKey), read_only: true, writes_enabled: false },
+    metadata: { orchestration: "single_main_vea", specialists_paused: true, read_only: true, writes_enabled: false },
   }).select("id").single();
   if (parentError || !parentRun) return json({ error: "Unable to record the VEA orchestration run." }, 500);
 
