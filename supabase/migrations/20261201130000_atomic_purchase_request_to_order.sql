@@ -47,7 +47,8 @@ create or replace function private.create_purchase_order_from_request(
   target_quantity numeric,
   target_unit text,
   target_unit_price numeric,
-  target_expected_delivery_date date default null
+  target_expected_delivery_date date default null,
+  target_boq_item_id uuid default null
 )
 returns jsonb
 language plpgsql
@@ -128,6 +129,17 @@ begin
       using errcode = '23503';
   end if;
 
+  if target_boq_item_id is not null and not exists (
+    select 1
+    from public.boq_items
+    where id = target_boq_item_id
+      and organization_id = target_organization_id
+      and project_id = request_row.project_id
+  ) then
+    raise exception 'The selected BOQ item must belong to the same organisation and project as the purchase request'
+      using errcode = '23503';
+  end if;
+
   order_subtotal := round(target_quantity * target_unit_price, 2);
 
   insert into public.purchase_orders (
@@ -165,6 +177,7 @@ begin
   insert into public.purchase_order_items (
     organization_id,
     purchase_order_id,
+    boq_item_id,
     description,
     quantity,
     unit,
@@ -174,6 +187,7 @@ begin
   values (
     target_organization_id,
     new_order_id,
+    target_boq_item_id,
     coalesce(nullif(btrim(request_row.description), ''), 'Purchase request item'),
     target_quantity,
     btrim(target_unit),
@@ -208,10 +222,10 @@ end;
 $function$;
 
 revoke all on function private.create_purchase_order_from_request(
-  uuid, uuid, uuid, text, numeric, text, numeric, date
+  uuid, uuid, uuid, text, numeric, text, numeric, date, uuid
 ) from public, anon;
 grant execute on function private.create_purchase_order_from_request(
-  uuid, uuid, uuid, text, numeric, text, numeric, date
+  uuid, uuid, uuid, text, numeric, text, numeric, date, uuid
 ) to authenticated;
 
 create or replace function public.create_purchase_order_from_request(
@@ -237,7 +251,8 @@ as $function$
     target_quantity,
     target_unit,
     target_unit_price,
-    target_expected_delivery_date
+    target_expected_delivery_date,
+    target_boq_item_id
   );
 $function$;
 
