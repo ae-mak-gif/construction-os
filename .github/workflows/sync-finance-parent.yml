@@ -1,0 +1,49 @@
+name: Temporary BuildFlow stacked parent sync
+on:
+  push:
+    branches:
+      - fix/finance-permission-feedback-reliability
+    paths:
+      - .github/workflows/sync-finance-parent.yml
+permissions:
+  contents: write
+jobs:
+  sync-parent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: fix/finance-permission-feedback-reliability
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Merge current stacked parent
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin fix/project-progress-persistence-feedback:refs/remotes/origin/fix/project-progress-persistence-feedback
+          git merge --no-commit --no-ff origin/fix/project-progress-persistence-feedback
+          conflicts="$(git diff --name-only --diff-filter=U)"
+          if [ -n "$conflicts" ]; then
+            echo "Unexpected conflicts: $conflicts"
+            git merge --abort
+            exit 1
+          fi
+          git add -A
+      - name: Regenerate lock and validate
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci
+          npm audit --audit-level=low
+          npm run lint
+          npm run typecheck
+          npm run build
+      - name: Push
+        run: |
+          git add package-lock.json
+          git commit -m "Sync current BuildFlow parent"
+          git push origin HEAD:fix/finance-permission-feedback-reliability
