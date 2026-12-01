@@ -1,0 +1,53 @@
+name: Temporary BuildFlow parent sync PR18
+on:
+  push:
+    branches:
+      - fix/crm-inline-feedback-validation
+    paths:
+      - .github/workflows/sync-parent.yml
+permissions:
+  contents: write
+jobs:
+  sync-parent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout child branch
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: fix/crm-inline-feedback-validation
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Merge latest PR3 parent branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin fix/auth-client-access-stabilisation:refs/remotes/origin/fix/auth-client-access-stabilisation
+          git merge --no-commit --no-ff origin/fix/auth-client-access-stabilisation
+          conflicts="$(git diff --name-only --diff-filter=U)"
+          if [ -n "$conflicts" ]; then
+            echo "Unexpected merge conflicts: $conflicts"
+            git merge --abort
+            exit 1
+          fi
+          git add -A
+      - name: Regenerate and audit dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=low
+          npm ci
+      - name: Validate merged branch
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build
+      - name: Commit and push parent sync
+        run: |
+          git add package-lock.json
+          git commit -m "Merge latest VEA/auth parent into fix/crm-inline-feedback-validation"
+          git push origin HEAD:fix/crm-inline-feedback-validation
