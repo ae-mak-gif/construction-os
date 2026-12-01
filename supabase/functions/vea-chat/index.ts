@@ -56,7 +56,7 @@ const RECORD_FIELDS: Record<string, string[]> = {
   tasks: ["title","status","priority","due_date","assigned_to"],
   risks: ["title","category","likelihood","impact","status","mitigation_plan"],
   schedule_activities: ["activity_code","name","status","progress_percent","planned_start","planned_finish","actual_finish","is_milestone"],
-  site_diaries: ["diary_date","weather_conditions","work_performed","labour_count","delays_disruptions","safety_observations"],
+  site_diaries: ["diary_date","site_conditions","work_performed","labour_count","plant_equipment","materials_delivered","delays_disruptions","safety_observations"],
   calendar_events: ["title","event_type","start_at","end_at","location"],
   project_updates: ["title","progress_percent","content"],
   project_budgets: ["description","budget_amount","committed_amount","actual_amount","forecast_amount"],
