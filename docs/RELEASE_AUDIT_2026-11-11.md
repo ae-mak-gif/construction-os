@@ -14,8 +14,9 @@ Production boundary: no Production database, secrets, deployment, or live user d
 - The Development Supabase security advisor currently reports leaked-password protection disabled (warning).
 - The Development performance advisor reports 31 unindexed foreign keys and 95 unused indexes. Do not drop unused indexes without workload/query-plan evidence.
 - No Supabase Storage buckets currently exist in Development.
-- The current roles schema has role names/descriptions and membership role references, but no permission catalogue or role-to-permission mapping. The Development data currently contains an Admin role only.
-- Existing general table policies still grant broad CRUD to any active organisation member on most operational tables. This is not role-aware authorisation.
+- The Development database now has a private permission catalogue (41 permissions), organisation-scoped role-permission mappings, and `private.has_org_permission(uuid,text)`; the existing Admin role was seeded with all 41 permissions.
+- Permission-aware CRUD policies now replace broad active-member policies on `projects`, `tasks`, `schedule_activities`, and `project_budgets`. Other operational tables still require migration to permission-specific policies; role-aware authorisation is therefore partial, not complete.
+- A simulated authenticated-session check confirmed the Admin role resolves `projects.view` and `agents.view` as allowed. The RBAC migration is recorded in the Development migration ledger; Production remains untouched.
 - The client portal page is explicitly a sample-data preview, not an authenticated client portal.
 - Settings lists Google Drive, Accounting, Online Payments and Virtual Executive Assistant as ready to connect, but the current Connect buttons are inert presentation controls; no OAuth/API integration is completed.
 - Finance and several other pages fall back to mock records when their corresponding live table is empty. This can mix demo and live states and must be corrected consistently before release.
@@ -23,10 +24,10 @@ Production boundary: no Production database, secrets, deployment, or live user d
 ## Seven work packages and exit criteria
 
 ### 1. Role and permission model
-Design and implement a database-backed permission catalogue and role-permission mapping. Proposed starting roles: Owner, Administrator, Project Manager, Finance Manager, Site Supervisor, Staff, and Client (client identities remain separate from internal organisation membership). Permissions must be module/action-specific and enforced by RLS, not only UI visibility. Preserve existing Admin access during migration. Do not enable restrictive policies until the role mappings, seed behaviour, and rollback are tested with multiple Development identities.
+Extend the database-backed permission catalogue and role-permission mapping to all operational modules. Proposed starting roles: Owner, Administrator, Project Manager, Finance Manager, Site Supervisor, Staff, and Client (client identities remain separate from internal organisation membership). Permissions must be module/action-specific and enforced by RLS, not only UI visibility. Preserve existing Admin access during migration. Test role mappings and denial behaviour with multiple Development identities before release.
 
 ### 2. Supabase and project-level access
-Replace broad active-member CRUD policies with permission-aware policies and project membership checks. Add cross-tenant, inactive-member, project-scope, role-escalation and client-isolation tests. Existing project_members table is not yet an adequate client-identity model.
+Continue replacing broad active-member CRUD policies with permission-aware policies and project membership checks. Add cross-tenant, inactive-member, project-scope, role-escalation and client-isolation tests. Existing project_members table is not yet an adequate client-identity model.
 
 ### 3. Private document management
 Create a private bucket only after the upload/download path and metadata contract are implemented. Require tenant/project-prefixed object paths, database-backed authorization, signed URLs, size/type validation, and explicit client-share state. No public bucket or public file URL.

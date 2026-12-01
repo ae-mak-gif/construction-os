@@ -24,13 +24,15 @@ const suggestions = [
   'What payments are overdue?',
   'What procurement requests need action?',
   'Prepare an executive briefing',
+  'Which site operations need management attention?',
+  'Which risks, safety or quality issues need action?',
 ];
 
 export function AIAssistant() {
   const [messages, setMessages] = useState<ChatMessage[]>([{
     id: 'init',
     role: 'assistant',
-    content: "Hello. I'm BuildFlow VEA, your read-only virtual executive assistant. I can analyse the live organisation context available to your account across projects, tasks, risks, invoices, procurement requests and upcoming calendar events. I cannot approve or change records.\n\nWhat would you like to understand?",
+    content: "Hello. I'm BuildFlow VEA, your read-only virtual executive assistant. I coordinate five specialist workstreams: Project, Finance, Procurement, Operations and Risk, followed by Executive synthesis. I analyse live authorised records across projects, schedules, budgets, invoices, BOQ, procurement, site diaries, labour, equipment, inventory, safety and quality. I cannot approve or change records.\n\nWhat would you like to understand?",
   }]);
   const [input, setInput] = useState('');
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -107,7 +109,7 @@ export function AIAssistant() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-gray-800">BuildFlow VEA</h3>
-                <p className="text-xs text-gray-400">Executive Orchestrator · Project · Finance · Procurement</p>
+                <p className="text-xs text-gray-400">Executive Orchestrator · Project · Finance · Procurement · Operations · Risk</p>
               </div>
             </div>
 
