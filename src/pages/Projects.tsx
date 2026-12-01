@@ -501,10 +501,21 @@ export function ProjectDetail({
   const { update } = useBuildFlowData();
   const [tab, setTab] = useState<ProjectTab>('overview');
   const [projectProgress, setProjectProgress] = useState(project.progress);
-  const handleProgressChange = (progress: number) => {
+  const [progressSaving, setProgressSaving] = useState(false);
+  const [progressError, setProgressError] = useState('');
+  const handleProgressChange = async (progress: number) => {
+    const previousProgress = projectProgress;
     setProjectProgress(progress);
-    if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(project.id)) {
-      void update('projects', project.id, { progress_percent: progress }).catch((error) => window.alert(error.message));
+    setProgressError('');
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(project.id)) return;
+    setProgressSaving(true);
+    try {
+      await update('projects', project.id, { progress_percent: progress });
+    } catch (error) {
+      setProjectProgress(previousProgress);
+      setProgressError(error instanceof Error ? error.message : 'Project progress could not be saved. Your previous value has been restored.');
+    } finally {
+      setProgressSaving(false);
     }
   };
 
@@ -533,6 +544,9 @@ export function ProjectDetail({
 
         <HealthBadge health={project.health} />
       </div>
+
+      {progressError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{progressError}</p>}
+      {progressSaving && <p role="status" className="text-xs text-gray-500">Saving project progress…</p>}
 
       {/* Tabs */}
       <div className="flex items-center gap-1 overflow-x-auto border-b border-gray-200 pb-px">
