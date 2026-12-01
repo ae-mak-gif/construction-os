@@ -39,7 +39,7 @@ async function groq(apiKey: string, messages: Array<{role:string;content:string}
   }
   const content = textOf(payload);
   if (!content) throw new Error("Groq returned an empty completion.");
-  return { content, usage: payload?.usage ?? {} };
+  return { content, usage: payload?.usage ?? {}, finishReason: payload?.choices?.[0]?.finish_reason ?? null };
 }
 async function readRows(client: any, table: string, organizationId: string, projectIds: string[]) {
   const hasProjectId = !["equipment", "inventory_items", "purchase_order_items", "suppliers", "staff"].includes(table);
@@ -149,7 +149,7 @@ Deno.serve(async (request: Request) => {
     if (data.status !== "open") return json({ error: "This conversation is no longer open." }, 409);
     conversation = data;
   } else {
-    const { data, error } = await admin.from("vea_conversations").insert({ organization_id: organizationId, created_by: userId, title: message.slice(0,72), status: "open", context: { source: "vea-chat", mode: "read_only", orchestration: "sequential_specialists_with_pacing" } }).select("id,title,status").single();
+    const { data, error } = await admin.from("vea_conversations").insert({ organization_id: organizationId, created_by: userId, title: message.slice(0,72), status: "open", context: { source: "vea-chat", mode: "read_only", orchestration: "single_main_vea", specialists_paused: true } }).select("id,title,status").single();
     if (error || !data) return json({ error: "Unable to start a VEA conversation." }, 500);
     conversation = data;
   }
@@ -160,7 +160,7 @@ Deno.serve(async (request: Request) => {
   const { data: parentRun, error: parentError } = await admin.from("vea_agent_runs").insert({
     organization_id: organizationId, conversation_id: conversationId, requested_by: userId, agent_key: "executive_orchestrator", status: "running",
     input_summary: message.slice(0,240), model_id: MODEL_ID, started_at: new Date().toISOString(),
-    metadata: { orchestration: "three_priority_specialists_then_synthesis", specialists: Object.values(AGENTS).map(a => a.dbKey), read_only: true, writes_enabled: false },
+    metadata: { orchestration: "single_main_vea", specialists_paused: true, read_only: true, writes_enabled: false },
   }).select("id").single();
   if (parentError || !parentRun) return json({ error: "Unable to record the VEA orchestration run." }, 500);
 
@@ -178,6 +178,98 @@ Deno.serve(async (request: Request) => {
     purchase_requests: extra.purchase_requests, purchase_orders: extra.purchase_orders, purchase_order_items: extra.purchase_order_items,
     suppliers: extra.suppliers, inventory_items: extra.inventory_items, inventory_transactions: extra.inventory_transactions, boq_items: extra.boq_items, project_updates: extra.project_updates,
   };
+
+  // Temporary stable mode: keep VEA as one authenticated executive assistant.
+  // Specialist orchestration remains in the codebase but is not invoked until provider
+  // reliability and context sizing are repaired and separately accepted.
+  const mainContext: Record<string, any> = {
+    organisation_summary: sourceContext.summary,
+    authorised_projects: baseProjects.map((p: any) => ({
+      id: p.id, name: p.name, status: p.status ?? null,
+      health: p.health_status ?? null, progress: p.progress_percent ?? null,
+      expected_completion: p.expected_completion_date ?? null,
+    })),
+    live_records: {},
+    coverage_note: "Only records returned by authenticated organisation-scoped queries are included. Missing or empty data is not proof that no activity exists. No specialist-agent analysis has been run.",
+  };
+  const contextTables = ["tasks","risks","schedule_activities","site_diaries","project_budgets","expenses","invoices","payments","purchase_requests","purchase_orders","boq_items","project_updates","equipment","equipment_assignments","staff","inventory_items","inventory_transactions","suppliers","quality_issues"];
+  for (const table of contextTables) {
+    const source: any = extra[table];
+    mainContext.live_records[table] = {
+      available: !!source?.available,
+      records: (source?.records ?? []).slice(0, 3).map((row: any) => compactRecord(row, table)),
+      additional_records_omitted: Math.max(0, (source?.records?.length ?? 0) - 3),
+    };
+  }
+  let mainContextText = JSON.stringify(mainContext);
+  while (mainContextText.length > 5600) {
+    let reduced = false;
+    for (const table of contextTables) {
+      const rows = mainContext.live_records[table]?.records;
+      if (rows?.length > 1) { rows.pop(); reduced = true; break; }
+    }
+    if (!reduced) break;
+    mainContextText = JSON.stringify(mainContext);
+  }
+  const mainSystem = "You are BuildFlow VEA, a single read-only executive assistant for a construction organisation. Answer the user directly using only the authenticated live organisation context below. Do not claim separate specialist agents ran. Do not use a markdown table. Do not generate the project register; a complete verified register will be appended by the application. Give short sections for delivery concerns, financial exposure, procurement, operational priorities, five ranked executive priorities, and missing data. Treat the supplied authorised_projects list as the only project set you may discuss. Do not claim it is complete or invent an expected project count; the application appends the verified project register and any coverage mismatch. Never claim a listed project is inaccessible or missing. Do not claim projects outside this list were reviewed. Do not infer On-track or zero exposure from missing data. Explicitly distinguish No recorded issues found from Not enough data to assess. Keep the full answer concise but complete (roughly 180-260 words excluding the appended project register). Never invent figures or records. Do not perform writes, approvals or external actions. LIVE CONTEXT: " + mainContextText;
+  let mainResult: any;
+  let mainError = "";
+  for (let attempt = 0; attempt < 2 && !mainResult; attempt++) {
+    try {
+      mainResult = await groq(groqApiKey, [
+        { role: "system", content: mainSystem + (attempt ? " Keep the response concise and complete." : "") },
+        { role: "user", content: message.slice(0, 1600) },
+      ], attempt ? 2000 : 1600);
+    } catch (e) {
+      mainError = e instanceof Error ? e.message.slice(0, 220) : "The model did not return a usable answer.";
+      if (!attempt) await new Promise(resolve => setTimeout(resolve, 2500));
+    }
+  }
+  if (!mainResult) {
+    const detail = "Main VEA could not obtain a usable model completion: " + mainError;
+    await admin.from("vea_agent_runs").update({ status: "failed", completed_at: new Date().toISOString(), output_summary: detail, metadata: { orchestration: "single_main_vea", specialists_paused: true, read_only: true } }).eq("id", parentRun.id).eq("organization_id", organizationId);
+    await admin.from("vea_audit_events").insert({ organization_id: organizationId, actor_type: "agent", event_key: "vea.main_completion.failed", resource_type: "vea_agent_run", resource_id: parentRun.id, outcome: "failed", details: { error: mainError, specialists_paused: true } });
+    return json({ error: detail, conversation_id: conversationId, run_id: parentRun.id, failure_stage: "main_vea" }, 502);
+  }
+  const projectRegister = baseProjects.map((project: any, index: number) => {
+    const name = String(project.name ?? "Unnamed project").slice(0, 120);
+    const status = project.status ?? "Not recorded";
+    const health = project.health_status ?? "Not recorded";
+    const progress = project.progress_percent == null ? "Not recorded" : String(project.progress_percent) + "%";
+    const completion = project.expected_completion_date ?? "Not recorded";
+    return (index + 1) + ". " + name + " — status: " + status + "; health: " + health + "; progress: " + progress + "; expected completion: " + completion + ".";
+  }).join("\n");
+  const expectedProjectCount = Number(context.summary?.projects);
+  const projectCoverageWarning = Number.isFinite(expectedProjectCount) && expectedProjectCount > baseProjects.length
+    ? "\n\n*Coverage warning: the authenticated context reports " + expectedProjectCount + " projects, but only " + baseProjects.length + " project records were returned. The register may be incomplete because of access rules or query limits; do not treat it as a complete portfolio.*"
+    : "";
+  const incompleteAnalysis = mainResult.finishReason === "length" ? "\n\n*Warning: the model reached its response limit; some narrative analysis may be incomplete. The project register below is generated separately from the authenticated live project list.*" : "";
+  const mainReply = mainResult.content + "\n\n**Verified project register (live, RLS-scoped; " + baseProjects.length + " projects returned):**\n" + (projectRegister || "No projects were returned by the authenticated project query.") + projectCoverageWarning + incompleteAnalysis + "\n\n*Note: VEA is currently operating in single-assistant mode. Specialist agents are paused; their separate analysis is not included.*";
+  const { error: mainSaveError } = await admin.from("vea_messages").insert({
+    organization_id: organizationId, conversation_id: conversationId, sender_type: "agent",
+    sender_user_id: null, agent_key: "executive", content: mainReply,
+    metadata: { model_id: MODEL_ID, orchestration: "single_main_vea", specialists_paused: true, read_only: true, writes_enabled: false, usage: mainResult.usage, finish_reason: mainResult.finishReason },
+  });
+  if (mainSaveError) return json({ error: "The VEA response was generated but could not be saved." }, 500);
+  await admin.from("vea_agent_runs").update({
+    status: "completed", completed_at: new Date().toISOString(), output_summary: mainReply.slice(0, 500),
+    input_tokens: mainResult.usage?.prompt_tokens ?? null, output_tokens: mainResult.usage?.completion_tokens ?? null,
+    metadata: { orchestration: "single_main_vea", specialists_paused: true, read_only: true, writes_enabled: false },
+  }).eq("id", parentRun.id).eq("organization_id", organizationId);
+  await admin.from("vea_conversations").update({
+    updated_at: new Date().toISOString(),
+    context: { source: "vea-chat", mode: "read_only", last_model_id: MODEL_ID, orchestration: "single_main_vea", specialists_paused: true },
+  }).eq("id", conversationId).eq("organization_id", organizationId);
+  await admin.from("vea_audit_events").insert({
+    organization_id: organizationId, actor_type: "agent", event_key: "vea.main.completed",
+    resource_type: "vea_agent_run", resource_id: parentRun.id, outcome: "allowed",
+    details: { model_id: MODEL_ID, orchestration: "single_main_vea", specialists_paused: true, read_only: true, writes_enabled: false },
+  });
+  return json({
+    conversation_id: conversationId, run_id: parentRun.id, agent_key: "executive",
+    agent_name: "BuildFlow VEA", model_id: MODEL_ID, reply: mainReply,
+    specialists: [], permissions: { mode: "read_only", writes_enabled: false, approval_actions_enabled: false },
+  });
 
   const findings: Array<any> = [];
   let providerRateLimited = false;
@@ -274,9 +366,11 @@ Deno.serve(async (request: Request) => {
 
   const successful = findings.filter(f => f.ok);
   if (!successful.length) {
-    await admin.from("vea_agent_runs").update({status:"failed",completed_at:new Date().toISOString(),output_summary:"All specialist agents failed.",metadata:{orchestration:"sequential",specialists:findings.map(f=>({key:f.key,ok:f.ok,error:f.error}))}}).eq("id",parentRun.id).eq("organization_id",organizationId);
+    const failureSummary = findings.map(f => f.name + ": " + (f.error || "No result returned")).join("; ").slice(0, 900);
+    const failureMessage = "The three priority VEA specialists did not complete. " + failureSummary;
+    await admin.from("vea_agent_runs").update({status:"failed",completed_at:new Date().toISOString(),output_summary:failureMessage.slice(0,500),metadata:{orchestration:"three_priority_specialists",specialists:findings.map(f=>({key:f.key,ok:f.ok,error:f.error}))}}).eq("id",parentRun.id).eq("organization_id",organizationId);
     await admin.from("vea_audit_events").insert({organization_id:organizationId,actor_type:"agent",event_key:"vea.orchestration.failed",resource_type:"vea_agent_run",resource_id:parentRun.id,outcome:"failed",details:{specialists:findings.map(f=>({key:f.key,ok:f.ok,error:f.error}))}});
-    return json({error:"VEA could not obtain findings from its specialist agents. No executive briefing was generated; please retry after checking provider availability.",conversation_id:conversationId,run_id:parentRun.id},502);
+    return json({error:failureMessage,failure_stage:"specialists",conversation_id:conversationId,run_id:parentRun.id,specialists:findings.map(f=>({key:f.key,name:f.name,ok:f.ok,error:f.error??null}))},502);
   }
 
   const synthesisInput = successful.map(f => "## "+f.name+"\n"+f.content).join("\n\n");
