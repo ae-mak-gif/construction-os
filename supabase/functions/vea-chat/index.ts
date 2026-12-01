@@ -39,7 +39,7 @@ async function groq(apiKey: string, messages: Array<{role:string;content:string}
   }
   const content = textOf(payload);
   if (!content) throw new Error("Groq returned an empty completion.");
-  return { content, usage: payload?.usage ?? {} };
+  return { content, usage: payload?.usage ?? {}, finishReason: payload?.choices?.[0]?.finish_reason ?? null };
 }
 async function readRows(client: any, table: string, organizationId: string, projectIds: string[]) {
   const hasProjectId = !["equipment", "inventory_items", "purchase_order_items", "suppliers", "staff"].includes(table);
@@ -211,7 +211,7 @@ Deno.serve(async (request: Request) => {
     if (!reduced) break;
     mainContextText = JSON.stringify(mainContext);
   }
-  const mainSystem = "You are BuildFlow VEA, a single read-only executive assistant for a construction organisation. Answer directly using only the authenticated live organisation context supplied below. You may discuss projects, delivery, finance, BOQ, procurement, site operations, workforce, equipment, inventory, safety and quality, but do not claim that separate specialist agents ran. Distinguish recorded facts from inference, disclose missing or limited data, and never invent figures or records. Do not perform writes, approvals or external actions. If the supplied records do not support a conclusion, say so. LIVE CONTEXT: " + mainContextText;
+  const mainSystem = "You are BuildFlow VEA, a single read-only executive assistant for a construction organisation. Answer the user directly using only the authenticated live organisation context below. Do not claim separate specialist agents ran. Do not use a markdown table. For an executive overview, list every authorised project in a compact numbered list, then give short sections for delivery concerns, financial exposure, procurement, operational priorities, and missing data. For each project show only its name, status, health, progress and expected completion when supplied; use Not recorded where a field is absent. Do not infer On-track or zero exposure from missing data. Explicitly distinguish No recorded issues found from Not enough data to assess. Keep the full answer concise but complete (roughly 250-400 words for six projects). Never invent figures or records. Do not perform writes, approvals or external actions. LIVE CONTEXT: " + mainContextText;
   let mainResult: any;
   let mainError = "";
   for (let attempt = 0; attempt < 2 && !mainResult; attempt++) {
@@ -219,7 +219,7 @@ Deno.serve(async (request: Request) => {
       mainResult = await groq(groqApiKey, [
         { role: "system", content: mainSystem + (attempt ? " Keep the response concise and complete." : "") },
         { role: "user", content: message.slice(0, 1600) },
-      ], attempt ? 800 : 650);
+      ], attempt ? 1400 : 1200);
     } catch (e) {
       mainError = e instanceof Error ? e.message.slice(0, 220) : "The model did not return a usable answer.";
       if (!attempt) await new Promise(resolve => setTimeout(resolve, 2500));
@@ -235,7 +235,7 @@ Deno.serve(async (request: Request) => {
   const { error: mainSaveError } = await admin.from("vea_messages").insert({
     organization_id: organizationId, conversation_id: conversationId, sender_type: "agent",
     sender_user_id: null, agent_key: "executive", content: mainReply,
-    metadata: { model_id: MODEL_ID, orchestration: "single_main_vea", specialists_paused: true, read_only: true, writes_enabled: false, usage: mainResult.usage },
+    metadata: { model_id: MODEL_ID, orchestration: "single_main_vea", specialists_paused: true, read_only: true, writes_enabled: false, usage: mainResult.usage, finish_reason: mainResult.finishReason },
   });
   if (mainSaveError) return json({ error: "The VEA response was generated but could not be saved." }, 500);
   await admin.from("vea_agent_runs").update({
