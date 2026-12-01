@@ -264,7 +264,6 @@ export function Reports() {
   const { records } = useBuildFlowData();
   const projects = records.projects ?? [];
   const invoices = records.invoices ?? [];
-  const expenses = records.expenses ?? [];
   const payments = records.payments ?? [];
   const risks = records.risks ?? [];
   const qualityIssues = records.quality_issues ?? [];
