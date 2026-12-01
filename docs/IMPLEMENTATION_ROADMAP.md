@@ -17,7 +17,7 @@ This roadmap advances the existing Construction OS / BuildFlow repository. It is
 - Align frontend queries with the live Supabase schema.
 - Add prebuild lint and typecheck gates; add a GitHub Actions workflow for pull requests and main-branch pushes.
 - Record the current live schema and migration-history discrepancy.
-- Fix the initial lint findings and TypeScript errors revealed by the new gates.
+- The initial lint and TypeScript findings have been addressed; keep the automated dependency, lint, typecheck and build gates green on every stacked PR.
 - Exit achieved: the feature-branch Vercel preview passes lint (0 errors, 2 non-blocking Fast Refresh warnings), typecheck and Vite production build. No production schema or deployment change was made.
 
 ### 1. Authentication, organisation context and tenancy
@@ -127,3 +127,70 @@ This section supersedes the earlier `Immediate next work` list above.
 
 ### Environment and production safety
 Production Supabase schema/data, Production environment values and Production deployment have not been changed. No Production migrations, interactive tests, PR merge or Production deployment have been performed.
+
+
+## Verified Development status — 1 December 2026
+
+This update records a read-only inspection of the active Development project and the current operational Preview. It supersedes older statements that the Development migration ledger was empty.
+
+### Development database snapshot
+
+- Supabase Development project `amqknbijdjpcapwkeyyh` is `ACTIVE_HEALTHY`.
+- The live migration ledger contains **70 entries**.
+- The repository branch `fix/auth-client-access-stabilisation` contains **67 SQL migration files**.
+- All **57 of 57 public tables** have RLS enabled; the public schema currently has **221 RLS policies**.
+- The current Supabase Security Advisor reports one warning: leaked-password protection is disabled.
+- The current Performance Advisor identifies **35 foreign-key constraints without a covering index**. Do not add or remove indexes indiscriminately; assess actual query plans and workload first.
+
+### Migration reconciliation findings — not yet resolved
+
+A filename/name comparison found:
+
+1. The original SQL for `buildflow_vea_foundation` and `tighten_vea_access_and_tenant_links` has been recovered. One ledger entry remains without recovered source SQL: `restore_buildflow_core_organization_schema`. The ledger name `harden_updated_at_trigger_search_path` corresponds to repository-only `011_security_hardening.sql`.
+2. One repository file has no same-name ledger entry: `011_security_hardening.sql`.
+3. The ledger contains two entries named `atomic_project_creation_and_initial_membership`, at versions `20261113104542` and `20261113104621`.
+4. Sixteen timestamp comparisons differ between timestamped repository filenames and the ledger versions for matching migration names. Some may reflect later file renames, but that must be verified against the actual SQL contents and execution history.
+
+These findings are a reconciliation inventory, **not proof that the live schema is incorrect**. No migration was replayed, renamed, deleted, marked as applied, or otherwise changed. Do not apply any migration or rewrite the ledger until each discrepancy is traced to its exact SQL content and execution history.
+
+### Current Preview and workflow verification
+
+- PR #19 remains Draft/open. Its latest commit is `c4d407798b9bbc34b34bfd86aaab923adab522f3`.
+- GitHub Actions BuildFlow CI run #178 completed successfully.
+- The corresponding Vercel Preview is READY and returned HTTP 200. This verifies that the page is served, not that authenticated business workflows pass.
+- PR #19's remaining focused product-use checks are Tasks, BOQ, Procurement and the project activity timeline using an authenticated Development account.
+- Role-based browser UAT, client-portal boundary checks and the fresh six-project VEA smoke test remain acceptance tasks. They require authenticated user sessions and must be completed against Development, never Production.
+
+### Checkpoint decision
+
+Checkpoint 1 remains **in progress**. Do not advance to Checkpoint 2 or merge the draft PR chain until migration discrepancies are reconciled, effective Preview/Production backend separation is verified, and authenticated role/tenant UAT evidence is recorded. The leaked-password warning should be enabled if the plan permits, or explicitly documented as an accepted pilot limitation by the project owner.
+
+### Change safety
+
+This update is documentation only. No Supabase schema/data, credentials, environment variables, Production deployment, or pull-request merge was changed.
+
+
+## Verified status update — 1 December 2026
+This section supersedes older statements in this document about an empty migration ledger or the existence of separate BuildFlow Development and Production Supabase projects.
+
+- The sole surviving BuildFlow Supabase project is **BuildFlow Main** (amqknbijdjpcapwkeyyh, eu-west-2). The former second project was deliberately removed to preserve Free-plan capacity. Do not recreate it or target its former project reference.
+- BuildFlow Main is ACTIVE_HEALTHY. The current inspection found 57/57 public tables with RLS enabled and 70 migration-ledger entries. The repository now contains 69 migration SQL files. The ledger/file reconciliation is still open; do not replay, mark applied, rename or delete migration history until equivalence is demonstrated.
+- Two private integration tables with RLS enabled and no policies (private.google_oauth_states, private.organization_integration_secrets) have no SELECT grants to anon or authenticated and no USAGE on the private schema for those roles. Their server-only access model is intentional; retain this restriction. Supabase leaked-password protection remains unavailable on the current Free plan and is a documented residual limitation.
+- The sole surviving BuildFlow Main `vea-chat` Edge Function is ACTIVE at version 20 with JWT verification enabled. It now executes exactly three priority specialists — Project (`project_intelligence`), Finance (`business_finance`) and Operations (`people_workforce`) — followed by Executive synthesis. BOQ/procurement/supplier fulfilment is folded into Finance and Operations; risks, quality and safety observations are folded into Project and Operations. Table projections were checked against the live schema. The context builder preserves all authorised project entries, compacts evidence to fit provider limits, and explicitly flags omitted record details. The authenticated six-project acceptance test is still required; no result is presumed. If all specialists fail, the API now returns per-agent failure reasons and a failure-stage marker for diagnosis.
+- Preview deployments currently use BuildFlow Main. Production's sensitive Supabase environment values cannot be independently verified through the connected account tools. Preview/Production data isolation is therefore not proven. Do not promote the database, alter Production environment variables or deploy a new Production release until the single-backend isolation plan is approved and tested.
+- GitHub CI's lint, typecheck and production build jobs pass on the current PR #3 branch. The cross-spawn 7.0.6 finding has been remediated by an npm-generated lockfile update to 7.1.2. PR #3 CI run #186 passed both dependency-security and all build validation jobs.
+- PRs remain Draft and unmerged pending security, migration, VEA acceptance, dependency and environment gates. Preserve existing user data and do not bypass the eight sequential checkpoints.
+
+
+## Migration reconciliation findings — 1 December 2026
+- The 70-entry database ledger and 69 repository SQL files are not a one-to-one mapping. Do not repair this by replaying SQL or editing the ledger.
+- The repository-only file 011_security_hardening.sql matches the live public.set_updated_at() function definition (search_path is pg_catalog, public). This semantically accounts for the ledger entry harden_updated_at_trigger_search_path; it is a filename mismatch, not an unaccounted schema change.
+- Original SQL for buildflow_vea_foundation (20261111102642) and tighten_vea_access_and_tenant_links (20261111102941) has been recovered from the VEA foundation branch and restored to the repository; their corresponding VEA tables exist in the live schema and neither migration was replayed. One ledger entry remains without recovered source SQL: restore_buildflow_core_organization_schema (20261110112335). Retain the live schema and ledger unchanged until that original source or a verified baseline is available.
+- The duplicate atomic_project_creation_and_initial_membership entries at versions 20261113104542 and 20261113104621 point to two repository files whose contents are byte-for-byte identical. Treat the duplicate as historical evidence; do not delete either ledger row.
+- Fourteen other ledger/file timestamp mismatches are filename-only discrepancies where the migration name suffix matches: role_permission_foundation, expose_permission_check_for_vea, extend_rbac_to_delivery_finance, role_management_and_security_audit, move_role_admin_functions_private, extend_rbac_to_remaining_modules, org_member_role_assignment, live_notification_triggers, atomic_inventory_transactions, remove_duplicate_notification_policies, equipment_assignment_workflows, priority_foreign_key_indexes, consolidate_client_portal_select_policy, and messages_channel_types. Reconcile names in documentation or a reviewed baseline, not by rewriting applied history.
+- Security advisor INFO findings for private.google_oauth_states and private.organization_integration_secrets are consistent with server-only tables: neither anon nor authenticated has table SELECT grants; anon lacks private-schema USAGE; authenticated has schema USAGE but no table privileges. No client policy should be added merely to silence the advisor.
+- PR #1 currently diverges from main (210 commits ahead, 7 behind) and GitHub reports it as not mergeable. Resolve its conflicts before integrating PR #3 or downstream branches. No PR was merged.
+
+
+## Checkpoint 3 packaging and entitlement verification — 1 December 2026
+A read-only schema inspection found no public database tables or columns for subscription plans, entitlements, billing or tier assignments. The commercial pilot documentation exists in the stacked PR #20, but that documentation is not evidence of application-level tier enforcement. Treat Checkpoint 3 as outstanding until the organisation plan/tier record, feature entitlements, VEA limits, upgrade/downgrade rules, usage accounting and role-aware enforcement are implemented and tested. Do not create paid billing integrations or charge users as part of the current free-tier release work.
