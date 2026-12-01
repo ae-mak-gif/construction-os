@@ -274,9 +274,11 @@ Deno.serve(async (request: Request) => {
 
   const successful = findings.filter(f => f.ok);
   if (!successful.length) {
-    await admin.from("vea_agent_runs").update({status:"failed",completed_at:new Date().toISOString(),output_summary:"All specialist agents failed.",metadata:{orchestration:"sequential",specialists:findings.map(f=>({key:f.key,ok:f.ok,error:f.error}))}}).eq("id",parentRun.id).eq("organization_id",organizationId);
+    const failureSummary = findings.map(f => f.name + ": " + (f.error || "No result returned")).join("; ").slice(0, 900);
+    const failureMessage = "The three priority VEA specialists did not complete. " + failureSummary;
+    await admin.from("vea_agent_runs").update({status:"failed",completed_at:new Date().toISOString(),output_summary:failureMessage.slice(0,500),metadata:{orchestration:"three_priority_specialists",specialists:findings.map(f=>({key:f.key,ok:f.ok,error:f.error}))}}).eq("id",parentRun.id).eq("organization_id",organizationId);
     await admin.from("vea_audit_events").insert({organization_id:organizationId,actor_type:"agent",event_key:"vea.orchestration.failed",resource_type:"vea_agent_run",resource_id:parentRun.id,outcome:"failed",details:{specialists:findings.map(f=>({key:f.key,ok:f.ok,error:f.error}))}});
-    return json({error:"VEA could not obtain findings from its specialist agents. No executive briefing was generated; please retry after checking provider availability.",conversation_id:conversationId,run_id:parentRun.id},502);
+    return json({error:failureMessage,failure_stage:"specialists",conversation_id:conversationId,run_id:parentRun.id,specialists:findings.map(f=>({key:f.key,name:f.name,ok:f.ok,error:f.error??null}))},502);
   }
 
   const synthesisInput = successful.map(f => "## "+f.name+"\n"+f.content).join("\n\n");
