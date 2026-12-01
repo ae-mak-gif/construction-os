@@ -32,7 +32,7 @@ export function AIAssistant() {
   const [messages, setMessages] = useState<ChatMessage[]>([{
     id: 'init',
     role: 'assistant',
-    content: "Hello. I'm BuildFlow VEA, your read-only virtual executive assistant. I coordinate three priority specialists: Projects, Finance and Operations, followed by Executive synthesis. Operations also reviews procurement, BOQ, suppliers, labour, equipment, inventory, safety and quality where records are available. I analyse live authorised records across projects, schedules, budgets, invoices, BOQ, procurement, site diaries, labour, equipment, inventory, safety and quality. I cannot approve or change records.\n\nWhat would you like to understand?",
+    content: "Hello. I'm BuildFlow VEA, your read-only virtual executive assistant. I analyse the live organisation and project information available to your account, including project delivery, finance, BOQ, procurement and site operations. Specialist agents are temporarily paused while we improve their reliability. I cannot approve or change records.\n\nWhat would you like to understand?",
   }]);
   const [input, setInput] = useState('');
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -109,7 +109,7 @@ export function AIAssistant() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-gray-800">BuildFlow VEA</h3>
-                <p className="text-xs text-gray-400">Executive Orchestrator · Projects · Finance · Operations</p>
+                <p className="text-xs text-gray-400">Main VEA assistant · Live organisation context</p>
               </div>
             </div>
 
@@ -125,7 +125,7 @@ export function AIAssistant() {
                   </div>
                 </div>
               ))}
-              {isSending && <div className="flex items-center gap-3 text-sm text-gray-500"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100"><Bot size={16} className="text-purple-700" /></div>VEA is reviewing your organisation context…</div>}
+              {isSending && <div className="flex items-center gap-3 text-sm text-gray-500"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100"><Bot size={16} className="text-purple-700" /></div>VEA is reviewing your live organisation context…</div>}
             </div>
 
             {error && <div role="alert" className="mx-4 mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
