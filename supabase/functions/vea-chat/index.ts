@@ -211,7 +211,7 @@ Deno.serve(async (request: Request) => {
     if (!reduced) break;
     mainContextText = JSON.stringify(mainContext);
   }
-  const mainSystem = "You are BuildFlow VEA, a single read-only executive assistant for a construction organisation. Answer the user directly using only the authenticated live organisation context below. Do not claim separate specialist agents ran. Do not use a markdown table. For an executive overview, list every authorised project in a compact numbered list, then give short sections for delivery concerns, financial exposure, procurement, operational priorities, and missing data. For each project show only its name, status, health, progress and expected completion when supplied; use Not recorded where a field is absent. Do not infer On-track or zero exposure from missing data. Explicitly distinguish No recorded issues found from Not enough data to assess. Keep the full answer concise but complete (roughly 250-400 words for six projects). Never invent figures or records. Do not perform writes, approvals or external actions. LIVE CONTEXT: " + mainContextText;
+  const mainSystem = "You are BuildFlow VEA, a single read-only executive assistant for a construction organisation. Answer the user directly using only the authenticated live organisation context below. Do not claim separate specialist agents ran. Do not use a markdown table. Do not generate the project register; a complete verified register will be appended by the application. Give short sections for delivery concerns, financial exposure, procurement, operational priorities, five ranked executive priorities, and missing data. Treat the supplied authorised_projects list as the only project set you may discuss. Do not claim it is complete or invent an expected project count; the application appends the verified project register and any coverage mismatch. Never claim a listed project is inaccessible or missing. Do not claim projects outside this list were reviewed. Do not infer On-track or zero exposure from missing data. Explicitly distinguish No recorded issues found from Not enough data to assess. Keep the full answer concise but complete (roughly 180-260 words excluding the appended project register). Never invent figures or records. Do not perform writes, approvals or external actions. LIVE CONTEXT: " + mainContextText;
   let mainResult: any;
   let mainError = "";
   for (let attempt = 0; attempt < 2 && !mainResult; attempt++) {
@@ -219,7 +219,7 @@ Deno.serve(async (request: Request) => {
       mainResult = await groq(groqApiKey, [
         { role: "system", content: mainSystem + (attempt ? " Keep the response concise and complete." : "") },
         { role: "user", content: message.slice(0, 1600) },
-      ], attempt ? 1400 : 1200);
+      ], attempt ? 2000 : 1600);
     } catch (e) {
       mainError = e instanceof Error ? e.message.slice(0, 220) : "The model did not return a usable answer.";
       if (!attempt) await new Promise(resolve => setTimeout(resolve, 2500));
@@ -231,7 +231,20 @@ Deno.serve(async (request: Request) => {
     await admin.from("vea_audit_events").insert({ organization_id: organizationId, actor_type: "agent", event_key: "vea.main_completion.failed", resource_type: "vea_agent_run", resource_id: parentRun.id, outcome: "failed", details: { error: mainError, specialists_paused: true } });
     return json({ error: detail, conversation_id: conversationId, run_id: parentRun.id, failure_stage: "main_vea" }, 502);
   }
-  const mainReply = mainResult.content + "\n\n*Note: VEA is currently operating in single-assistant mode. Specialist agents are paused; their separate analysis is not included.*";
+  const projectRegister = baseProjects.map((project: any, index: number) => {
+    const name = String(project.name ?? "Unnamed project").slice(0, 120);
+    const status = project.status ?? "Not recorded";
+    const health = project.health_status ?? "Not recorded";
+    const progress = project.progress_percent == null ? "Not recorded" : String(project.progress_percent) + "%";
+    const completion = project.expected_completion_date ?? "Not recorded";
+    return (index + 1) + ". " + name + " — status: " + status + "; health: " + health + "; progress: " + progress + "; expected completion: " + completion + ".";
+  }).join("\n");
+  const expectedProjectCount = Number(context.summary?.projects);
+  const projectCoverageWarning = Number.isFinite(expectedProjectCount) && expectedProjectCount > baseProjects.length
+    ? "\\n\\n*Coverage warning: the authenticated context reports " + expectedProjectCount + " projects, but only " + baseProjects.length + " project records were returned. The register may be incomplete because of access rules or query limits; do not treat it as a complete portfolio.*"
+    : "";
+  const incompleteAnalysis = mainResult.finishReason === "length" ? "\\n\\n*Warning: the model reached its response limit; some narrative analysis may be incomplete. The project register below is generated separately from the authenticated live project list.*" : "";
+  const mainReply = mainResult.content + "\\n\\n**Verified project register (live, RLS-scoped; " + baseProjects.length + " projects returned):**\\n" + (projectRegister || "No projects were returned by the authenticated project query.") + projectCoverageWarning + incompleteAnalysis + "\\n\\n*Note: VEA is currently operating in single-assistant mode. Specialist agents are paused; their separate analysis is not included.*";
   const { error: mainSaveError } = await admin.from("vea_messages").insert({
     organization_id: organizationId, conversation_id: conversationId, sender_type: "agent",
     sender_user_id: null, agent_key: "executive", content: mainReply,
