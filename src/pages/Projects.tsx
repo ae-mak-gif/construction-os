@@ -579,6 +579,8 @@ function ProjectTabContent({
   const [documentError, setDocumentError] = useState('');
   const [documentBusy, setDocumentBusy] = useState(false);
   const [canCreateSiteDiary, setCanCreateSiteDiary] = useState(false);
+  const [canUpdateSiteDiary, setCanUpdateSiteDiary] = useState(false);
+  const [editingDiaryId, setEditingDiaryId] = useState<string | null>(null);
   const [diaryBusy, setDiaryBusy] = useState(false);
   const [diaryError, setDiaryError] = useState('');
   const [diaryNotice, setDiaryNotice] = useState('');
@@ -592,11 +594,14 @@ function ProjectTabContent({
     async function loadDiaryPermission() {
       setCanCreateSiteDiary(false);
       if (!membership?.organization_id) return;
-      const { data, error } = await supabase.rpc('has_org_permission', {
-        target_organization_id: membership.organization_id,
-        target_permission_key: 'site_diaries.create',
-      });
-      if (!cancelled) setCanCreateSiteDiary(!error && Boolean(data));
+      const [createResult, updateResult] = await Promise.all([
+        supabase.rpc('has_org_permission', { target_organization_id: membership.organization_id, target_permission_key: 'site_diaries.create' }),
+        supabase.rpc('has_org_permission', { target_organization_id: membership.organization_id, target_permission_key: 'site_diaries.update' }),
+      ]);
+      if (!cancelled) {
+        setCanCreateSiteDiary(!createResult.error && Boolean(createResult.data));
+        setCanUpdateSiteDiary(!updateResult.error && Boolean(updateResult.data));
+      }
     }
     void loadDiaryPermission();
     return () => { cancelled = true; };
@@ -610,7 +615,7 @@ function ProjectTabContent({
     }
     setDiaryBusy(true); setDiaryError(''); setDiaryNotice('');
     try {
-      await create('site_diaries', {
+      const payload = {
         project_id: project.id, diary_date: diaryForm.diaryDate,
         weather_conditions: diaryForm.weather.trim() || null,
         site_conditions: diaryForm.siteConditions.trim() || null,
@@ -620,10 +625,13 @@ function ProjectTabContent({
         delays_disruptions: diaryForm.delays.trim() || null,
         instructions_received: diaryForm.instructions.trim() || null,
         safety_observations: diaryForm.safety.trim() || null,
-      });
+      };
+      if (editingDiaryId) await update('site_diaries', editingDiaryId, payload);
+      else await create('site_diaries', payload);
       await refresh();
+      setEditingDiaryId(null);
       setDiaryForm(current => ({ ...current, weather: '', siteConditions: '', workPerformed: '', labourCount: '0', plantEquipment: '', materialsDelivered: '', delays: '', instructions: '', safety: '' }));
-      setDiaryNotice('Site diary saved to this project.');
+      setDiaryNotice(editingDiaryId ? 'Site diary updated.' : 'Site diary saved to this project.');
     } catch (error) {
       setDiaryError(error instanceof Error ? error.message : 'Site diary could not be saved.');
     } finally { setDiaryBusy(false); }
@@ -798,11 +806,11 @@ function ProjectTabContent({
       return (
         <div className="space-y-4">
           <Card>
-            <CardHeader title="Daily Site Diary" subtitle={`${projectSiteDiaries.length} live site record(s)`} />
+            <CardHeader title="Daily Site Diary" subtitle={`${projectSiteDiaries.length} live site record(s)`} action={canCreateSiteDiary && !editingDiaryId ? <button type="button" onClick={() => { setDiaryError(''); setDiaryNotice(''); setDiaryForm(current => ({ ...current, diaryDate: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), workPerformed: '', labourCount: '0' })); }} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700">New entry</button> : null} />
             <CardBody>
               {diaryError && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{diaryError}</p>}
               {diaryNotice && <p role="status" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{diaryNotice}</p>}
-              {canCreateSiteDiary ? (
+              {(canCreateSiteDiary || (editingDiaryId && canUpdateSiteDiary)) ? (
                 <form onSubmit={(event) => void saveSiteDiary(event)} className="space-y-3">
                   <div className="grid gap-3 md:grid-cols-3">
                     <label className="text-sm font-medium text-gray-700">Diary date<input required type="date" value={diaryForm.diaryDate} onChange={(event) => setDiaryForm({ ...diaryForm, diaryDate: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
@@ -818,7 +826,7 @@ function ProjectTabContent({
                     <label className="text-sm font-medium text-gray-700">Instructions received<textarea rows={2} value={diaryForm.instructions} onChange={(event) => setDiaryForm({ ...diaryForm, instructions: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
                     <label className="text-sm font-medium text-gray-700">Safety observations<textarea rows={2} value={diaryForm.safety} onChange={(event) => setDiaryForm({ ...diaryForm, safety: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
                   </div>
-                  <div className="flex justify-end"><button type="submit" disabled={diaryBusy} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{diaryBusy ? 'Saving…' : 'Save site diary'}</button></div>
+                  <div className="flex justify-end gap-2">{editingDiaryId && <button type="button" onClick={() => setEditingDiaryId(null)} className="rounded-lg border border-gray-200 px-4 py-2 text-sm">Cancel edit</button>}<button type="submit" disabled={diaryBusy} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{diaryBusy ? 'Saving…' : editingDiaryId ? 'Update site diary' : 'Save site diary'}</button></div>
                 </form>
               ) : <p className="text-sm text-gray-500">Your role does not have permission to create site diaries. Existing records remain visible according to your project access.</p>}
             </CardBody>
@@ -828,7 +836,7 @@ function ProjectTabContent({
             <CardBody className="space-y-3">
               {projectSiteDiaries.map((row) => (
                 <article key={row.id} className="rounded-lg border border-gray-200 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-gray-800">{formatDateShort(String(row.diary_date ?? row.created_at ?? ''))}</strong><span className="text-xs text-gray-500">{Number(row.labour_count ?? 0)} people recorded</span></div>
+                  <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-gray-800">{formatDateShort(String(row.diary_date ?? row.created_at ?? ''))}</strong><div className="flex items-center gap-3"><span className="text-xs text-gray-500">{Number(row.labour_count ?? 0)} people recorded</span>{canUpdateSiteDiary && <button type="button" onClick={() => { setEditingDiaryId(row.id); setDiaryError(''); setDiaryNotice(''); setDiaryForm({ diaryDate: String(row.diary_date ?? '').slice(0, 10), weather: String(row.weather_conditions ?? ''), siteConditions: String(row.site_conditions ?? ''), workPerformed: String(row.work_performed ?? ''), labourCount: String(row.labour_count ?? 0), plantEquipment: String(row.plant_equipment ?? ''), materialsDelivered: String(row.materials_delivered ?? ''), delays: String(row.delays_disruptions ?? ''), instructions: String(row.instructions_received ?? ''), safety: String(row.safety_observations ?? '') }); }} className="text-xs font-semibold text-brand-700">Edit</button>}</div></div>
                   <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{String(row.work_performed ?? '')}</p>
                   <div className="mt-2 grid gap-1 text-xs text-gray-500 md:grid-cols-2">
                     {row.weather_conditions && <p>Weather: {String(row.weather_conditions)}</p>}
