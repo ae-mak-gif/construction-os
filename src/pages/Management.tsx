@@ -261,37 +261,64 @@ export function RiskQuality() {
 
 // ── Reports ───────────────────────────────────────────────────
 export function Reports() {
-  const reports = [
-    { name: 'Monthly Project Summary', desc: 'Overview of all active projects', date: '2026-09-01', type: 'Monthly' },
-    { name: 'Financial Performance', desc: 'Revenue, cost, and margin analysis', date: '2026-09-01', type: 'Financial' },
-    { name: 'Risk & Safety Report', desc: 'Open risks and safety observations', date: '2026-08-28', type: 'Safety' },
-    { name: 'Procurement Summary', desc: 'Purchase orders and supplier performance', date: '2026-08-25', type: 'Procurement' },
-    { name: 'Resource Utilisation', desc: 'Staff and equipment allocation', date: '2026-08-20', type: 'Resources' },
-    { name: 'Client Status Report', desc: 'Client accounts and outstanding balances', date: '2026-08-15', type: 'Client' },
-  ];
+  const { records } = useBuildFlowData();
+  const projects = records.projects ?? [];
+  const invoices = records.invoices ?? [];
+  const payments = records.payments ?? [];
+  const risks = records.risks ?? [];
+  const qualityIssues = records.quality_issues ?? [];
+  const purchaseOrders = records.purchase_orders ?? [];
+  const staff = records.staff ?? [];
+  const equipment = records.equipment ?? [];
+  const clients = records.clients ?? [];
+  const siteDiaries = records.site_diaries ?? [];
+  const tasks = records.tasks ?? [];
 
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader title="Reports" subtitle="Generated reports and summaries" />
-        <CardBody>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {reports.map((r) => (
-              <div key={r.name} className="border border-gray-200 rounded-xl p-4 hover:shadow-card-hover hover:border-gray-300 cursor-pointer transition-all">
-                <div className="flex items-start justify-between mb-2">
-                  <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                    <FileBarChart size={20} />
-                  </div>
-                  <Badge variant="gray">{r.type}</Badge>
-                </div>
-                <h3 className="text-sm font-semibold text-gray-800">{r.name}</h3>
-                <p className="text-xs text-gray-400 mt-1">{r.desc}</p>
-                <p className="text-xs text-gray-400 mt-3">Generated: {formatDate(r.date)}</p>
-              </div>
-            ))}
-          </div>
-        </CardBody>
-      </Card>
+  const currency = (value: unknown) => new Intl.NumberFormat('en-ZW', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(Number(value ?? 0));
+  const projectName = (id: unknown) => String(projects.find(p => p.id === id)?.name ?? 'Unassigned');
+  const openRisks = risks.filter(r => !['closed','accepted'].includes(String(r.status)));
+  const openIssues = qualityIssues.filter(q => !['resolved','closed'].includes(String(q.status)));
+  const outstanding = invoices.filter(i => !['paid','cancelled','draft'].includes(String(i.status))).reduce((sum,i)=>sum+Math.max(0,Number(i.total_amount??0)-(payments.filter(p=>p.invoice_id===i.id&&p.status==='received').reduce((v,p)=>v+Number(p.amount??0),0))),0);
+  const received = payments.filter(p=>p.status==='received').reduce((sum,p)=>sum+Number(p.amount??0),0);
+  const committed = purchaseOrders.filter(p=>!['cancelled','rejected'].includes(String(p.status))).reduce((sum,p)=>sum+Number(p.total_amount??p.total_cost??0),0);
+  const activeProjects = projects.filter(p=>!['completed','cancelled'].includes(String(p.status)));
+  const reportRows: { key:string; name:string; description:string; type:string; summary:string; rows:Record<string,unknown>[] }[] = [
+    { key:'projects', name:'Project Portfolio', description:'Live project status, progress, contract value and deadlines.', type:'Projects', summary:`${activeProjects.length} active · ${projects.length} total`, rows:projects.map(p=>({project:String(p.name??''),status:String(p.status??''),progress_percent:Number(p.progress_percent??0),health_status:String(p.health_status??''),contract_value:Number(p.contract_value??0),start_date:String(p.start_date??''),end_date:String(p.end_date??'')})) },
+    { key:'finance', name:'Financial Position', description:'Invoices, receipts, outstanding balances and recorded expenses.', type:'Finance', summary:`${currency(received)} received · ${currency(outstanding)} outstanding`, rows:invoices.map(i=>({invoice_number:String(i.invoice_number??i.id),project:projectName(i.project_id),status:String(i.status??''),total_amount:Number(i.total_amount??0),received_amount:payments.filter(p=>p.invoice_id===i.id&&p.status==='received').reduce((v,p)=>v+Number(p.amount??0),0),due_date:String(i.due_date??'')})) },
+    { key:'risks', name:'Risk, Quality & Safety', description:'Open risks, quality issues and safety observations.', type:'Risk & Quality', summary:`${openRisks.length} open risks · ${openIssues.length} open issues`, rows:[...risks.map(r=>({record_type:'risk',title:String(r.title??''),project:projectName(r.project_id),status:String(r.status??''),likelihood:String(r.likelihood??''),impact:String(r.impact??''),due_date:String(r.due_date??'')})),...qualityIssues.map(q=>({record_type:'quality_or_safety',title:String(q.title??''),project:projectName(q.project_id),status:String(q.status??''),severity:String(q.severity??''),category:String(q.category??''),due_date:String(q.due_date??'')}))] },
+    { key:'procurement', name:'Procurement Commitments', description:'Purchase orders, supplier references, project links and order status.', type:'Procurement', summary:`${purchaseOrders.length} orders · ${currency(committed)} committed`, rows:purchaseOrders.map(p=>({order_number:String(p.po_number??p.order_number??p.id),supplier_id:String(p.supplier_id??''),project:projectName(p.project_id),status:String(p.status??''),total_amount:Number(p.total_amount??p.total_cost??0),order_date:String(p.order_date??p.created_at??'')})) },
+    { key:'resources', name:'People & Equipment', description:'Current staff and equipment registers.', type:'Resources', summary:`${staff.length} staff · ${equipment.length} equipment items`, rows:[...staff.map(s=>({record_type:'staff',name:[s.first_name,s.last_name].filter(Boolean).join(' '),role:String(s.job_title??''),department:String(s.department??''),status:String(s.employment_status??'')})),...equipment.map(e=>({record_type:'equipment',name:String(e.name??''),code:String(e.equipment_code??''),category:String(e.category??''),status:String(e.status??'')}))] },
+    { key:'clients', name:'Client & Site Activity', description:'Client accounts, site diary entries and task delivery status.', type:'Clients & Operations', summary:`${clients.length} clients · ${siteDiaries.length} diary entries · ${tasks.length} tasks`, rows:[...clients.map(c=>({record_type:'client',name:String(c.name??''),status:String(c.status??''),email:String(c.email??''),phone:String(c.phone??'')})),...siteDiaries.map(d=>({record_type:'site_diary',project:projectName(d.project_id),diary_date:String(d.diary_date??''),work_performed:String(d.work_performed??''),labour_count:Number(d.labour_count??0)})),...tasks.map(t=>({record_type:'task',title:String(t.title??''),project:projectName(t.project_id),status:String(t.status??''),due_date:String(t.due_date??'')}))] },
+  ];
+  const exportReport = (name:string, rows:Record<string,unknown>[]) => {
+    if (!rows.length) return;
+    const columns = Array.from(new Set(rows.flatMap(row=>Object.keys(row))));
+    const quote = (value:unknown) => `"${String(value??'').replace(/"/g,'""')}"`;
+    const csv = [columns.map(quote).join(','),...rows.map(row=>columns.map(column=>quote(row[column])).join(','))].join('\r\n');
+    const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href=url; link.download=`buildflow-${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  };
+  return <div className="space-y-6">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <StatCard label="Active Projects" value={String(activeProjects.length)} icon={<HardHat size={20}/>} accent="blue"/>
+      <StatCard label="Cash Received" value={currency(received)} icon={<CheckCircle2 size={20}/>} accent="green"/>
+      <StatCard label="Open Risks" value={String(openRisks.length)} icon={<AlertTriangle size={20}/>} accent="amber"/>
+      <StatCard label="Purchase Orders" value={String(purchaseOrders.length)} icon={<FileBarChart size={20}/>} accent="blue"/>
     </div>
-  );
+    <Card><CardHeader title="Live Management Reports" subtitle="Generated from your organisation's current BuildFlow records. Export any report as CSV."/>
+      <CardBody><div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {reportRows.map(r=><div key={r.key} className="border border-gray-200 rounded-xl p-4 flex flex-col">
+          <div className="flex items-start justify-between gap-2"><div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><FileBarChart size={20}/></div><Badge variant="gray">{r.type}</Badge></div>
+          <h3 className="mt-3 text-sm font-semibold text-gray-800">{r.name}</h3>
+          <p className="text-xs text-gray-500 mt-1">{r.description}</p>
+          <p className="text-sm font-medium text-gray-700 mt-3">{r.summary}</p>
+          <div className="mt-auto pt-4"><button type="button" disabled={!r.rows.length} onClick={()=>exportReport(r.key,r.rows)} className="w-full rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">Export CSV ({r.rows.length})</button></div>
+        </div>)}
+      </div></CardBody>
+    </Card>
+    <p className="text-xs text-gray-400">Reports reflect records currently available to your signed-in organisation account. They are operational summaries, not audited financial statements.</p>
+  </div>;
 }
