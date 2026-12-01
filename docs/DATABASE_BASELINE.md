@@ -1,3 +1,17 @@
+
+
+> **Historical record — superseded 1 December 2026.** The project reference, table count, migration-ledger state and environment assumptions in the original 10 November assessment below are no longer current. Do not recreate the former project reference or follow the old instruction to provision a second BuildFlow Development project. Use the current verified status below and the current BuildFlow release roadmap instead.
+
+## Current verified baseline — 1 December 2026
+- Sole surviving BuildFlow Supabase project: BuildFlow Main (amqknbijdjpcapwkeyyh, eu-west-2). The former project mlvafrbwaybuehlzcniy was deliberately deleted to preserve Free-plan capacity.
+- Current public schema: 57 tables, all 57 with RLS enabled. Current migration ledger: 70 entries.
+- The repository now has 69 migration SQL files. Original applied VEA migrations buildflow_vea_foundation (20261111102642) and tighten_vea_access_and_tenant_links (20261111102941) have been recovered from the VEA foundation branch and restored. Their corresponding VEA tables exist in the live database; do not replay these migrations.
+- One ledger entry remains without recovered source SQL: restore_buildflow_core_organization_schema (20261110112335). The harden_updated_at_trigger_search_path ledger entry corresponds to repository-only 011_security_hardening.sql; the live public.set_updated_at() definition has the expected pg_catalog/public search_path.
+- Two atomic_project_creation_and_initial_membership ledger entries (20261113104542 and 20261113104621) have byte-identical repository migration files. Preserve both ledger records.
+- Fourteen other migration timestamps differ between ledger and filenames, although the migration-name suffixes match. These are historical naming discrepancies; do not rename applied files or edit the ledger without a reviewed baseline.
+- The private integration tables google_oauth_states and organization_integration_secrets remain server-only: neither anon nor authenticated has table privileges. Do not add client policies to silence advisor INFO findings.
+- The VEA Edge Function is ACTIVE at version 18 with JWT verification enabled. Preview/Production database isolation remains unproven because Production environment values are sensitive and cannot be independently verified through the connected tools.
+
 # Live Supabase baseline and reconciliation notes
 
 Assessment date: 10 November 2026
