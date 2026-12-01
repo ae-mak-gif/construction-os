@@ -32,7 +32,7 @@ export function AIAssistant() {
   const [messages, setMessages] = useState<ChatMessage[]>([{
     id: 'init',
     role: 'assistant',
-    content: "Hello. I'm BuildFlow VEA, your read-only virtual executive assistant. I coordinate five specialist workstreams: Project, Finance, Procurement, Operations and Risk, followed by Executive synthesis. I analyse live authorised records across projects, schedules, budgets, invoices, BOQ, procurement, site diaries, labour, equipment, inventory, safety and quality. I cannot approve or change records.\n\nWhat would you like to understand?",
+    content: "Hello. I'm BuildFlow VEA, your read-only virtual executive assistant. I coordinate three priority specialists: Projects, Finance and Operations, followed by Executive synthesis. Operations also reviews procurement, BOQ, suppliers, labour, equipment, inventory, safety and quality where records are available. I analyse live authorised records across projects, schedules, budgets, invoices, BOQ, procurement, site diaries, labour, equipment, inventory, safety and quality. I cannot approve or change records.\n\nWhat would you like to understand?",
   }]);
   const [input, setInput] = useState('');
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -109,7 +109,7 @@ export function AIAssistant() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-gray-800">BuildFlow VEA</h3>
-                <p className="text-xs text-gray-400">Executive Orchestrator · Project · Finance · Procurement · Operations · Risk</p>
+                <p className="text-xs text-gray-400">Executive Orchestrator · Projects · Finance · Operations</p>
               </div>
             </div>
 
