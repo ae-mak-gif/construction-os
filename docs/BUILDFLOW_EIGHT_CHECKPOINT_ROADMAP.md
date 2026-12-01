@@ -214,3 +214,38 @@ Workstreams may proceed concurrently with isolated branches, clear ownership and
 8. Keep Checkpoint 8 at preparation only until the previous checkpoints have passed sequential acceptance.
 
 **Next status update must report all eight checkpoints, completed/verified evidence, blockers, active parallel workstreams, changed commit/Preview and Production safety status.**
+
+
+## Authoritative execution update — 1 December 2026
+
+This dated addendum supersedes conflicting older status statements above. The eight sequential checkpoints remain mandatory; parallel implementation does not authorise early acceptance, merges or release.
+
+### Backend and VEA
+- BuildFlow Main (`amqknbijdjpcapwkeyyh`, `eu-west-2`) is the sole surviving BuildFlow Supabase project and is ACTIVE_HEALTHY. The previously removed second project must not be recreated or targeted.
+- The public schema has 57 tables and all 57 have RLS enabled. The migration ledger contains 70 entries; the repository contains 69 SQL migration files. One ledger-only source remains unrecovered (`restore_buildflow_core_organization_schema`); 14 filename/version timestamp mismatches remain documented. No migration replay or ledger edits are authorised.
+- `vea-chat` is ACTIVE at version 20 with JWT verification enabled. The deployed Edge Function source was compared with the PR #3 branch source and matched byte-for-byte. The current VEA design runs exactly three specialists — Project Intelligence, Finance Intelligence and Operations Intelligence — followed by Executive synthesis. Procurement/BOQ/supplier fulfilment and safety/quality/risk context are embedded in these workstreams.
+- The authenticated six-project VEA acceptance test remains outstanding. No successful post-v20 run is recorded; do not mark Checkpoint 5/VEA acceptance complete on deployment or CI evidence alone.
+- The Security Advisor's leaked-password protection warning remains a Free-plan limitation. The private-schema INFO findings were reviewed; no direct table grants to anon or authenticated were found. Performance notices are not to be remediated without workload/query-plan evidence.
+- Backup/restore rehearsal remains unconfirmed.
+
+### GitHub integration state
+- PR #1 is currently open, Draft and reported mergeable by GitHub; its latest head CI run #204 passed. This supersedes the earlier note that it was not mergeable. Do not merge it without explicit approval and release-gate review.
+- PR #3 is open, Draft and mergeable; its latest head CI run #272 passed dependency-security, lint, typecheck and production build.
+- PR #4 is open, Draft and mergeable; its latest head CI run #226 passed.
+- PRs #5–#20 remain open Draft branches in the dependency graph recorded in PR #3. Latest checked head CI runs passed: #5–#12 (runs #228, #244, #245, #246, #248, #247, #256, #229); #13–#20 (runs #253, #267, #257, #268, #269, #227, #270, #263). Recheck current head SHA and CI immediately before any merge.
+- PR #2 is retained as historical reference for the superseded VEA foundation; do not merge it wholesale because it contains a legacy route/mock-data implementation.
+- No PR has been merged by this update.
+
+### Checkpoint 3: packaging and entitlement
+A read-only inspection of public database table/column names found no persisted subscription, plan, entitlement, billing or tier assignment schema. Subscription lifecycle and feature-tier enforcement are therefore not implemented or not verified. Pilot access remains manually provisioned; no paid-tier, quota, automated upgrade/downgrade or billing capability should be advertised as available.
+
+### Environment and deployment boundary
+- The current PR #3 Preview is READY at https://construction-a188w0ns3-aemakazhe-9121s-projects.vercel.app.
+- Preview currently uses BuildFlow Main. Production's sensitive Supabase endpoint/key values cannot be independently verified through the connected tools. Preview/Production data isolation remains unproven.
+- No Production endpoint/key changes, Production database changes or Production deployment were made. Do not promote or deploy until a safe single-backend isolation plan is explicitly approved and tested.
+
+### Current execution controls
+- Continue source review, isolated fixes, documentation, CI and non-destructive read-only checks.
+- Do not merge Draft PRs, replay migrations, reset the database, change Production environment variables, create a paid Supabase project/branch or enable external customer access without the relevant explicit approval.
+- n8n is intentionally deferred from the current BuildFlow implementation work. Do not create or modify workflows until the user resumes that workstream.
+- The next critical evidence is the authenticated six-project VEA acceptance run. In parallel, continue integration preparation, module review, subscription/entitlement design, migration-source recovery and backup/restore planning.
