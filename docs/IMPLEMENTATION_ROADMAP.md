@@ -17,7 +17,7 @@ This roadmap advances the existing Construction OS / BuildFlow repository. It is
 - Align frontend queries with the live Supabase schema.
 - Add prebuild lint and typecheck gates; add a GitHub Actions workflow for pull requests and main-branch pushes.
 - Record the current live schema and migration-history discrepancy.
-- Fix the initial lint findings and TypeScript errors revealed by the new gates.
+- The initial lint and TypeScript findings have been addressed; keep the automated dependency, lint, typecheck and build gates green on every stacked PR.
 - Exit achieved: the feature-branch Vercel preview passes lint (0 errors, 2 non-blocking Fast Refresh warnings), typecheck and Vite production build. No production schema or deployment change was made.
 
 ### 1. Authentication, organisation context and tenancy
@@ -146,7 +146,7 @@ This update records a read-only inspection of the active Development project and
 
 A filename/name comparison found:
 
-1. Four ledger entries have no same-name SQL file in the inspected branch: `restore_buildflow_core_organization_schema`, `harden_updated_at_trigger_search_path`, `buildflow_vea_foundation`, and `tighten_vea_access_and_tenant_links`.
+1. The original SQL for `buildflow_vea_foundation` and `tighten_vea_access_and_tenant_links` has been recovered. One ledger entry remains without recovered source SQL: `restore_buildflow_core_organization_schema`. The ledger name `harden_updated_at_trigger_search_path` corresponds to repository-only `011_security_hardening.sql`.
 2. One repository file has no same-name ledger entry: `011_security_hardening.sql`.
 3. The ledger contains two entries named `atomic_project_creation_and_initial_membership`, at versions `20261113104542` and `20261113104621`.
 4. Sixteen timestamp comparisons differ between timestamped repository filenames and the ledger versions for matching migration names. Some may reflect later file renames, but that must be verified against the actual SQL contents and execution history.
@@ -176,7 +176,7 @@ This section supersedes older statements in this document about an empty migrati
 - The sole surviving BuildFlow Supabase project is **BuildFlow Main** (amqknbijdjpcapwkeyyh, eu-west-2). The former second project was deliberately removed to preserve Free-plan capacity. Do not recreate it or target its former project reference.
 - BuildFlow Main is ACTIVE_HEALTHY. The current inspection found 57/57 public tables with RLS enabled and 70 migration-ledger entries. The repository now contains 69 migration SQL files. The ledger/file reconciliation is still open; do not replay, mark applied, rename or delete migration history until equivalence is demonstrated.
 - Two private integration tables with RLS enabled and no policies (private.google_oauth_states, private.organization_integration_secrets) have no SELECT grants to anon or authenticated and no USAGE on the private schema for those roles. Their server-only access model is intentional; retain this restriction. Supabase leaked-password protection remains unavailable on the current Free plan and is a documented residual limitation.
-- vea-chat Development Edge Function is ACTIVE at version 18 with JWT verification enabled. It now defines Project, Finance, Procurement, Operations and Risk specialist workstreams followed by Executive synthesis. Operations and Risk use the existing database agent keys people_workforce and risk_compliance. The specialist payload is compacted with table-specific evidence fields (including site plant, materials and safety), bounded strings, per-project records and explicit query-cap/truncation indicators. The authenticated six-project acceptance test is still required; no result is presumed.
+- The sole surviving BuildFlow Main `vea-chat` Edge Function is ACTIVE at version 19 with JWT verification enabled. It now executes exactly three priority specialists — Project (`project_intelligence`), Finance (`business_finance`) and Operations (`people_workforce`) — followed by Executive synthesis. BOQ/procurement/supplier fulfilment is folded into Finance and Operations; risks, quality and safety observations are folded into Project and Operations. Table projections were checked against the live schema. The context builder preserves all authorised project entries, compacts evidence to fit provider limits, and explicitly flags omitted record details. The authenticated six-project acceptance test is still required; no result is presumed.
 - Preview deployments currently use BuildFlow Main. Production's sensitive Supabase environment values cannot be independently verified through the connected account tools. Preview/Production data isolation is therefore not proven. Do not promote the database, alter Production environment variables or deploy a new Production release until the single-backend isolation plan is approved and tested.
 - GitHub CI's lint, typecheck and production build jobs pass on the current PR #3 branch. The cross-spawn 7.0.6 finding has been remediated by an npm-generated lockfile update to 7.1.2. PR #3 CI run #186 passed both dependency-security and all build validation jobs.
 - PRs remain Draft and unmerged pending security, migration, VEA acceptance, dependency and environment gates. Preserve existing user data and do not bypass the eight sequential checkpoints.
