@@ -5,7 +5,6 @@ import { Card, CardHeader, CardBody, StatCard } from '@/components/ui/Card';
 import { Table, Th, Td, Tr } from '@/components/ui/Table';
 import { StatusBadge, Badge, HealthBadge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { risks, qualityIssues } from '@/data/mockData';
 import { formatFullCurrency, formatDate, formatDateShort } from '@/utils/format';
 
 // ── HR & Staff ───────────────────────────────────────────────
@@ -174,136 +173,90 @@ export function EquipmentPage() {
 
 // ── Risk & Quality ───────────────────────────────────────────
 export function RiskQuality() {
+  const { create, update, records } = useBuildFlowData();
+  const riskRows = records.risks ?? [];
+  const issueRows = records.quality_issues ?? [];
+  const projects = records.projects ?? [];
   const [tab, setTab] = useState<'risks' | 'issues' | 'safety'>('risks');
-
-  const openRisks = risks.filter((r) => r.status === 'Open').length;
-  const openIssues = qualityIssues.filter((q) => q.status === 'Open' || q.status === 'In Progress').length;
-  const safetyItems = qualityIssues.filter((q) => q.type === 'Safety Observation');
-
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Total Risks" value={String(risks.length)} icon={<ShieldAlert size={20} />} accent="blue" />
-        <StatCard label="Open Risks" value={String(openRisks)} icon={<AlertTriangle size={20} />} accent="red" />
-        <StatCard label="Quality Issues" value={String(qualityIssues.length)} icon={<Wrench size={20} />} accent="amber" />
-        <StatCard label="Safety Obs." value={String(safetyItems.length)} icon={<ShieldAlert size={20} />} accent="orange" />
-      </div>
-
-      <div className="flex items-center gap-1 border-b border-gray-200">
-        {[
-          { key: 'risks', label: 'Risk Register' },
-          { key: 'issues', label: 'Issues & Snags' },
-          { key: 'safety', label: 'Safety Observations' },
-        ].map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key as any)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-              tab === t.key ? 'border-brand-500 text-brand-600' : 'border-transparent text-gray-400 hover:text-gray-600'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'risks' && (
-        <Card>
-          <CardHeader title="Risk Register" subtitle={`${risks.length} risks`} />
-          <CardBody className="p-0">
-            <Table>
-              <thead>
-                <tr>
-                  <Th>ID</Th>
-                  <Th>Risk</Th>
-                  <Th>Project</Th>
-                  <Th>Probability</Th>
-                  <Th>Impact</Th>
-                  <Th>Owner</Th>
-                  <Th>Status</Th>
-                  <Th>Mitigation</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {risks.map((r) => (
-                  <Tr key={r.id}>
-                    <Td className="font-mono text-xs text-gray-400">{r.id}</Td>
-                    <Td className="font-medium text-gray-700">{r.risk}</Td>
-                    <Td className="text-gray-500 text-xs">{r.project}</Td>
-                    <Td><StatusBadge status={r.probability} /></Td>
-                    <Td><StatusBadge status={r.impact} /></Td>
-                    <Td className="text-gray-500">{r.owner}</Td>
-                    <Td><StatusBadge status={r.status} /></Td>
-                    <Td className="text-gray-500 text-xs">{r.mitigation}</Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </CardBody>
-        </Card>
-      )}
-
-      {tab === 'issues' && (
-        <Card>
-          <CardHeader title="Issues, Snags & Defects" subtitle={`${qualityIssues.length} items`} />
-          <CardBody className="p-0">
-            <Table>
-              <thead>
-                <tr>
-                  <Th>ID</Th>
-                  <Th>Type</Th>
-                  <Th>Description</Th>
-                  <Th>Project</Th>
-                  <Th>Location</Th>
-                  <Th>Reported By</Th>
-                  <Th>Date</Th>
-                  <Th>Status</Th>
-                  <Th>Action</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {qualityIssues.map((q) => (
-                  <Tr key={q.id}>
-                    <Td className="font-mono text-xs text-gray-400">{q.id}</Td>
-                    <Td><Badge variant={q.type === 'Safety Observation' ? 'red' : q.type === 'Defect' ? 'amber' : 'orange'}>{q.type}</Badge></Td>
-                    <Td className="font-medium text-gray-700">{q.description}</Td>
-                    <Td className="text-gray-500 text-xs">{q.project}</Td>
-                    <Td className="text-gray-500 text-xs">{q.location}</Td>
-                    <Td className="text-gray-500">{q.reportedBy}</Td>
-                    <Td className="text-gray-500 text-xs">{formatDateShort(q.date)}</Td>
-                    <Td><StatusBadge status={q.status} /></Td>
-                    <Td className="text-gray-500 text-xs">{q.action}</Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
-          </CardBody>
-        </Card>
-      )}
-
-      {tab === 'safety' && (
-        <div className="space-y-4">
-          {safetyItems.map((s) => (
-            <Card key={s.id} className="p-4">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0">
-                  <ShieldAlert size={20} />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="text-sm font-semibold text-gray-700">{s.description}</p>
-                    <StatusBadge status={s.status} />
-                  </div>
-                  <p className="text-xs text-gray-400">{s.project} · {s.location} · {s.reportedBy} · {formatDateShort(s.date)}</p>
-                  <p className="text-sm text-gray-600 mt-2"><span className="font-medium">Corrective Action:</span> {s.action}</p>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
+  const [showRisk, setShowRisk] = useState(false);
+  const [showIssue, setShowIssue] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [riskForm, setRiskForm] = useState({ title: '', description: '', project_id: '', likelihood: 'medium', impact: 'medium', mitigation_plan: '', due_date: '' });
+  const [issueForm, setIssueForm] = useState({ title: '', description: '', project_id: '', category: 'Snag', severity: 'medium', corrective_action: '', due_date: '' });
+  const openRisks = riskRows.filter(r => r.status === 'open' || r.status === 'mitigating').length;
+  const safetyItems = issueRows.filter(q => String(q.category ?? '').toLowerCase().includes('safety'));
+  const projectName = (id: unknown) => String(projects.find(p=>p.id===id)?.name ?? 'Unassigned project');
+  const saveRisk = async () => {
+    if (!riskForm.title.trim()) { setError('Enter a risk title.'); return; }
+    setSaving(true); setError('');
+    try {
+      await create('risks', { title: riskForm.title.trim(), description: riskForm.description.trim() || null, project_id: riskForm.project_id || null, likelihood: riskForm.likelihood, impact: riskForm.impact, mitigation_plan: riskForm.mitigation_plan.trim() || null, due_date: riskForm.due_date || null, status: 'open' });
+      setRiskForm({ title: '', description: '', project_id: '', likelihood: 'medium', impact: 'medium', mitigation_plan: '', due_date: '' }); setShowRisk(false);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Risk could not be saved.'); }
+    finally { setSaving(false); }
+  };
+  const saveIssue = async () => {
+    if (!issueForm.title.trim()) { setError('Enter an issue or observation title.'); return; }
+    setSaving(true); setError('');
+    try {
+      await create('quality_issues', { title: issueForm.title.trim(), description: issueForm.description.trim() || null, project_id: issueForm.project_id || null, category: issueForm.category, severity: issueForm.severity, corrective_action: issueForm.corrective_action.trim() || null, due_date: issueForm.due_date || null, status: 'open' });
+      setIssueForm({ title: '', description: '', project_id: '', category: 'Snag', severity: 'medium', corrective_action: '', due_date: '' }); setShowIssue(false);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Issue could not be saved.'); }
+    finally { setSaving(false); }
+  };
+  const advanceRisk = async (row: any) => {
+    const next = row.status === 'open' ? 'mitigating' : row.status === 'mitigating' ? 'closed' : null;
+    if (!next) return;
+    setError('');
+    try { await update('risks', row.id, { status: next }); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Risk status could not be updated.'); }
+  };
+  const advanceIssue = async (row: any) => {
+    const next = row.status === 'open' ? 'under_review' : row.status === 'under_review' ? 'resolved' : null;
+    if (!next) return;
+    setError('');
+    try { await update('quality_issues', row.id, { status: next, ...(next === 'resolved' ? { resolved_at: new Date().toISOString() } : {}) }); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Issue status could not be updated.'); }
+  };
+  return <div className="space-y-6">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <StatCard label="Total Risks" value={String(riskRows.length)} icon={<ShieldAlert size={20}/>} accent="blue"/>
+      <StatCard label="Open Risks" value={String(openRisks)} icon={<AlertTriangle size={20}/>} accent="red"/>
+      <StatCard label="Quality Issues" value={String(issueRows.length)} icon={<Wrench size={20}/>} accent="amber"/>
+      <StatCard label="Safety Observations" value={String(safetyItems.length)} icon={<ShieldAlert size={20}/>} accent="orange"/>
     </div>
-  );
+    <div className="flex items-center gap-1 border-b border-gray-200">{[{key:'risks',label:'Risk Register'},{key:'issues',label:'Issues & Snags'},{key:'safety',label:'Safety Observations'}].map(t=><button key={t.key} type="button" onClick={()=>setTab(t.key as typeof tab)} className={`px-4 py-2 text-sm font-medium border-b-2 ${tab===t.key?'border-brand-500 text-brand-600':'border-transparent text-gray-400 hover:text-gray-600'}`}>{t.label}</button>)}</div>
+    {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    {tab === 'risks' && <Card><CardHeader title="Risk Register" subtitle={`${riskRows.length} live risks`} action={<button type="button" onClick={()=>{setError('');setShowRisk(true);}} className="flex items-center gap-1.5 bg-brand-600 text-white text-sm px-3 py-1.5 rounded-lg"><Plus size={16}/> Add Risk</button>}/>
+      {showRisk && <CardBody className="border-b border-gray-100"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <label className="text-sm">Risk title<input value={riskForm.title} onChange={e=>setRiskForm(v=>({...v,title:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Project<select value={riskForm.project_id} onChange={e=>setRiskForm(v=>({...v,project_id:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="">Unassigned</option>{projects.map(p=><option key={p.id} value={p.id}>{String(p.name)}</option>)}</select></label>
+        <label className="text-sm">Likelihood<select value={riskForm.likelihood} onChange={e=>setRiskForm(v=>({...v,likelihood:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <label className="text-sm">Impact<select value={riskForm.impact} onChange={e=>setRiskForm(v=>({...v,impact:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <label className="text-sm">Due date<input type="date" value={riskForm.due_date} onChange={e=>setRiskForm(v=>({...v,due_date:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Mitigation plan<input value={riskForm.mitigation_plan} onChange={e=>setRiskForm(v=>({...v,mitigation_plan:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm sm:col-span-2 lg:col-span-3">Description<textarea value={riskForm.description} onChange={e=>setRiskForm(v=>({...v,description:e.target.value}))} rows={2} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+      </div><div className="mt-3 flex gap-2"><button type="button" disabled={saving} onClick={()=>void saveRisk()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white">{saving?'Saving…':'Save risk'}</button><button type="button" onClick={()=>setShowRisk(false)} className="rounded-lg border px-4 py-2 text-sm">Cancel</button></div></CardBody>}
+      <CardBody className="p-0 overflow-x-auto"><Table><thead><tr><Th>Risk</Th><Th>Project</Th><Th>Likelihood</Th><Th>Impact</Th><Th>Due date</Th><Th>Status</Th><Th>Mitigation</Th><Th>Action</Th></tr></thead><tbody>
+        {riskRows.map(r=><Tr key={r.id}><Td className="font-medium text-gray-700">{String(r.title)}</Td><Td className="text-xs text-gray-500">{projectName(r.project_id)}</Td><Td><StatusBadge status={r.likelihood ?? 'medium'}/></Td><Td><StatusBadge status={r.impact ?? 'medium'}/></Td><Td className="text-xs text-gray-500">{r.due_date ? formatDateShort(String(r.due_date)) : '—'}</Td><Td><StatusBadge status={r.status ?? 'open'}/></Td><Td className="text-xs text-gray-500">{String(r.mitigation_plan ?? '—')}</Td><Td>{r.status !== 'closed' && r.status !== 'accepted' ? <button type="button" onClick={()=>void advanceRisk(r)} className="text-xs font-medium text-brand-700 hover:underline">{r.status==='open'?'Mitigate':'Close'}</button> : '—'}</Td></Tr>)}
+      </tbody></Table>{!riskRows.length && <p className="p-6 text-sm text-gray-500">No risks recorded. Add a risk to start the register.</p>}</CardBody>
+    </Card>}
+    {(tab === 'issues' || tab === 'safety') && <Card><CardHeader title={tab==='safety'?'Safety Observations':'Issues, Snags & Defects'} subtitle={`${(tab==='safety'?safetyItems:issueRows.filter(q=>!String(q.category??'').toLowerCase().includes('safety'))).length} live records`} action={<button type="button" onClick={()=>{setIssueForm(v=>({...v,category:tab==='safety'?'Safety Observation':'Snag'}));setError('');setShowIssue(true);}} className="flex items-center gap-1.5 bg-brand-600 text-white text-sm px-3 py-1.5 rounded-lg"><Plus size={16}/> {tab==='safety'?'Add Observation':'Add Issue'}</button>}/>
+      {showIssue && <CardBody className="border-b border-gray-100"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <label className="text-sm">Title<input value={issueForm.title} onChange={e=>setIssueForm(v=>({...v,title:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Type<select value={issueForm.category} onChange={e=>setIssueForm(v=>({...v,category:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option>Snag</option><option>Defect</option><option>Safety Observation</option><option>Quality Issue</option></select></label>
+        <label className="text-sm">Project<select value={issueForm.project_id} onChange={e=>setIssueForm(v=>({...v,project_id:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="">Unassigned</option>{projects.map(p=><option key={p.id} value={p.id}>{String(p.name)}</option>)}</select></label>
+        <label className="text-sm">Severity<select value={issueForm.severity} onChange={e=>setIssueForm(v=>({...v,severity:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label>
+        <label className="text-sm">Due date<input type="date" value={issueForm.due_date} onChange={e=>setIssueForm(v=>({...v,due_date:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Corrective action<input value={issueForm.corrective_action} onChange={e=>setIssueForm(v=>({...v,corrective_action:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm sm:col-span-2 lg:col-span-3">Description<textarea value={issueForm.description} onChange={e=>setIssueForm(v=>({...v,description:e.target.value}))} rows={2} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+      </div><div className="mt-3 flex gap-2"><button type="button" disabled={saving} onClick={()=>void saveIssue()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white">{saving?'Saving…':'Save record'}</button><button type="button" onClick={()=>setShowIssue(false)} className="rounded-lg border px-4 py-2 text-sm">Cancel</button></div></CardBody>}
+      <CardBody className="p-0 overflow-x-auto"><Table><thead><tr><Th>Type</Th><Th>Description</Th><Th>Project</Th><Th>Severity</Th><Th>Due date</Th><Th>Status</Th><Th>Corrective action</Th><Th>Action</Th></tr></thead><tbody>
+        {(tab==='safety'?safetyItems:issueRows.filter(q=>!String(q.category??'').toLowerCase().includes('safety'))).map(q=><Tr key={q.id}><Td><Badge variant={String(q.category??'').toLowerCase().includes('safety')?'red':'amber'}>{String(q.category ?? 'Issue')}</Badge></Td><Td className="font-medium text-gray-700">{String(q.title)}</Td><Td className="text-xs text-gray-500">{projectName(q.project_id)}</Td><Td><StatusBadge status={q.severity ?? 'medium'}/></Td><Td className="text-xs text-gray-500">{q.due_date ? formatDateShort(String(q.due_date)) : '—'}</Td><Td><StatusBadge status={q.status ?? 'open'}/></Td><Td className="text-xs text-gray-500">{String(q.corrective_action ?? '—')}</Td><Td>{q.status !== 'resolved' && q.status !== 'closed' ? <button type="button" onClick={()=>void advanceIssue(q)} className="text-xs font-medium text-brand-700 hover:underline">{q.status==='open'?'Review':'Resolve'}</button> : '—'}</Td></Tr>)}
+      </tbody></Table>{!(tab==='safety'?safetyItems:issueRows.filter(q=>!String(q.category??'').toLowerCase().includes('safety'))).length && <p className="p-6 text-sm text-gray-500">No records yet. Add one to start tracking.</p>}</CardBody>
+    </Card>}
+  </div>;
 }
 
 // ── Reports ───────────────────────────────────────────────────
