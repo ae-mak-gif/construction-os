@@ -593,6 +593,7 @@ function ProjectTabContent({
     let cancelled = false;
     async function loadDiaryPermission() {
       setCanCreateSiteDiary(false);
+      setCanUpdateSiteDiary(false);
       if (!membership?.organization_id) return;
       const [createResult, updateResult] = await Promise.all([
         supabase.rpc('has_org_permission', { target_organization_id: membership.organization_id, target_permission_key: 'site_diaries.create' }),
@@ -806,7 +807,7 @@ function ProjectTabContent({
       return (
         <div className="space-y-4">
           <Card>
-            <CardHeader title="Daily Site Diary" subtitle={`${projectSiteDiaries.length} live site record(s)`} action={canCreateSiteDiary && !editingDiaryId ? <button type="button" onClick={() => { setDiaryError(''); setDiaryNotice(''); setDiaryForm(current => ({ ...current, diaryDate: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), workPerformed: '', labourCount: '0' })); }} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700">New entry</button> : null} />
+            <CardHeader title="Daily Site Diary" subtitle={`${projectSiteDiaries.length} live site record(s)`} action={canCreateSiteDiary && !editingDiaryId ? <button type="button" onClick={() => { setEditingDiaryId(null); setDiaryError(''); setDiaryNotice(''); setDiaryForm({ diaryDate: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), weather: '', siteConditions: '', workPerformed: '', labourCount: '0', plantEquipment: '', materialsDelivered: '', delays: '', instructions: '', safety: '' }); }} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700">New entry</button> : null} />
             <CardBody>
               {diaryError && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{diaryError}</p>}
               {diaryNotice && <p role="status" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{diaryNotice}</p>}
@@ -826,7 +827,7 @@ function ProjectTabContent({
                     <label className="text-sm font-medium text-gray-700">Instructions received<textarea rows={2} value={diaryForm.instructions} onChange={(event) => setDiaryForm({ ...diaryForm, instructions: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
                     <label className="text-sm font-medium text-gray-700">Safety observations<textarea rows={2} value={diaryForm.safety} onChange={(event) => setDiaryForm({ ...diaryForm, safety: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
                   </div>
-                  <div className="flex justify-end gap-2">{editingDiaryId && <button type="button" onClick={() => setEditingDiaryId(null)} className="rounded-lg border border-gray-200 px-4 py-2 text-sm">Cancel edit</button>}<button type="submit" disabled={diaryBusy} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{diaryBusy ? 'Saving…' : editingDiaryId ? 'Update site diary' : 'Save site diary'}</button></div>
+                  <div className="flex justify-end gap-2">{editingDiaryId && <button type="button" onClick={() => { setEditingDiaryId(null); setDiaryError(''); setDiaryForm({ diaryDate: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), weather: '', siteConditions: '', workPerformed: '', labourCount: '0', plantEquipment: '', materialsDelivered: '', delays: '', instructions: '', safety: '' }); }} className="rounded-lg border border-gray-200 px-4 py-2 text-sm">Cancel edit</button>}<button type="submit" disabled={diaryBusy} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{diaryBusy ? 'Saving…' : editingDiaryId ? 'Update site diary' : 'Save site diary'}</button></div>
                 </form>
               ) : <p className="text-sm text-gray-500">Your role does not have permission to create site diaries. Existing records remain visible according to your project access.</p>}
             </CardBody>
