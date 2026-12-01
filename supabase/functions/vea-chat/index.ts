@@ -42,7 +42,8 @@ async function groq(apiKey: string, messages: Array<{role:string;content:string}
   return { content, usage: payload?.usage ?? {} };
 }
 async function readRows(client: any, table: string, organizationId: string, projectIds: string[]) {
-  const selectedFields = Array.from(new Set(["id", "project_id", "organization_id", ...(RECORD_FIELDS[table] ?? ["name", "title", "status"])]));
+  const hasProjectId = !["equipment", "inventory_items", "purchase_order_items", "suppliers", "staff"].includes(table);
+  const selectedFields = Array.from(new Set(["id", "organization_id", ...(hasProjectId ? ["project_id"] : []), ...(RECORD_FIELDS[table] ?? ["name", "title", "status"])]));
   let query = client.from(table).select(selectedFields.join(",")).eq("organization_id", organizationId).limit(90);
   if (projectIds.length && ["tasks","risks","schedule_activities","site_diaries","calendar_events","project_budgets","expenses","invoices","payments","purchase_requests","purchase_orders","boq_items","project_updates","equipment_assignments","quality_issues","inventory_transactions"].includes(table)) {
     query = query.in("project_id", projectIds);
@@ -212,6 +213,7 @@ Deno.serve(async (request: Request) => {
           staff: recordsShared(extra.staff, 2, "staff"),
           inventory_items: recordsShared(extra.inventory_items, 2, "inventory_items"),
           suppliers: recordsShared(extra.suppliers, 2, "suppliers"),
+          purchase_order_items: recordsShared(extra.purchase_order_items, 2, "purchase_order_items"),
         };
       }
       let encodedContext = JSON.stringify(specialistContext);
