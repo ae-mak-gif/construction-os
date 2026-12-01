@@ -231,7 +231,7 @@ Deno.serve(async (request: Request) => {
     await admin.from("vea_audit_events").insert({ organization_id: organizationId, actor_type: "agent", event_key: "vea.main_completion.failed", resource_type: "vea_agent_run", resource_id: parentRun.id, outcome: "failed", details: { error: mainError, specialists_paused: true } });
     return json({ error: detail, conversation_id: conversationId, run_id: parentRun.id, failure_stage: "main_vea" }, 502);
   }
-  const mainReply = mainResult.content + "\\n\\n*Note: VEA is currently operating in single-assistant mode. Specialist agents are paused; their separate analysis is not included.*";
+  const mainReply = mainResult.content + "\n\n*Note: VEA is currently operating in single-assistant mode. Specialist agents are paused; their separate analysis is not included.*";
   const { error: mainSaveError } = await admin.from("vea_messages").insert({
     organization_id: organizationId, conversation_id: conversationId, sender_type: "agent",
     sender_user_id: null, agent_key: "executive", content: mainReply,
