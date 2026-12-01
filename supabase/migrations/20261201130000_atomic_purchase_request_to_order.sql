@@ -236,7 +236,8 @@ create or replace function public.create_purchase_order_from_request(
   target_quantity numeric,
   target_unit text,
   target_unit_price numeric,
-  target_expected_delivery_date date default null
+  target_expected_delivery_date date default null,
+  target_boq_item_id uuid default null
 )
 returns jsonb
 language sql
@@ -257,8 +258,8 @@ as $function$
 $function$;
 
 revoke all on function public.create_purchase_order_from_request(
-  uuid, uuid, uuid, text, numeric, text, numeric, date
+  uuid, uuid, uuid, text, numeric, text, numeric, date, uuid
 ) from public, anon;
 grant execute on function public.create_purchase_order_from_request(
-  uuid, uuid, uuid, text, numeric, text, numeric, date
+  uuid, uuid, uuid, text, numeric, text, numeric, date, uuid
 ) to authenticated;
