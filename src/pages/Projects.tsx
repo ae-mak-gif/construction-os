@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   Search,
   Plus,
@@ -590,6 +590,7 @@ function ProjectTabContent({
   useEffect(() => {
     let cancelled = false;
     async function loadDiaryPermission() {
+      setCanCreateSiteDiary(false);
       if (!membership?.organization_id) return;
       const { data, error } = await supabase.rpc('has_org_permission', {
         target_organization_id: membership.organization_id,
@@ -600,7 +601,7 @@ function ProjectTabContent({
     void loadDiaryPermission();
     return () => { cancelled = true; };
   }, [membership?.organization_id]);
-  const saveSiteDiary = async (event: React.FormEvent<HTMLFormElement>) => {
+  const saveSiteDiary = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const labourCount = Number(diaryForm.labourCount);
     if (!diaryForm.diaryDate || !diaryForm.workPerformed.trim() || !Number.isInteger(labourCount) || labourCount < 0) {
