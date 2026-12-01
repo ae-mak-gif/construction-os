@@ -126,7 +126,6 @@ export function Workshop() {
 export function EquipmentPage() {
   const { create, records } = useBuildFlowData();
   const equipmentRows = records.equipment ?? [];
-  const projects = records.projects ?? [];
   const [showAdd, setShowAdd] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
