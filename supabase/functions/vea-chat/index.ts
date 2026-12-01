@@ -52,32 +52,55 @@ async function readRows(client: any, table: string, organizationId: string, proj
   return error ? { available: false, reason: "not returned by the caller's current permissions", records: [] } : { available: true, records: data ?? [] };
 }
 
-function compactRecord(row: any) {
-  const allowed = ["id","project_id","name","title","status","health_status","progress_percent","expected_completion_date","contract_value","priority","due_date","likelihood","impact","severity","owner_id","assigned_to","start_date","end_date","planned_start","planned_finish","actual_start","actual_finish","description","entry_date","weather_conditions","site_conditions","work_performed","labour_count","plant_equipment","materials_delivered","delays_disruptions","safety_observations","corrective_action","mitigation_plan","equipment_code","equipment_id","staff_id","employee_number","first_name","last_name","job_title","employment_status","assigned_at","returned_at","quantity_on_hand","reorder_level","unit_cost","unit_rate","weather","work_completed","workforce","issues","notes","category","amount","budget_amount","committed_amount","actual_amount","forecast_amount","invoice_number","total_amount","subtotal","tax_amount","issue_date","payment_date","paid_amount","remaining_amount","request_number","estimated_amount","required_date","po_number","order_number","received_quantity","quantity","unit","unit_price","sku","item_name","transaction_type","created_at"];
+const RECORD_FIELDS: Record<string, string[]> = {
+  tasks: ["title","status","priority","due_date","assigned_to"],
+  risks: ["title","category","likelihood","impact","status","mitigation_plan"],
+  schedule_activities: ["activity_code","name","status","progress_percent","planned_start","planned_finish","actual_finish","is_milestone"],
+  site_diaries: ["diary_date","weather_conditions","work_performed","labour_count","delays_disruptions","safety_observations"],
+  calendar_events: ["title","event_type","start_at","end_at","location"],
+  project_updates: ["title","progress_percent","content"],
+  project_budgets: ["description","budget_amount","committed_amount","actual_amount","forecast_amount"],
+  expenses: ["expense_number","category","amount","expense_date","payment_status"],
+  invoices: ["invoice_number","status","due_date","total_amount"],
+  payments: ["payment_reference","amount","payment_date","status"],
+  boq_items: ["item_code","description","quantity","unit","unit_rate","total_amount","status"],
+  purchase_requests: ["request_number","description","status","required_date","estimated_amount"],
+  purchase_orders: ["po_number","status","expected_delivery_date","total_amount"],
+  purchase_order_items: ["description","quantity","unit","unit_price","total_price"],
+  suppliers: ["name","supplier_code","status","payment_terms"],
+  inventory_items: ["name","category","quantity_on_hand","reorder_level","unit_cost","status"],
+  inventory_transactions: ["transaction_type","quantity","unit_cost","created_at"],
+  equipment_assignments: ["equipment_id","staff_id","assigned_at","returned_at"],
+  equipment: ["equipment_code","name","category","status"],
+  staff: ["employee_number","first_name","last_name","job_title","employment_status"],
+  quality_issues: ["title","severity","status","corrective_action","due_date"],
+};
+function compactRecord(row: any, table: string) {
   const compact: Record<string, unknown> = {};
-  for (const key of allowed) {
+  if (row?.id) compact.id = row.id;
+  for (const key of RECORD_FIELDS[table] ?? ["name","title","status"]) {
     const value = row?.[key];
     if (value === undefined || value === null) continue;
-    compact[key] = typeof value === "string" ? value.slice(0, 120) : value;
+    compact[key] = typeof value === "string" ? value.slice(0, 64) : value;
   }
   return compact;
 }
-function recordsForProject(source: any, projectId: string, limit = 1) {
+function recordsForProject(source: any, projectId: string, limit = 1, table = "") {
   if (!source?.available) return { available: false, reason: source?.reason || "query unavailable", records: [] };
   const rows = Array.isArray(source.records) ? source.records : [];
   const projectRows = rows.filter((row: any) => row?.project_id === projectId);
-  return { available: true, total_returned: projectRows.length, query_capped: rows.length >= 90, records: projectRows.slice(0, limit).map(compactRecord), truncated: projectRows.length > limit };
+  return { available: true, total_returned: projectRows.length, query_capped: rows.length >= 90, records: projectRows.slice(0, limit).map((row: any) => compactRecord(row, table)), truncated: projectRows.length > limit };
 }
-function recordsShared(source: any, limit = 12) {
+function recordsShared(source: any, limit = 12, table = "") {
   if (!source?.available) return { available: false, reason: source?.reason || "query unavailable", records: [] };
   const rows = Array.isArray(source.records) ? source.records : [];
   const sharedRows = rows.filter((row: any) => !row?.project_id);
-  return { available: true, total_returned: sharedRows.length, query_capped: rows.length >= 90, records: sharedRows.slice(0, limit).map(compactRecord), truncated: sharedRows.length > limit };
+  return { available: true, total_returned: sharedRows.length, query_capped: rows.length >= 90, records: sharedRows.slice(0, limit).map((row: any) => compactRecord(row, table)), truncated: sharedRows.length > limit };
 }
 function projectCoverage(projects: any[], sources: Record<string, any>, keys: string[]) {
   return projects.map((project: any) => {
     const item: Record<string, any> = { project: { id: project.id, name: project.name, status: project.status, health_status: project.health_status, progress_percent: project.progress_percent, expected_completion_date: project.expected_completion_date, contract_value: project.contract_value } };
-    for (const key of keys) item[key] = recordsForProject(sources[key], project.id);
+    for (const key of keys) item[key] = recordsForProject(sources[key], project.id, 1, key);
     return item;
   });
 }
@@ -190,16 +213,16 @@ Deno.serve(async (request: Request) => {
       };
       if (key === "procurement") {
         specialistContext.shared_procurement = {
-          purchase_order_items: recordsShared(extra.purchase_order_items, 3),
-          suppliers: recordsShared(extra.suppliers, 3),
-          inventory_items: recordsShared(extra.inventory_items, 3),
-          inventory_transactions: recordsShared(extra.inventory_transactions, 3),
+          purchase_order_items: recordsShared(extra.purchase_order_items, 3, "purchase_order_items"),
+          suppliers: recordsShared(extra.suppliers, 3, "suppliers"),
+          inventory_items: recordsShared(extra.inventory_items, 3, "inventory_items"),
+          inventory_transactions: recordsShared(extra.inventory_transactions, 3, "inventory_transactions"),
         };
       }
       if (key === "operations") {
         specialistContext.shared_operations = {
-          equipment: recordsShared(extra.equipment, 3),
-          staff: recordsShared(extra.staff, 3),
+          equipment: recordsShared(extra.equipment, 3, "equipment"),
+          staff: recordsShared(extra.staff, 3, "staff"),
           inventory_items: recordsShared(extra.inventory_items, 3),
           inventory_transactions: recordsShared(extra.inventory_transactions, 3),
         };
