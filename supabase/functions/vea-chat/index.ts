@@ -17,8 +17,8 @@ const AGENTS: Record<AgentKey, { dbKey: string; name: string; scope: string }> =
   project: { dbKey: "project_intelligence", name: "Project Intelligence", scope: "programme, project status, tasks, milestones, progress and delivery constraints" },
   finance: { dbKey: "business_finance", name: "Finance Intelligence", scope: "budgets, committed and actual costs, forecasts, expenses, invoices, payments and financial exposure" },
   procurement: { dbKey: "procurement", name: "Procurement Intelligence", scope: "BOQ, purchase requests, purchase orders, suppliers, goods receipts, inventory and material dependencies" },
-  operations: { dbKey: "operations_intelligence", name: "Operations Intelligence", scope: "site diaries, labour, equipment assignments, workforce, tasks, plant and inventory availability" },
-  risk: { dbKey: "risk_intelligence", name: "Risk Intelligence", scope: "project risks, quality issues, safety observations, corrective actions, likelihood, impact and mitigation" },
+  operations: { dbKey: "people_workforce", name: "Operations Intelligence", scope: "site diaries, labour, equipment assignments, workforce, tasks, plant and inventory availability" },
+  risk: { dbKey: "risk_compliance", name: "Risk Intelligence", scope: "project risks, quality issues, safety observations, corrective actions, likelihood, impact and mitigation" },
 };
 
 function json(body: unknown, status = 200) {
