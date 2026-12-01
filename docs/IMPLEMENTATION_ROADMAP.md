@@ -127,3 +127,44 @@ This section supersedes the earlier `Immediate next work` list above.
 
 ### Environment and production safety
 Production Supabase schema/data, Production environment values and Production deployment have not been changed. No Production migrations, interactive tests, PR merge or Production deployment have been performed.
+
+
+## Verified Development status — 1 December 2026
+
+This update records a read-only inspection of the active Development project and the current operational Preview. It supersedes older statements that the Development migration ledger was empty.
+
+### Development database snapshot
+
+- Supabase Development project `amqknbijdjpcapwkeyyh` is `ACTIVE_HEALTHY`.
+- The live migration ledger contains **70 entries**.
+- The repository branch `fix/auth-client-access-stabilisation` contains **67 SQL migration files**.
+- All **57 of 57 public tables** have RLS enabled; the public schema currently has **221 RLS policies**.
+- The current Supabase Security Advisor reports one warning: leaked-password protection is disabled.
+- The current Performance Advisor identifies **35 foreign-key constraints without a covering index**. Do not add or remove indexes indiscriminately; assess actual query plans and workload first.
+
+### Migration reconciliation findings — not yet resolved
+
+A filename/name comparison found:
+
+1. Four ledger entries have no same-name SQL file in the inspected branch: `restore_buildflow_core_organization_schema`, `harden_updated_at_trigger_search_path`, `buildflow_vea_foundation`, and `tighten_vea_access_and_tenant_links`.
+2. One repository file has no same-name ledger entry: `011_security_hardening.sql`.
+3. The ledger contains two entries named `atomic_project_creation_and_initial_membership`, at versions `20261113104542` and `20261113104621`.
+4. Sixteen timestamp comparisons differ between timestamped repository filenames and the ledger versions for matching migration names. Some may reflect later file renames, but that must be verified against the actual SQL contents and execution history.
+
+These findings are a reconciliation inventory, **not proof that the live schema is incorrect**. No migration was replayed, renamed, deleted, marked as applied, or otherwise changed. Do not apply any migration or rewrite the ledger until each discrepancy is traced to its exact SQL content and execution history.
+
+### Current Preview and workflow verification
+
+- PR #19 remains Draft/open. Its latest commit is `c4d407798b9bbc34b34bfd86aaab923adab522f3`.
+- GitHub Actions BuildFlow CI run #178 completed successfully.
+- The corresponding Vercel Preview is READY and returned HTTP 200. This verifies that the page is served, not that authenticated business workflows pass.
+- PR #19's remaining focused product-use checks are Tasks, BOQ, Procurement and the project activity timeline using an authenticated Development account.
+- Role-based browser UAT, client-portal boundary checks and the fresh six-project VEA smoke test remain acceptance tasks. They require authenticated user sessions and must be completed against Development, never Production.
+
+### Checkpoint decision
+
+Checkpoint 1 remains **in progress**. Do not advance to Checkpoint 2 or merge the draft PR chain until migration discrepancies are reconciled, effective Preview/Production backend separation is verified, and authenticated role/tenant UAT evidence is recorded. The leaked-password warning should be enabled if the plan permits, or explicitly documented as an accepted pilot limitation by the project owner.
+
+### Change safety
+
+This update is documentation only. No Supabase schema/data, credentials, environment variables, Production deployment, or pull-request merge was changed.
