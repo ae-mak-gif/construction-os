@@ -47,17 +47,3 @@ Triage the nine moderate and two low npm audit advisories; fix only compatible u
 ## Current disposition
 
 The baseline build is green, but BuildFlow is not yet release-ready. The largest confirmed security gap is broad organisation-member CRUD without role permissions. Document Storage, client portal authentication, several operational workflows, and all four requested integrations are not complete. Keep PR #1 in Draft and do not merge or deploy Production until every applicable exit criterion is evidenced.
-
-
-## Superseding verified status — 1 December 2026
-This section supersedes the earlier project, table-count, role-permission and migration-ledger descriptions above. The audit history is retained for traceability.
-
-- The sole surviving BuildFlow Supabase project is BuildFlow Main (amqknbijdjpcapwkeyyh, eu-west-2). The former second BuildFlow project was deliberately deleted to preserve Free-plan capacity. No replacement project is authorised.
-- The current database has 57 public tables and RLS enabled on all 57. The migration ledger has 70 entries; the repository has 67 SQL migration files. Migration reconciliation is documented in the current implementation roadmap. No migration was replayed or ledger row edited.
-- The two private integration tables with no RLS policies have no table privileges for anon or authenticated. Anon has no private-schema USAGE; authenticated has schema USAGE but no privileges on these tables. Their server-only access model is retained.
-- Leaked-password protection remains unavailable on the current Supabase Free plan. This is a documented residual limitation; no upgrade was made.
-- VEA is deployed on BuildFlow Main at vea-chat version 17 with JWT verification enabled. It now has Project, Finance, Procurement, Operations and Risk specialist workstreams followed by Executive synthesis. The final authenticated six-project acceptance test is outstanding.
-- The npm dependency audit issue was resolved using npm-generated package-lock changes: cross-spawn is now 7.1.2. PR #3 CI run 186 passed dependency-security, lint, typecheck and production build.
-- PR #1 currently diverges from main (210 commits ahead and 7 behind) and GitHub reports it as not mergeable. This document update incorporates the newer main-branch audit text to resolve the identified shared-file conflict. Recheck GitHub mergeability before integrating downstream PRs.
-- Preview branch credentials point to BuildFlow Main. Production environment variables exist but are marked sensitive and their values cannot be independently verified through the connected account tools. Preview/Production isolation is therefore not proven. No Production environment variables or deployment were changed.
-- No PR has been merged. Keep the eight-checkpoint sequence and all release gates in force.
