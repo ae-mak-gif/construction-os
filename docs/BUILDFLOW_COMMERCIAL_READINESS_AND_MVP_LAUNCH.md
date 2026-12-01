@@ -167,3 +167,15 @@ Each item must have an owner, status, evidence link and decision date. Unknown o
 ## 12. Current decision
 
 **Commercial preparation may begin immediately. External pilot onboarding with real customer data remains blocked until the applicable engineering, security, operational and approval gates pass.** This workstream supplements—not replaces or reorders—the eight mandatory engineering checkpoints.
+
+
+## Verified application entitlement status — 1 December 2026
+
+A read-only inspection of the sole surviving BuildFlow Main database (public schema) searched table and column names for subscription, plan, entitlement, billing and tier records. No matching application tables or columns were found. This does not rule out hard-coded or external controls elsewhere in the application, but no authoritative persisted organisation subscription/entitlement model is currently evidenced by the database schema.
+
+Accordingly:
+- Treat subscription and feature-tier enforcement as **not implemented / not verified**, not as a completed capability.
+- Pilot access remains manually provisioned and must be governed by an explicit pilot-user/project register until a proper entitlement model is delivered.
+- Do not advertise paid tiers, usage quotas, billing, automated upgrades/downgrades or subscription lifecycle management as available.
+- Before paid launch, implement and test organisation plan assignment, feature entitlements, VEA usage limits, role-aware enforcement, upgrade/downgrade behaviour, cancellation, payment failure handling and auditable usage accounting.
+- This inspection was read-only; no schema, records, billing configuration or user access was changed.
