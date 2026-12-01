@@ -25,6 +25,8 @@ jobs:
           package-manager-cache: false
       - name: Merge refreshed parent branch and resolve reviewed file conflicts
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin fix/auth-profile-schema-alignment:refs/remotes/origin/fix/auth-profile-schema-alignment
           set +e
           git merge --no-commit --no-ff origin/fix/auth-profile-schema-alignment
@@ -53,7 +55,7 @@ jobs:
           fi
           if [ "$merge_exit" -ne 0 ] && [ -z "$conflicts" ]; then
             echo "Merge failed without a reported conflict list."
-            git merge --abort
+            if git rev-parse -q --verify MERGE_HEAD >/dev/null; then git merge --abort; fi
             exit 1
           fi
           git add -A
