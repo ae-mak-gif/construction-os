@@ -239,8 +239,12 @@ Deno.serve(async (request: Request) => {
     const completion = project.expected_completion_date ?? "Not recorded";
     return (index + 1) + ". " + name + " — status: " + status + "; health: " + health + "; progress: " + progress + "; expected completion: " + completion + ".";
   }).join("\n");
-  const incompleteAnalysis = mainResult.finishReason === "length" ? "\n\n*Warning: the model reached its response limit; some narrative analysis may be incomplete. The project register below is generated separately from the authenticated live project list.*" : "";
-  const mainReply = mainResult.content + "\n\n**Verified project register (live, RLS-scoped):**\n" + (projectRegister || "No projects were returned by the authenticated project query.") + incompleteAnalysis + "\n\n*Note: VEA is currently operating in single-assistant mode. Specialist agents are paused; their separate analysis is not included.*";
+  const expectedProjectCount = Number(context.summary?.projects);
+  const projectCoverageWarning = Number.isFinite(expectedProjectCount) && expectedProjectCount > baseProjects.length
+    ? "\\n\\n*Coverage warning: the authenticated context reports " + expectedProjectCount + " projects, but only " + baseProjects.length + " project records were returned. The register may be incomplete because of access rules or query limits; do not treat it as a complete portfolio.*"
+    : "";
+  const incompleteAnalysis = mainResult.finishReason === "length" ? "\\n\\n*Warning: the model reached its response limit; some narrative analysis may be incomplete. The project register below is generated separately from the authenticated live project list.*" : "";
+  const mainReply = mainResult.content + "\\n\\n**Verified project register (live, RLS-scoped; " + baseProjects.length + " projects returned):**\\n" + (projectRegister || "No projects were returned by the authenticated project query.") + projectCoverageWarning + incompleteAnalysis + "\\n\\n*Note: VEA is currently operating in single-assistant mode. Specialist agents are paused; their separate analysis is not included.*";
   const { error: mainSaveError } = await admin.from("vea_messages").insert({
     organization_id: organizationId, conversation_id: conversationId, sender_type: "agent",
     sender_user_id: null, agent_key: "executive", content: mainReply,
