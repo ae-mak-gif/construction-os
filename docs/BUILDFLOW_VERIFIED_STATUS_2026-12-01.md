@@ -12,10 +12,10 @@ This current status note supersedes historical environment, table-count and migr
 - Leaked-password protection is unavailable on the current Supabase Free plan; this remains a documented residual risk.
 
 ## VEA
-- BuildFlow Main vea-chat is ACTIVE at version 17 with JWT verification enabled.
+- BuildFlow Main vea-chat is ACTIVE at version 18 with JWT verification enabled.
 - Five specialist workstreams are defined: Project, Finance, Procurement, Operations and Risk, followed by Executive synthesis.
 - Operations and Risk use existing permitted database agent keys people_workforce and risk_compliance.
-- Specialist contexts now use table-specific evidence fields, bounded text, one evidence row per project/table, and explicit query-cap/truncation indicators.
+- Specialist contexts now use table-specific evidence fields (including site plant, materials and safety), bounded text, one evidence row per project/table, and explicit query-cap/truncation indicators.
 - The authenticated six-project acceptance test remains outstanding; no pass is presumed.
 
 ## CI and deployment
