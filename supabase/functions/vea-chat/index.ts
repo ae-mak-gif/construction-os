@@ -45,7 +45,7 @@ async function groq(apiKey: string, messages: Array<{role:string;content:string}
 }
 async function readRows(client: any, table: string, organizationId: string, projectIds: string[]) {
   let query = client.from(table).select("*").eq("organization_id", organizationId).limit(90);
-  if (projectIds.length && ["tasks","risks","schedule_activities","site_diaries","calendar_events","project_budgets","expenses","invoices","payments","purchase_requests","purchase_orders","boq_items","project_updates","equipment_assignments","quality_issues"].includes(table)) {
+  if (projectIds.length && ["tasks","risks","schedule_activities","site_diaries","calendar_events","project_budgets","expenses","invoices","payments","purchase_requests","purchase_orders","boq_items","project_updates","equipment_assignments","quality_issues","inventory_transactions"].includes(table)) {
     query = query.in("project_id", projectIds);
   }
   const { data, error } = await query;
@@ -198,13 +198,13 @@ Deno.serve(async (request: Request) => {
     }
     try {
       const projectKeys = key === "project"
-        ? ["tasks","schedule_activities","site_diaries","calendar_events","project_updates"]
+        ? ["tasks","schedule_activities","project_updates"]
         : key === "finance"
           ? ["project_budgets","expenses","invoices","payments"]
           : key === "procurement"
             ? ["boq_items","purchase_requests","purchase_orders"]
             : key === "operations"
-              ? ["tasks","site_diaries","equipment_assignments"]
+              ? ["site_diaries","equipment_assignments","inventory_transactions"]
               : ["risks","quality_issues","site_diaries"];
       const specialistContext: Record<string, any> = {
         portfolio_project_count: sourceContext.projects.length,
@@ -223,8 +223,7 @@ Deno.serve(async (request: Request) => {
         specialistContext.shared_operations = {
           equipment: recordsShared(extra.equipment, 3, "equipment"),
           staff: recordsShared(extra.staff, 3, "staff"),
-          inventory_items: recordsShared(extra.inventory_items, 3),
-          inventory_transactions: recordsShared(extra.inventory_transactions, 3),
+          inventory_items: recordsShared(extra.inventory_items, 3, "inventory_items"),
         };
       }
       const encodedContext = JSON.stringify(specialistContext);
