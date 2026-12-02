@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useBuildFlowData } from '@/context/BuildFlowDataContext';
-import { Search, Plus, Wrench, HardHat, Users, ShieldAlert, FileBarChart, Star, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import type { BuildFlowRow } from '@/lib/buildflowData';
+import { Search, Plus, Wrench, HardHat, Users, ShieldAlert, FileBarChart, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Card, CardHeader, CardBody, StatCard } from '@/components/ui/Card';
 import { Table, Th, Td, Tr } from '@/components/ui/Table';
-import { StatusBadge, Badge, HealthBadge } from '@/components/ui/Badge';
-import { ProgressBar } from '@/components/ui/ProgressBar';
-import { formatFullCurrency, formatDate, formatDateShort } from '@/utils/format';
+import { StatusBadge, Badge } from '@/components/ui/Badge';
+import { formatFullCurrency, formatDateShort } from '@/utils/format';
 
 // ── HR & Staff ───────────────────────────────────────────────
 export function HR() {
@@ -86,7 +86,7 @@ export function Workshop() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Work order could not be saved.'); }
     finally { setSaving(false); }
   };
-  const advanceOrder = async (order: any) => {
+  const advanceOrder = async (order: BuildFlowRow) => {
     const next = order.status === 'open' ? 'in_progress' : order.status === 'in_progress' ? 'completed' : null;
     if (!next) return;
     setError('');
@@ -205,14 +205,14 @@ export function RiskQuality() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Issue could not be saved.'); }
     finally { setSaving(false); }
   };
-  const advanceRisk = async (row: any) => {
+  const advanceRisk = async (row: BuildFlowRow) => {
     const next = row.status === 'open' ? 'mitigating' : row.status === 'mitigating' ? 'closed' : null;
     if (!next) return;
     setError('');
     try { await update('risks', row.id, { status: next }); }
     catch (e) { setError(e instanceof Error ? e.message : 'Risk status could not be updated.'); }
   };
-  const advanceIssue = async (row: any) => {
+  const advanceIssue = async (row: BuildFlowRow) => {
     const next = row.status === 'open' ? 'under_review' : row.status === 'under_review' ? 'resolved' : null;
     if (!next) return;
     setError('');
