@@ -1,206 +1,324 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Plus, Wrench, HardHat, Users, ShieldAlert, FileBarChart, AlertTriangle, CheckCircle2, Pencil, X } from 'lucide-react';
+import { useState } from 'react';
+import { useBuildFlowData } from '@/context/BuildFlowDataContext';
+import type { BuildFlowRow } from '@/lib/buildflowData';
+import { Search, Plus, Wrench, HardHat, Users, ShieldAlert, FileBarChart, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Card, CardHeader, CardBody, StatCard } from '@/components/ui/Card';
 import { Table, Th, Td, Tr } from '@/components/ui/Table';
 import { StatusBadge, Badge } from '@/components/ui/Badge';
-import { useBuildFlowData } from '@/context/BuildFlowDataContext';
-import { useAuth } from '@/context/AuthContext';
-import { supabase } from '@/lib/supabase';
-import type { BuildFlowTable } from '@/lib/buildflowData';
-import { formatDate, formatDateShort } from '@/utils/format';
+import { formatFullCurrency, formatDateShort } from '@/utils/format';
 
-type Row = Record<string, string | number | boolean | null | undefined> & { id: string };
-type Field = { name: string; label: string; type?: 'text'|'email'|'tel'|'date'|'datetime-local'|'number'|'textarea'|'select'; required?: boolean; defaultValue?: string; options?: { value: string; label: string }[]; placeholder?: string };
-const inputClass = 'mt-1.5 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
-const buttonClass = 'inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50';
-const secondaryClass = 'inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50';
-function RecordEditor({ title, fields, initial, saving, onSave, onCancel }: { title: string; fields: Field[]; initial?: Record<string, string | number | boolean | null | undefined> | null; saving: boolean; onSave: (values: Record<string,string>) => void; onCancel: () => void }) {
-  const [values, setValues] = useState<Record<string,string>>(() => Object.fromEntries(fields.map(f => [f.name, initial?.[f.name] == null ? (f.defaultValue ?? '') : String(initial[f.name]).slice(0, f.type === 'datetime-local' ? 16 : undefined)])));
-  const submit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); onSave(values); };
-  return <Card><CardHeader title={title} subtitle="Changes are saved to the live organisation workspace." action={<button type="button" onClick={onCancel} className={secondaryClass}><X size={15}/> Close</button>}/><CardBody><form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
-    {fields.map(field => <label key={field.name} className={`block text-sm font-medium text-gray-700 ${field.type === 'textarea' ? 'md:col-span-2' : ''}`}>{field.label}
-      {field.type === 'textarea' ? <textarea required={field.required} rows={3} value={values[field.name] ?? ''} onChange={e=>setValues(v=>({...v,[field.name]:e.target.value}))} className={inputClass} placeholder={field.placeholder}/> :
-       field.type === 'select' ? <select required={field.required} value={values[field.name] ?? ''} onChange={e=>setValues(v=>({...v,[field.name]:e.target.value}))} className={inputClass}><option value="">Select…</option>{field.options?.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select> :
-       <input required={field.required} type={field.type ?? 'text'} min={field.type==='number'?'0':undefined} step={field.type==='number'?'any':undefined} value={values[field.name] ?? ''} onChange={e=>setValues(v=>({...v,[field.name]:e.target.value}))} className={inputClass} placeholder={field.placeholder}/>}
-    </label>)}
-    <div className="flex gap-2 md:col-span-2"><button disabled={saving} className={buttonClass} type="submit">{saving?'Saving…':'Save record'}</button><button type="button" onClick={onCancel} className={secondaryClass}>Cancel</button></div>
-  </form></CardBody></Card>;
-}
-
-function useOrgPermission(permissionKey: string) {
-  const { membership } = useAuth();
-  const organizationId = membership?.organization_id ?? null;
-  const [permissionState, setPermissionState] = useState<{
-    organizationId: string | null;
-    permissionKey: string;
-    allowed: boolean;
-  }>({ organizationId: null, permissionKey, allowed: false });
-
-  useEffect(() => {
-    let active = true;
-    // Fail closed immediately when the organisation or requested permission changes.
-    setPermissionState({ organizationId, permissionKey, allowed: false });
-
-    if (!organizationId) {
-      return () => { active = false; };
-    }
-
-    void supabase.rpc('has_org_permission', {
-      target_organization_id: organizationId,
-      target_permission_key: permissionKey,
-    }).then(({ data, error }) => {
-      if (active) {
-        setPermissionState({
-          organizationId,
-          permissionKey,
-          allowed: !error && data === true,
-        });
-      }
-    }, () => {
-      if (active) setPermissionState({ organizationId, permissionKey, allowed: false });
-    });
-
-    return () => { active = false; };
-  }, [organizationId, permissionKey]);
-
-  // Never expose a previous tenant's permission while a new lookup is pending.
-  return permissionState.organizationId === organizationId
-    && permissionState.permissionKey === permissionKey
-    && permissionState.allowed;
-}
-function NoAccess({ message = 'You do not have permission to view this register.' }: { message?: string }) {
-  return <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{message}</div>;
-}
-
-function Feedback({ error, notice }: { error: string; notice: string }) { return <>{error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}{notice && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}</>; }
-function useRecordActions() {
-  const { records, create, update } = useBuildFlowData();
-  const [saving,setSaving]=useState(false); const [error,setError]=useState(''); const [notice,setNotice]=useState('');
-  const save = async (table: BuildFlowTable, id: string|undefined, values: Record<string,unknown>) => {
-    setSaving(true);setError('');setNotice('');
-    try { if(id) await update(table,id,values); else await create(table,values); setNotice(id?'Record updated successfully.':'Record created successfully.'); return true; }
-    catch(e) { setError(e instanceof Error?e.message:'The record could not be saved. Check your permissions and try again.'); return false; }
-    finally { setSaving(false); }
-  };
-  return {records,save,saving,error,notice,setError,setNotice};
-}
-const projectFields = (projects: Row[]): Field => ({name:'project_id',label:'Project',type:'select',options:projects.map(p=>({value:p.id,label:String(p.name ?? 'Project')}))});
-const staffFields = (staff: Row[]): Field => ({name:'assigned_to',label:'Assigned staff member',type:'select',options:staff.map(s=>({value:s.id,label:[s.first_name,s.last_name].filter(Boolean).join(' ')}))});
 // ── HR & Staff ───────────────────────────────────────────────
 export function HR() {
-  const {records,save,saving,error,notice}=useRecordActions(); const {membership}=useAuth();
-  const [members,setMembers]=useState<{user_id:string;display_name:string}[]>([]);
-  useEffect(()=>{let active=true;if(!membership?.organization_id)return;void supabase.rpc('get_org_members',{target_organization_id:membership.organization_id}).then(({data,error:loadError})=>{if(active&&!loadError)setMembers((data??[]).filter((m:{status?:string})=>m.status==='active').map((m:{user_id:string;display_name:string})=>({user_id:m.user_id,display_name:m.display_name})));});return()=>{active=false;};},[membership?.organization_id]);
-  const canView = useOrgPermission('workforce.view'); const canCreate = useOrgPermission('workforce.create'); const canUpdate = useOrgPermission('workforce.update');
-  const [search,setSearch]=useState(''); const [editing,setEditing]=useState<Row|null>(null); const [form,setForm]=useState(false);
-  const staff=(records.staff??[]) as unknown as Row[];
-  const fields:Field[]=[{name:'first_name',label:'First name',required:true},{name:'last_name',label:'Last name',required:true},{name:'employee_number',label:'Employee number'},{name:'job_title',label:'Job title'},{name:'department',label:'Department'},{name:'email',label:'Email',type:'email'},{name:'phone',label:'Phone',type:'tel'},{name:'hire_date',label:'Hire date',type:'date'},{name:'employment_status',label:'Employment status',type:'select',defaultValue:'active',options:[{value:'active',label:'Active'},{value:'inactive',label:'Inactive'},{value:'on_leave',label:'On leave'},{value:'terminated',label:'Terminated'}]},{name:'user_id',label:'Linked BuildFlow account (active organisation member)',type:'select',options:members.map(m=>({value:m.user_id,label:m.display_name}))},{name:'notes',label:'Notes',type:'textarea'}];
-  const filtered=staff.filter(s=>[s.first_name,s.last_name,s.job_title,s.department].join(' ').toLowerCase().includes(search.toLowerCase()));
-  const submit=async(v:Record<string,string>)=>{const ok=await save('staff',editing?.id,{...v,hire_date:v.hire_date||null,employee_number:v.employee_number||null,user_id:v.user_id||null});if(ok){setForm(false);setEditing(null);}};
-  if (!canView) return <NoAccess/>;
-  return <div className="space-y-6">
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4"><StatCard label="Total Staff" value={String(staff.length)} icon={<Users size={20}/>} accent="blue"/><StatCard label="Departments" value={String(new Set(staff.map(s=>s.department).filter(Boolean)).size)} icon={<HardHat size={20}/>} accent="green"/><StatCard label="Active" value={String(staff.filter(s=>s.employment_status==='active').length)} icon={<CheckCircle2 size={20}/>} accent="green"/><StatCard label="On Leave" value={String(staff.filter(s=>s.employment_status==='on_leave').length)} icon={<AlertTriangle size={20}/>} accent="amber"/></div>
-    <Feedback error={error} notice={notice}/>
-    {form&&<RecordEditor key={editing?.id??'new-staff'} title={editing?'Edit staff record':'Add staff member'} fields={fields} initial={editing} saving={saving} onSave={submit} onCancel={()=>{setForm(false);setEditing(null);}}/>}
-    <Card><CardHeader title="Staff Directory" subtitle={`${filtered.length} staff members`} action={<div className="flex items-center gap-2"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search staff…" className="w-36 rounded-lg border border-gray-200 px-3 py-2 text-sm"/>{canCreate && <button onClick={()=>{setEditing(null);setForm(true);}} className={buttonClass}><Plus size={15}/> Add Staff</button>}</div>}/><CardBody className="p-0"><Table><thead><tr><Th>Employee</Th><Th>Role</Th><Th>Department</Th><Th>Contact</Th><Th>Hire date</Th><Th>Status</Th><Th>Action</Th></tr></thead><tbody>{filtered.map(s=><Tr key={s.id}><Td><p className="font-medium text-gray-700">{[s.first_name,s.last_name].filter(Boolean).join(' ')}</p><p className="text-xs text-gray-400">{s.employee_number||s.id.slice(0,8)}</p></Td><Td>{s.job_title||'—'}</Td><Td><Badge variant="blue">{s.department||'General'}</Badge></Td><Td><p className="text-xs">{s.phone||'—'}</p><p className="text-xs text-gray-400">{s.email||''}</p></Td><Td>{formatDateShort(String(s.hire_date ?? ''))}</Td><Td><StatusBadge status={String(s.employment_status||'active')}/></Td><Td>{canUpdate && <button className={secondaryClass} onClick={()=>{setEditing(s);setForm(true);}}><Pencil size={14}/> Edit</button>}</Td></Tr>)}</tbody></Table>{!filtered.length&&<p className="p-6 text-sm text-gray-500">No staff records found. Add a staff member to begin.</p>}</CardBody></Card>
-  </div>;
+  const { create, records } = useBuildFlowData();
+  const staffRows = records.staff ?? [];
+  const [search, setSearch] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState({ first_name: '', last_name: '', employee_number: '', job_title: '', department: '', email: '', phone: '', hire_date: '' });
+  const filtered = staffRows.filter((s) => [s.first_name, s.last_name, s.job_title, s.department, s.employee_number].some((value) => String(value ?? '').toLowerCase().includes(search.toLowerCase())));
+  const departments = Array.from(new Set(staffRows.map((s) => String(s.department ?? '')).filter(Boolean)));
+  const active = staffRows.filter((s) => s.employment_status === 'active').length;
+  const onLeave = staffRows.filter((s) => s.employment_status === 'on_leave').length;
+  const saveStaff = async () => {
+    if (!form.first_name.trim() || !form.last_name.trim()) { setError('Enter the staff member’s first and last name.'); return; }
+    setSaving(true); setError('');
+    try {
+      await create('staff', { first_name: form.first_name.trim(), last_name: form.last_name.trim(), employee_number: form.employee_number.trim() || null, job_title: form.job_title.trim() || null, department: form.department.trim() || null, email: form.email.trim() || null, phone: form.phone.trim() || null, hire_date: form.hire_date || null, employment_status: 'active' });
+      setForm({ first_name: '', last_name: '', employee_number: '', job_title: '', department: '', email: '', phone: '', hire_date: '' });
+      setShowAdd(false);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Staff record could not be saved.'); }
+    finally { setSaving(false); }
+  };
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatCard label="Total Staff" value={String(staffRows.length)} icon={<Users size={20} />} accent="blue" />
+        <StatCard label="Departments" value={String(departments.length)} icon={<HardHat size={20} />} accent="green" />
+        <StatCard label="Active" value={String(active)} icon={<CheckCircle2 size={20} />} accent="green" />
+        <StatCard label="On Leave" value={String(onLeave)} icon={<AlertTriangle size={20} />} accent="amber" />
+      </div>
+      <Card>
+        <CardHeader title="Staff Directory" subtitle={`${filtered.length} staff members`} action={
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5"><Search size={14} className="text-gray-400" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search staff..." className="bg-transparent text-sm outline-none w-32 md:w-48" /></div>
+            <button type="button" onClick={() => { setError(''); setShowAdd(true); }} className="flex items-center gap-1.5 bg-brand-600 text-white text-sm font-medium px-3 py-1.5 rounded-lg"><Plus size={16} /> Add Staff</button>
+          </div>
+        } />
+        {showAdd && <CardBody className="border-b border-gray-100">
+          {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {([['first_name','First name'],['last_name','Last name'],['employee_number','Employee number'],['job_title','Job title'],['department','Department'],['email','Email'],['phone','Phone']] as const).map(([key,label]) => <label key={key} className="text-sm text-gray-600">{label}<input value={form[key]} onChange={e=>setForm(current=>({...current,[key]:e.target.value}))} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>)}
+            <label className="text-sm text-gray-600">Hire date<input type="date" value={form.hire_date} onChange={e=>setForm(current=>({...current,hire_date:e.target.value}))} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
+          </div>
+          <div className="mt-3 flex gap-2"><button type="button" disabled={saving} onClick={()=>void saveStaff()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white disabled:opacity-50">{saving?'Saving…':'Save staff member'}</button><button type="button" onClick={()=>setShowAdd(false)} className="rounded-lg border px-4 py-2 text-sm">Cancel</button></div>
+        </CardBody>}
+        <CardBody className="p-0 overflow-x-auto">
+          <Table><thead><tr><Th>Employee</Th><Th>Role</Th><Th>Department</Th><Th>Contact</Th><Th>Employee No.</Th><Th>Status</Th></tr></thead><tbody>
+            {filtered.map((s) => <Tr key={s.id}><Td><p className="font-medium text-gray-700">{[s.first_name,s.last_name].filter(Boolean).join(' ')}</p><p className="text-xs text-gray-400">{s.id}</p></Td><Td className="text-gray-600">{String(s.job_title ?? '—')}</Td><Td><Badge variant="blue">{String(s.department ?? 'Unassigned')}</Badge></Td><Td><p className="text-xs text-gray-500">{String(s.phone ?? '—')}</p><p className="text-xs text-gray-400">{String(s.email ?? '')}</p></Td><Td className="text-xs text-gray-500">{String(s.employee_number ?? '—')}</Td><Td><StatusBadge status={String(s.employment_status === 'on_leave' ? 'On Leave' : s.employment_status ?? 'active')} /></Td></Tr>)}
+          </tbody></Table>
+          {!filtered.length && <p className="p-6 text-sm text-gray-500">{staffRows.length ? 'No staff match this search.' : 'No staff records yet. Add your first staff member to begin the directory.'}</p>}
+        </CardBody>
+      </Card>
+    </div>
+  );
 }
 
 // ── Workshop ─────────────────────────────────────────────────
 export function Workshop() {
-  const {records,save,saving,error,notice}=useRecordActions(); const canView=useOrgPermission('work_orders.view'); const canCreate=useOrgPermission('work_orders.create'); const canUpdate=useOrgPermission('work_orders.update'); const [editing,setEditing]=useState<Row|null>(null);const [form,setForm]=useState(false);
-  const orders=(records.work_orders??[]) as Row[];const projects=(records.projects??[]) as Row[];const equipment=(records.equipment??[]) as Row[];const staff=(records.staff??[]) as Row[];
-  const fields:Field[]=[{name:'work_order_number',label:'Work order number'},{name:'title',label:'Work order title',required:true},{name:'description',label:'Description',type:'textarea'},{name:'project_id',label:'Project',type:'select',options:projects.map(p=>({value:p.id,label:String(p.name)}))},{name:'equipment_id',label:'Equipment',type:'select',options:equipment.map(e=>({value:e.id,label:String(e.name)}))},{name:'assigned_to',label:'Assigned staff',type:'select',options:staff.map(s=>({value:s.id,label:[s.first_name,s.last_name].filter(Boolean).join(' ')}))},{name:'priority',label:'Priority',type:'select',defaultValue:'medium',options:['low','medium','high','urgent'].map(v=>({value:v,label:v.toUpperCase()}))},{name:'status',label:'Status',type:'select',defaultValue:'open',options:['open','in_progress','completed','cancelled'].map(v=>({value:v,label:v.replace('_',' ')}))},{name:'scheduled_date',label:'Scheduled date',type:'date'},{name:'estimated_cost',label:'Estimated cost',type:'number'},{name:'actual_cost',label:'Actual cost',type:'number'},{name:'notes',label:'Notes',type:'textarea'}];
-  const submit=async(v:Record<string,string>)=>{const ok=await save('work_orders',editing?.id,{...v,project_id:v.project_id||null,equipment_id:v.equipment_id||null,assigned_to:v.assigned_to||null,scheduled_date:v.scheduled_date||null,estimated_cost:v.estimated_cost?Number(v.estimated_cost):null,actual_cost:v.actual_cost?Number(v.actual_cost):null});if(ok){setForm(false);setEditing(null);}};
-  if (!canView) return <NoAccess/>;
-  return <div className="space-y-6"><div className="grid grid-cols-2 md:grid-cols-4 gap-4"><StatCard label="Total orders" value={String(orders.length)} icon={<Wrench size={20}/>} accent="blue"/><StatCard label="Open" value={String(orders.filter(o=>o.status==='open').length)} icon={<AlertTriangle size={20}/>} accent="amber"/><StatCard label="In progress" value={String(orders.filter(o=>o.status==='in_progress').length)} icon={<HardHat size={20}/>} accent="blue"/><StatCard label="Completed" value={String(orders.filter(o=>o.status==='completed').length)} icon={<CheckCircle2 size={20}/>} accent="green"/></div><Feedback error={error} notice={notice}/>
-    {form&&<RecordEditor key={editing?.id??'new-order'} title={editing?'Edit work order':'Create work order'} fields={fields} initial={editing} saving={saving} onSave={submit} onCancel={()=>{setForm(false);setEditing(null);}}/>}
-    <Card><CardHeader title="Workshop Work Orders" subtitle={`${orders.length} live orders`} action={canCreate ? <button className={buttonClass} onClick={()=>{setEditing(null);setForm(true);}}><Plus size={15}/> New Order</button> : null}/><CardBody className="p-0"><Table><thead><tr><Th>Number</Th><Th>Title</Th><Th>Project</Th><Th>Assigned to</Th><Th>Due date</Th><Th>Priority</Th><Th>Status</Th><Th>Action</Th></tr></thead><tbody>{orders.map(o=><Tr key={o.id}><Td className="font-mono text-xs">{o.work_order_number||o.id.slice(0,8)}</Td><Td className="font-medium">{o.title}</Td><Td>{projects.find(p=>p.id===o.project_id)?.name||'—'}</Td><Td>{staff.find(s=>s.id===o.assigned_to)?[staff.find(s=>s.id===o.assigned_to)?.first_name,staff.find(s=>s.id===o.assigned_to)?.last_name].join(' '):'—'}</Td><Td>{formatDateShort(String(o.scheduled_date ?? ''))}</Td><Td><StatusBadge status={String(o.priority)}/></Td><Td><StatusBadge status={String(o.status)}/></Td><Td>{canUpdate && <button className={secondaryClass} onClick={()=>{setEditing(o);setForm(true);}}><Pencil size={14}/> Edit</button>}</Td></Tr>)}</tbody></Table>{!orders.length&&<p className="p-6 text-sm text-gray-500">No work orders yet. Create the first workshop order.</p>}</CardBody></Card>
+  const { create, update, records } = useBuildFlowData();
+  const orders = records.work_orders ?? [];
+  const projects = records.projects ?? [];
+  const equipmentRows = records.equipment ?? [];
+  const [showAdd, setShowAdd] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState({ title: '', description: '', project_id: '', equipment_id: '', priority: 'medium', scheduled_date: '', estimated_cost: '' });
+  const counts = { open: orders.filter(o=>o.status==='open').length, active: orders.filter(o=>o.status==='in_progress').length, complete: orders.filter(o=>o.status==='completed').length };
+  const saveOrder = async () => {
+    if (!form.title.trim()) { setError('Enter a work order title.'); return; }
+    const cost = form.estimated_cost.trim() ? Number(form.estimated_cost) : null;
+    if (cost !== null && (!Number.isFinite(cost) || cost < 0)) { setError('Enter a valid non-negative estimated cost.'); return; }
+    setSaving(true); setError('');
+    try {
+      await create('work_orders', { title: form.title.trim(), description: form.description.trim() || null, project_id: form.project_id || null, equipment_id: form.equipment_id || null, priority: form.priority, scheduled_date: form.scheduled_date || null, estimated_cost: cost, status: 'open' });
+      setForm({ title: '', description: '', project_id: '', equipment_id: '', priority: 'medium', scheduled_date: '', estimated_cost: '' }); setShowAdd(false);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Work order could not be saved.'); }
+    finally { setSaving(false); }
+  };
+  const advanceOrder = async (order: BuildFlowRow) => {
+    const next = order.status === 'open' ? 'in_progress' : order.status === 'in_progress' ? 'completed' : null;
+    if (!next) return;
+    setError('');
+    try { await update('work_orders', order.id, { status: next, ...(next === 'completed' ? { completed_at: new Date().toISOString() } : {}) }); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Work order status could not be updated.'); }
+  };
+  return <div className="space-y-6">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <StatCard label="Total Work Orders" value={String(orders.length)} icon={<Wrench size={20}/>} accent="blue"/>
+      <StatCard label="Open" value={String(counts.open)} icon={<AlertTriangle size={20}/>} accent="amber"/>
+      <StatCard label="In Progress" value={String(counts.active)} icon={<HardHat size={20}/>} accent="blue"/>
+      <StatCard label="Completed" value={String(counts.complete)} icon={<CheckCircle2 size={20}/>} accent="green"/>
+    </div>
+    <Card><CardHeader title="Work Orders" subtitle={`${orders.length} live orders`} action={<button type="button" onClick={()=>{setError('');setShowAdd(true);}} className="flex items-center gap-1.5 bg-brand-600 text-white text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-brand-700"><Plus size={16}/> New Order</button>}/>
+      {showAdd && <CardBody className="border-b border-gray-100">
+        {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="text-sm text-gray-600">Title<input value={form.title} onChange={e=>setForm(v=>({...v,title:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+          <label className="text-sm text-gray-600">Project<select value={form.project_id} onChange={e=>setForm(v=>({...v,project_id:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="">General / unassigned</option>{projects.map(p=><option key={p.id} value={p.id}>{String(p.name)}</option>)}</select></label>
+          <label className="text-sm text-gray-600">Equipment<select value={form.equipment_id} onChange={e=>setForm(v=>({...v,equipment_id:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="">Not linked</option>{equipmentRows.map(e=><option key={e.id} value={e.id}>{String(e.name)}</option>)}</select></label>
+          <label className="text-sm text-gray-600">Priority<select value={form.priority} onChange={e=>setForm(v=>({...v,priority:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
+          <label className="text-sm text-gray-600">Scheduled date<input type="date" value={form.scheduled_date} onChange={e=>setForm(v=>({...v,scheduled_date:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+          <label className="text-sm text-gray-600">Estimated cost<input type="number" min="0" step="0.01" value={form.estimated_cost} onChange={e=>setForm(v=>({...v,estimated_cost:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+          <label className="text-sm text-gray-600 sm:col-span-2 lg:col-span-3">Description<textarea value={form.description} onChange={e=>setForm(v=>({...v,description:e.target.value}))} rows={2} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        </div>
+        <div className="mt-3 flex gap-2"><button type="button" disabled={saving} onClick={()=>void saveOrder()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white disabled:opacity-50">{saving?'Saving…':'Save work order'}</button><button type="button" onClick={()=>setShowAdd(false)} className="rounded-lg border px-4 py-2 text-sm">Cancel</button></div>
+      </CardBody>}
+      <CardBody className="p-0 overflow-x-auto"><Table><thead><tr><Th>Work order</Th><Th>Project</Th><Th>Equipment</Th><Th>Scheduled</Th><Th>Priority</Th><Th>Status</Th><Th>Action</Th></tr></thead><tbody>
+        {orders.map(o=><Tr key={o.id}><Td><p className="font-medium text-gray-700">{String(o.title)}</p><p className="text-xs text-gray-400">{String(o.work_order_number ?? '')}</p></Td><Td className="text-xs text-gray-500">{String(projects.find(p=>p.id===o.project_id)?.name ?? 'General')}</Td><Td className="text-xs text-gray-500">{String(equipmentRows.find(e=>e.id===o.equipment_id)?.name ?? '—')}</Td><Td className="text-xs text-gray-500">{o.scheduled_date ? formatDateShort(String(o.scheduled_date)) : '—'}</Td><Td><StatusBadge status={String(o.priority ?? 'medium')}/></Td><Td><StatusBadge status={String(o.status ?? 'open')}/></Td><Td>{o.status !== 'completed' && o.status !== 'cancelled' ? <button type="button" onClick={()=>void advanceOrder(o)} className="text-xs font-medium text-brand-700 hover:underline">{o.status === 'open' ? 'Start' : 'Complete'}</button> : '—'}</Td></Tr>)}
+      </tbody></Table>{!orders.length && <p className="p-6 text-sm text-gray-500">No work orders yet. Create one to track workshop and maintenance work.</p>}</CardBody>
+    </Card>
   </div>;
 }
 
 // ── Equipment ────────────────────────────────────────────────
 export function EquipmentPage() {
-  const {records,save,saving,error,notice}=useRecordActions(); const {refresh}=useBuildFlowData();const canView=useOrgPermission('equipment.view');const canCreate=useOrgPermission('equipment.create');const canUpdate=useOrgPermission('equipment.update');const [editing,setEditing]=useState<Row|null>(null);const [form,setForm]=useState(false);const [assigning,setAssigning]=useState<Row|null>(null);const [assignProject,setAssignProject]=useState('');const [assignStaff,setAssignStaff]=useState('');const [assignError,setAssignError]=useState('');const [assignBusy,setAssignBusy]=useState(false);
-  const equipment=(records.equipment??[]) as Row[];const projects=(records.projects??[]) as Row[];const staff=(records.staff??[]) as Row[];const assignments=(records.equipment_assignments??[]) as Row[];
-  const assignEquipment=async()=>{if(!assigning||!assignProject)return;setAssignBusy(true);setAssignError('');try{const {error}=await supabase.rpc('assign_equipment',{p_equipment_id:assigning.id,p_project_id:assignProject,p_staff_id:assignStaff||null,p_notes:null});if(error)throw new Error(error.message);setAssigning(null);setAssignProject('');setAssignStaff('');await refresh();}catch(e){setAssignError(e instanceof Error?e.message:'Equipment could not be assigned.');}finally{setAssignBusy(false);}};
-  const returnEquipment=async(assignmentId:string)=>{setAssignBusy(true);setAssignError('');try{const {error}=await supabase.rpc('return_equipment',{p_assignment_id:assignmentId,p_notes:null});if(error)throw new Error(error.message);await refresh();}catch(e){setAssignError(e instanceof Error?e.message:'Equipment could not be returned.');}finally{setAssignBusy(false);}};
-  const fields:Field[]=[{name:'equipment_code',label:'Asset / equipment code',required:true},{name:'name',label:'Equipment name',required:true},{name:'category',label:'Category'},{name:'serial_number',label:'Serial number'},{name:'description',label:'Description',type:'textarea'},{name:'purchase_date',label:'Purchase date',type:'date'},{name:'purchase_cost',label:'Purchase cost',type:'number'},{name:'status',label:'Status',type:'select',defaultValue:'available',options:['available','assigned','maintenance','retired'].map(v=>({value:v,label:v.replace('_',' ')}))},{name:'notes',label:'Notes',type:'textarea'}];
-  const submit=async(v:Record<string,string>)=>{const ok=await save('equipment',editing?.id,{...v,purchase_date:v.purchase_date||null,purchase_cost:v.purchase_cost?Number(v.purchase_cost):null});if(ok){setForm(false);setEditing(null);}};
-  const activeAssignment=(id:string)=>assignments.find(a=>a.equipment_id===id&&!a.returned_at);const assignedProject=(id:string)=>projects.find(p=>p.id===activeAssignment(id)?.project_id)?.name;
-  if (!canView) return <NoAccess/>;
-  return <div className="space-y-6"><div className="grid grid-cols-2 md:grid-cols-4 gap-4"><StatCard label="Total Equipment" value={String(equipment.length)} icon={<HardHat size={20}/>} accent="blue"/><StatCard label="In Use" value={String(equipment.filter(e=>e.status==='assigned').length)} icon={<HardHat size={20}/>} accent="green"/><StatCard label="Available" value={String(equipment.filter(e=>e.status==='available').length)} icon={<CheckCircle2 size={20}/>} accent="blue"/><StatCard label="Under Maintenance" value={String(equipment.filter(e=>e.status==='maintenance').length)} icon={<Wrench size={20}/>} accent="amber"/></div><Feedback error={error} notice={notice}/>
-    {assignError&&<div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{assignError}</div>}
-    {assigning&&<Card><CardHeader title={"Assign equipment: "+String(assigning.name)}/><CardBody><div className="grid gap-3 md:grid-cols-2"><label className="text-sm">Project<select value={assignProject} onChange={e=>setAssignProject(e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="">Select project</option>{projects.map(p=><option key={p.id} value={p.id}>{String(p.name)}</option>)}</select></label><label className="text-sm">Staff member (optional)<select value={assignStaff} onChange={e=>setAssignStaff(e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="">Not assigned to a named staff member</option>{staff.map(s=><option key={s.id} value={s.id}>{[s.first_name,s.last_name].filter(Boolean).join(' ')}</option>)}</select></label></div><div className="mt-3 flex gap-2"><button type="button" disabled={assignBusy||!assignProject} onClick={()=>void assignEquipment()} className={buttonClass}>{assignBusy?'Saving…':'Confirm assignment'}</button><button type="button" onClick={()=>setAssigning(null)} className={secondaryClass}>Cancel</button></div></CardBody></Card>}
-    {form&&<RecordEditor key={editing?.id??'new-equipment'} title={editing?'Edit equipment':'Register equipment'} fields={fields} initial={editing} saving={saving} onSave={submit} onCancel={()=>{setForm(false);setEditing(null);}}/>}
-    <Card><CardHeader title="Equipment Register" subtitle={`${equipment.length} live assets`} action={canCreate ? <button className={buttonClass} onClick={()=>{setEditing(null);setForm(true);}}><Plus size={15}/> Add Equipment</button> : null}/><CardBody className="p-0"><Table><thead><tr><Th>Asset</Th><Th>Type</Th><Th>Project</Th><Th>Serial no.</Th><Th>Purchase date</Th><Th>Status</Th><Th>Action</Th></tr></thead><tbody>{equipment.map(e=><Tr key={e.id}><Td><p className="font-medium">{e.name}</p><p className="text-xs text-gray-400">{e.equipment_code}</p></Td><Td>{e.category||'—'}</Td><Td>{assignedProject(e.id)||'—'}</Td><Td>{e.serial_number||'—'}</Td><Td>{formatDateShort(String(e.purchase_date ?? ''))}</Td><Td><StatusBadge status={String(e.status)}/></Td><Td><div className="flex flex-wrap gap-1">{canUpdate && <button className={secondaryClass} onClick={()=>{setEditing(e);setForm(true);}}><Pencil size={14}/> Edit</button>}{canUpdate && (activeAssignment(e.id) ? <button type="button" disabled={assignBusy} onClick={()=>void returnEquipment(activeAssignment(e.id)!.id)} className={secondaryClass}>Return</button> : e.status==='available' ? <button type="button" onClick={()=>{setAssigning(e);setAssignProject('');setAssignStaff('');}} className={secondaryClass}>Assign</button> : null)}</div></Td></Tr>)}</tbody></Table>{!equipment.length&&<p className="p-6 text-sm text-gray-500">No equipment registered. Add an asset to start the equipment register.</p>}</CardBody></Card>
+  const { create, records } = useBuildFlowData();
+  const equipmentRows = records.equipment ?? [];
+  const [showAdd, setShowAdd] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState({ equipment_code: '', name: '', category: '', description: '', serial_number: '', purchase_date: '', purchase_cost: '' });
+  const inUse = equipmentRows.filter(e => e.status === 'assigned').length;
+  const available = equipmentRows.filter(e => e.status === 'available').length;
+  const maintenance = equipmentRows.filter(e => e.status === 'maintenance').length;
+  const saveEquipment = async () => {
+    if (!form.equipment_code.trim() || !form.name.trim()) { setError('Enter an equipment code and name.'); return; }
+    const cost = form.purchase_cost.trim() ? Number(form.purchase_cost) : null;
+    if (cost !== null && (!Number.isFinite(cost) || cost < 0)) { setError('Enter a valid non-negative purchase cost.'); return; }
+    setSaving(true); setError('');
+    try {
+      await create('equipment', { equipment_code: form.equipment_code.trim(), name: form.name.trim(), category: form.category.trim() || null, description: form.description.trim() || null, serial_number: form.serial_number.trim() || null, purchase_date: form.purchase_date || null, purchase_cost: cost, status: 'available' });
+      setForm({ equipment_code: '', name: '', category: '', description: '', serial_number: '', purchase_date: '', purchase_cost: '' }); setShowAdd(false);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Equipment could not be saved.'); }
+    finally { setSaving(false); }
+  };
+  return <div className="space-y-6">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <StatCard label="Total Equipment" value={String(equipmentRows.length)} icon={<HardHat size={20}/>} accent="blue"/>
+      <StatCard label="In Use" value={String(inUse)} icon={<HardHat size={20}/>} accent="green"/>
+      <StatCard label="Available" value={String(available)} icon={<CheckCircle2 size={20}/>} accent="blue"/>
+      <StatCard label="Under Maintenance" value={String(maintenance)} icon={<Wrench size={20}/>} accent="amber"/>
+    </div>
+    <Card><CardHeader title="Equipment Register" subtitle={`${equipmentRows.length} live items`} action={<button type="button" onClick={()=>{setError('');setShowAdd(true);}} className="flex items-center gap-1.5 bg-brand-600 text-white text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-brand-700"><Plus size={16}/> Add Equipment</button>}/>
+      {showAdd && <CardBody className="border-b border-gray-100">
+        {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="text-sm text-gray-600">Equipment code<input value={form.equipment_code} onChange={e=>setForm(v=>({...v,equipment_code:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+          <label className="text-sm text-gray-600">Equipment name<input value={form.name} onChange={e=>setForm(v=>({...v,name:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+          <label className="text-sm text-gray-600">Category<input value={form.category} onChange={e=>setForm(v=>({...v,category:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+          <label className="text-sm text-gray-600">Serial number<input value={form.serial_number} onChange={e=>setForm(v=>({...v,serial_number:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+          <label className="text-sm text-gray-600">Purchase date<input type="date" value={form.purchase_date} onChange={e=>setForm(v=>({...v,purchase_date:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+          <label className="text-sm text-gray-600">Purchase cost<input type="number" min="0" step="0.01" value={form.purchase_cost} onChange={e=>setForm(v=>({...v,purchase_cost:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+          <label className="text-sm text-gray-600 sm:col-span-2 lg:col-span-3">Description<textarea value={form.description} onChange={e=>setForm(v=>({...v,description:e.target.value}))} rows={2} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        </div>
+        <div className="mt-3 flex gap-2"><button type="button" disabled={saving} onClick={()=>void saveEquipment()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white disabled:opacity-50">{saving?'Saving…':'Save equipment'}</button><button type="button" onClick={()=>setShowAdd(false)} className="rounded-lg border px-4 py-2 text-sm">Cancel</button></div>
+      </CardBody>}
+      <CardBody className="p-0 overflow-x-auto"><Table><thead><tr><Th>Equipment</Th><Th>Code</Th><Th>Category</Th><Th>Serial no.</Th><Th>Purchase date</Th><Th>Purchase cost</Th><Th>Status</Th></tr></thead><tbody>
+        {equipmentRows.map(e=><Tr key={e.id}><Td className="font-medium text-gray-700">{String(e.name)}</Td><Td className="text-xs text-gray-500">{String(e.equipment_code)}</Td><Td className="text-gray-500">{String(e.category ?? '—')}</Td><Td className="text-xs text-gray-500">{String(e.serial_number ?? '—')}</Td><Td className="text-xs text-gray-500">{e.purchase_date ? formatDateShort(String(e.purchase_date)) : '—'}</Td><Td className="text-gray-500">{e.purchase_cost == null ? '—' : formatFullCurrency(Number(e.purchase_cost))}</Td><Td><StatusBadge status={String(e.status === 'assigned' ? 'In Use' : e.status === 'maintenance' ? 'Under Maintenance' : e.status ?? 'available')}/></Td></Tr>)}
+      </tbody></Table>{!equipmentRows.length && <p className="p-6 text-sm text-gray-500">No equipment registered yet. Add your first item to begin tracking company assets.</p>}</CardBody>
+    </Card>
   </div>;
 }
 
 // ── Risk & Quality ───────────────────────────────────────────
 export function RiskQuality() {
-  const {records,save,saving,error,notice}=useRecordActions();const canViewRisks=useOrgPermission('risks.view');const canCreateRisks=useOrgPermission('risks.create');const canUpdateRisks=useOrgPermission('risks.update');const canViewQuality=useOrgPermission('quality.view');const canCreateQuality=useOrgPermission('quality.create');const canUpdateQuality=useOrgPermission('quality.update');const canViewSafety=useOrgPermission('safety.view');const canCreateSafety=useOrgPermission('safety.create');const canUpdateSafety=useOrgPermission('safety.update');const [tab,setTab]=useState<'risks'|'issues'|'inspections'|'safety'>('risks');const [editing,setEditing]=useState<Row|null>(null);const [form,setForm]=useState(false);
-  const projects=(records.projects??[]) as Row[];const staff=(records.staff??[]) as Row[];const risks=(records.risks??[]) as Row[];const issues=(records.quality_issues??[]) as Row[];const safety=(records.safety_incidents??[]) as Row[];const inspections=(records.inspections??[]) as Row[];
-  const fields:Field[]=tab==='risks'?[{name:'title',label:'Risk title',required:true},{name:'description',label:'Description',type:'textarea'},projectFields(projects),{name:'category',label:'Category'},{name:'likelihood',label:'Likelihood',type:'select',defaultValue:'medium',options:['low','medium','high'].map(v=>({value:v,label:v}))},{name:'impact',label:'Impact',type:'select',defaultValue:'medium',options:['low','medium','high'].map(v=>({value:v,label:v}))},{name:'status',label:'Status',type:'select',defaultValue:'open',options:['open','mitigating','accepted','closed'].map(v=>({value:v,label:v}))},{name:'owner_id',label:'Risk owner',type:'select',options:staff.map(s=>({value:s.id,label:[s.first_name,s.last_name].join(' ')}))},{name:'due_date',label:'Due date',type:'date'},{name:'mitigation_plan',label:'Mitigation plan',type:'textarea'}]:
-    tab==='issues'?[{name:'title',label:'Issue / snag title',required:true},{name:'description',label:'Description',type:'textarea'},projectFields(projects),{name:'category',label:'Category',type:'select',options:['issue','snag','defect','non_conformance'].map(v=>({value:v,label:v.replace('_',' ')}))},{name:'severity',label:'Severity',type:'select',defaultValue:'medium',options:['low','medium','high','critical'].map(v=>({value:v,label:v}))},{name:'status',label:'Status',type:'select',defaultValue:'open',options:['open','under_review','resolved','closed'].map(v=>({value:v,label:v.replace('_',' ')}))},staffFields(staff),{name:'due_date',label:'Due date',type:'date'},{name:'corrective_action',label:'Corrective action',type:'textarea'}]:
-    tab==='inspections'?[{name:'inspection_type',label:'Inspection type',required:true},{name:'project_id',label:'Project',type:'select',required:true,options:projects.map(p=>({value:p.id,label:String(p.name)}))},{name:'inspection_number',label:'Inspection reference'},{name:'scheduled_date',label:'Scheduled date',type:'date'},{name:'inspection_date',label:'Actual inspection date',type:'date'},{name:'status',label:'Status',type:'select',defaultValue:'scheduled',options:['scheduled','completed','failed','cancelled'].map(v=>({value:v,label:v}))},{name:'inspector_name',label:'Inspector'},{name:'findings',label:'Findings',type:'textarea'},{name:'corrective_actions',label:'Corrective actions',type:'textarea'}]:
-    [{name:'title',label:'Observation / event title',required:true},{name:'incident_type',label:'Event type',type:'select',defaultValue:'hazard',options:['hazard','near_miss','incident','environmental_event'].map(v=>({value:v,label:v.replace('_',' ')}))},{name:'description',label:'Description',type:'textarea',required:true}, {name:'project_id',label:'Project',type:'select',required:true,options:projects.map(p=>({value:p.id,label:String(p.name)}))},{name:'incident_date',label:'Date and time',type:'datetime-local',required:true,defaultValue:new Date().toISOString().slice(0,16)},{name:'location',label:'Location on site'},{name:'severity',label:'Severity',type:'select',defaultValue:'low',options:['low','moderate','high','critical'].map(v=>({value:v,label:v}))},{name:'persons_affected',label:'Persons affected',type:'number'},{name:'immediate_action',label:'Immediate action',type:'textarea'},staffFields(staff),{name:'status',label:'Status',type:'select',defaultValue:'open',options:['open','investigating','action_required','closed'].map(v=>({value:v,label:v.replace('_',' ')}))},{name:'corrective_action',label:'Corrective action',type:'textarea'}];
-  const submit=async(v:Record<string,string>)=>{const table=tab==='risks'?'risks':tab==='issues'?'quality_issues':tab==='inspections'?'inspections':'safety_incidents';let payload:Record<string,unknown>;if(tab==='inspections'){payload={...v,scheduled_date:v.scheduled_date||null,inspection_date:v.inspection_date||null};}else{payload={...v,project_id:v.project_id||null,assigned_to:v.assigned_to||null,owner_id:v.owner_id||null,due_date:v.due_date||null};if(tab==='safety'){payload.incident_date=new Date(v.incident_date).toISOString();payload.persons_affected=Number(v.persons_affected||0);payload.closed_at=v.status==='closed'?new Date().toISOString():null;}if(tab==='issues')payload.resolved_at=v.status==='resolved'?new Date().toISOString():null;}const ok=await save(table,editing?.id,payload);if(ok){setForm(false);setEditing(null);}};
-  const changeTab=(next:'risks'|'issues'|'inspections'|'safety')=>{setTab(next);setEditing(null);setForm(false);};
-  const canView=tab==='risks'?canViewRisks:tab==='issues'||tab==='inspections'?canViewQuality:canViewSafety; const canCreate=tab==='risks'?canCreateRisks:tab==='issues'||tab==='inspections'?canCreateQuality:canCreateSafety; const canUpdate=tab==='risks'?canUpdateRisks:tab==='issues'||tab==='inspections'?canUpdateQuality:canUpdateSafety;
-  if (!canView) return <NoAccess/>;
-  return <div className="space-y-6"><div className="grid grid-cols-2 md:grid-cols-4 gap-4"><StatCard label="Total Risks" value={String(risks.length)} icon={<ShieldAlert size={20}/>} accent="blue"/><StatCard label="Open Risks" value={String(risks.filter(r=>r.status==='open'||r.status==='mitigating').length)} icon={<AlertTriangle size={20}/>} accent="red"/><StatCard label="Quality Issues" value={String(issues.length)} icon={<Wrench size={20}/>} accent="amber"/><StatCard label="Safety Events" value={String(safety.length)} icon={<ShieldAlert size={20}/>} accent="orange"/></div><Feedback error={error} notice={notice}/>
-    <div className="flex items-center gap-1 border-b border-gray-200">{([{key:'risks',label:'Risk Register'},{key:'issues',label:'Issues & Snags'},{key:'inspections',label:'Inspections'},{key:'safety',label:'Safety Observations'}] as const).map(t=><button key={t.key} onClick={()=>changeTab(t.key)} className={`px-4 py-2 text-sm font-medium border-b-2 ${tab===t.key?'border-brand-500 text-brand-600':'border-transparent text-gray-400'}`}>{t.label}</button>)}</div>
-    <div className="flex justify-end">{canCreate && <button className={buttonClass} onClick={()=>{setEditing(null);setForm(true);}}><Plus size={15}/>{tab==='risks'?'Add Risk':tab==='issues'?'Add Issue / Snag':tab==='inspections'?'Schedule Inspection':'Report Safety Observation'}</button>}</div>
-    {form&&<RecordEditor key={tab+(editing?.id??'new')} title={editing?'Edit record':tab==='risks'?'Create risk':tab==='issues'?'Create issue or snag':'Report safety event'} fields={fields} initial={editing} saving={saving} onSave={submit} onCancel={()=>{setForm(false);setEditing(null);}}/>}
-    {tab==='risks'&&<Card><CardHeader title="Risk Register" subtitle={`${risks.length} live risks`}/><CardBody className="p-0"><Table><thead><tr><Th>Risk</Th><Th>Project</Th><Th>Likelihood</Th><Th>Impact</Th><Th>Owner</Th><Th>Status</Th><Th>Mitigation</Th><Th>Action</Th></tr></thead><tbody>{risks.map(r=><Tr key={r.id}><Td className="font-medium">{r.title}</Td><Td>{projects.find(p=>p.id===r.project_id)?.name||'General'}</Td><Td><StatusBadge status={String(r.likelihood)}/></Td><Td><StatusBadge status={String(r.impact)}/></Td><Td>{staff.find(s=>s.id===r.owner_id)?[staff.find(s=>s.id===r.owner_id)?.first_name,staff.find(s=>s.id===r.owner_id)?.last_name].join(' '):'Unassigned'}</Td><Td><StatusBadge status={String(r.status)}/></Td><Td className="max-w-xs text-xs">{r.mitigation_plan||'—'}</Td><Td>{canUpdate && <button className={secondaryClass} onClick={()=>{setEditing(r);setForm(true);}}><Pencil size={14}/> Edit</button>}</Td></Tr>)}</tbody></Table>{!risks.length&&<p className="p-6 text-sm text-gray-500">No risks recorded.</p>}</CardBody></Card>}
-    {tab==='issues'&&<Card><CardHeader title="Issues, Snags & Defects" subtitle={`${issues.length} live records`}/><CardBody className="p-0"><Table><thead><tr><Th>Issue</Th><Th>Type</Th><Th>Project</Th><Th>Severity</Th><Th>Assignee</Th><Th>Due</Th><Th>Status</Th><Th>Action</Th></tr></thead><tbody>{issues.map(i=><Tr key={i.id}><Td><p className="font-medium">{i.title}</p><p className="text-xs text-gray-400">{i.description}</p></Td><Td>{i.category||'Issue'}</Td><Td>{projects.find(p=>p.id===i.project_id)?.name||'General'}</Td><Td><StatusBadge status={String(i.severity)}/></Td><Td>{staff.find(s=>s.id===i.assigned_to)?[staff.find(s=>s.id===i.assigned_to)?.first_name,staff.find(s=>s.id===i.assigned_to)?.last_name].join(' '):'Unassigned'}</Td><Td>{formatDateShort(String(i.due_date ?? ''))}</Td><Td><StatusBadge status={String(i.status)}/></Td><Td>{canUpdate && <button className={secondaryClass} onClick={()=>{setEditing(i);setForm(true);}}><Pencil size={14}/> Edit</button>}</Td></Tr>)}</tbody></Table>{!issues.length&&<p className="p-6 text-sm text-gray-500">No quality issues or snags recorded.</p>}</CardBody></Card>}
-    {tab==='inspections'&&<Card><CardHeader title="Inspection register" subtitle={inspections.length+' live inspections'}/><CardBody className="p-0"><Table><thead><tr><Th>Reference</Th><Th>Type</Th><Th>Project</Th><Th>Scheduled</Th><Th>Inspected</Th><Th>Inspector</Th><Th>Status</Th><Th>Action</Th></tr></thead><tbody>{inspections.map(i=><Tr key={i.id}><Td>{i.inspection_number||'—'}</Td><Td className="font-medium">{i.inspection_type}</Td><Td>{projects.find(p=>p.id===i.project_id)?.name||'Project'}</Td><Td>{formatDateShort(String(i.scheduled_date??''))}</Td><Td>{formatDateShort(String(i.inspection_date??''))}</Td><Td>{i.inspector_name||'—'}</Td><Td><StatusBadge status={String(i.status)}/></Td><Td>{canUpdate&&<button className={secondaryClass} onClick={()=>{setEditing(i);setForm(true);}}>Edit</button>}</Td></Tr>)}</tbody></Table>{!inspections.length&&<p className="p-6 text-sm text-gray-500">No inspections scheduled. Schedule the first project inspection.</p>}</CardBody></Card>}
-    {tab==='safety'&&<div className="space-y-3">{safety.map(s=><Card key={s.id} className="p-4"><div className="flex items-start justify-between gap-4"><div><div className="flex items-center gap-2"><ShieldAlert size={18} className="text-red-600"/><p className="font-semibold">{s.title}</p><StatusBadge status={String(s.status)}/></div><p className="mt-1 text-xs text-gray-500">{projects.find(p=>p.id===s.project_id)?.name||'Project'} · {s.location||'Location not recorded'} · {formatDate(String(s.incident_date ?? ''))}</p><p className="mt-2 text-sm">{s.description}</p><p className="mt-2 text-sm text-gray-600">Immediate action: {s.immediate_action||'Not recorded'}</p><p className="text-sm text-gray-600">Corrective action: {s.corrective_action||'Not recorded'}</p></div>{canUpdate && <button className={secondaryClass} onClick={()=>{setEditing(s);setForm(true);}}><Pencil size={14}/> Edit</button>}</div></Card>)}{!safety.length&&<Card className="p-6 text-sm text-gray-500">No safety observations or incidents recorded.</Card>}</div>}
+  const { create, update, records } = useBuildFlowData();
+  const riskRows = records.risks ?? [];
+  const issueRows = records.quality_issues ?? [];
+  const projects = records.projects ?? [];
+  const [tab, setTab] = useState<'risks' | 'issues' | 'safety'>('risks');
+  const [showRisk, setShowRisk] = useState(false);
+  const [showIssue, setShowIssue] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [riskForm, setRiskForm] = useState({ title: '', description: '', project_id: '', likelihood: 'medium', impact: 'medium', mitigation_plan: '', due_date: '' });
+  const [issueForm, setIssueForm] = useState({ title: '', description: '', project_id: '', category: 'Snag', severity: 'medium', corrective_action: '', due_date: '' });
+  const openRisks = riskRows.filter(r => r.status === 'open' || r.status === 'mitigating').length;
+  const safetyItems = issueRows.filter(q => String(q.category ?? '').toLowerCase().includes('safety'));
+  const projectName = (id: unknown) => String(projects.find(p=>p.id===id)?.name ?? 'Unassigned project');
+  const saveRisk = async () => {
+    if (!riskForm.title.trim()) { setError('Enter a risk title.'); return; }
+    setSaving(true); setError('');
+    try {
+      await create('risks', { title: riskForm.title.trim(), description: riskForm.description.trim() || null, project_id: riskForm.project_id || null, likelihood: riskForm.likelihood, impact: riskForm.impact, mitigation_plan: riskForm.mitigation_plan.trim() || null, due_date: riskForm.due_date || null, status: 'open' });
+      setRiskForm({ title: '', description: '', project_id: '', likelihood: 'medium', impact: 'medium', mitigation_plan: '', due_date: '' }); setShowRisk(false);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Risk could not be saved.'); }
+    finally { setSaving(false); }
+  };
+  const saveIssue = async () => {
+    if (!issueForm.title.trim()) { setError('Enter an issue or observation title.'); return; }
+    setSaving(true); setError('');
+    try {
+      await create('quality_issues', { title: issueForm.title.trim(), description: issueForm.description.trim() || null, project_id: issueForm.project_id || null, category: issueForm.category, severity: issueForm.severity, corrective_action: issueForm.corrective_action.trim() || null, due_date: issueForm.due_date || null, status: 'open' });
+      setIssueForm({ title: '', description: '', project_id: '', category: 'Snag', severity: 'medium', corrective_action: '', due_date: '' }); setShowIssue(false);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Issue could not be saved.'); }
+    finally { setSaving(false); }
+  };
+  const advanceRisk = async (row: BuildFlowRow) => {
+    const next = row.status === 'open' ? 'mitigating' : row.status === 'mitigating' ? 'closed' : null;
+    if (!next) return;
+    setError('');
+    try { await update('risks', row.id, { status: next }); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Risk status could not be updated.'); }
+  };
+  const advanceIssue = async (row: BuildFlowRow) => {
+    const next = row.status === 'open' ? 'under_review' : row.status === 'under_review' ? 'resolved' : null;
+    if (!next) return;
+    setError('');
+    try { await update('quality_issues', row.id, { status: next, ...(next === 'resolved' ? { resolved_at: new Date().toISOString() } : {}) }); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Issue status could not be updated.'); }
+  };
+  return <div className="space-y-6">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <StatCard label="Total Risks" value={String(riskRows.length)} icon={<ShieldAlert size={20}/>} accent="blue"/>
+      <StatCard label="Open Risks" value={String(openRisks)} icon={<AlertTriangle size={20}/>} accent="red"/>
+      <StatCard label="Quality Issues" value={String(issueRows.length)} icon={<Wrench size={20}/>} accent="amber"/>
+      <StatCard label="Safety Observations" value={String(safetyItems.length)} icon={<ShieldAlert size={20}/>} accent="orange"/>
+    </div>
+    <div className="flex items-center gap-1 border-b border-gray-200">{[{key:'risks',label:'Risk Register'},{key:'issues',label:'Issues & Snags'},{key:'safety',label:'Safety Observations'}].map(t=><button key={t.key} type="button" onClick={()=>setTab(t.key as typeof tab)} className={`px-4 py-2 text-sm font-medium border-b-2 ${tab===t.key?'border-brand-500 text-brand-600':'border-transparent text-gray-400 hover:text-gray-600'}`}>{t.label}</button>)}</div>
+    {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    {tab === 'risks' && <Card><CardHeader title="Risk Register" subtitle={`${riskRows.length} live risks`} action={<button type="button" onClick={()=>{setError('');setShowRisk(true);}} className="flex items-center gap-1.5 bg-brand-600 text-white text-sm px-3 py-1.5 rounded-lg"><Plus size={16}/> Add Risk</button>}/>
+      {showRisk && <CardBody className="border-b border-gray-100"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <label className="text-sm">Risk title<input value={riskForm.title} onChange={e=>setRiskForm(v=>({...v,title:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Project<select value={riskForm.project_id} onChange={e=>setRiskForm(v=>({...v,project_id:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="">Unassigned</option>{projects.map(p=><option key={p.id} value={p.id}>{String(p.name)}</option>)}</select></label>
+        <label className="text-sm">Likelihood<select value={riskForm.likelihood} onChange={e=>setRiskForm(v=>({...v,likelihood:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <label className="text-sm">Impact<select value={riskForm.impact} onChange={e=>setRiskForm(v=>({...v,impact:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <label className="text-sm">Due date<input type="date" value={riskForm.due_date} onChange={e=>setRiskForm(v=>({...v,due_date:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Mitigation plan<input value={riskForm.mitigation_plan} onChange={e=>setRiskForm(v=>({...v,mitigation_plan:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm sm:col-span-2 lg:col-span-3">Description<textarea value={riskForm.description} onChange={e=>setRiskForm(v=>({...v,description:e.target.value}))} rows={2} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+      </div><div className="mt-3 flex gap-2"><button type="button" disabled={saving} onClick={()=>void saveRisk()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white">{saving?'Saving…':'Save risk'}</button><button type="button" onClick={()=>setShowRisk(false)} className="rounded-lg border px-4 py-2 text-sm">Cancel</button></div></CardBody>}
+      <CardBody className="p-0 overflow-x-auto"><Table><thead><tr><Th>Risk</Th><Th>Project</Th><Th>Likelihood</Th><Th>Impact</Th><Th>Due date</Th><Th>Status</Th><Th>Mitigation</Th><Th>Action</Th></tr></thead><tbody>
+        {riskRows.map(r=><Tr key={r.id}><Td className="font-medium text-gray-700">{String(r.title)}</Td><Td className="text-xs text-gray-500">{projectName(r.project_id)}</Td><Td><StatusBadge status={String(r.likelihood ?? 'medium')}/></Td><Td><StatusBadge status={String(r.impact ?? 'medium')}/></Td><Td className="text-xs text-gray-500">{r.due_date ? formatDateShort(String(r.due_date)) : '—'}</Td><Td><StatusBadge status={String(r.status ?? 'open')}/></Td><Td className="text-xs text-gray-500">{String(r.mitigation_plan ?? '—')}</Td><Td>{r.status !== 'closed' && r.status !== 'accepted' ? <button type="button" onClick={()=>void advanceRisk(r)} className="text-xs font-medium text-brand-700 hover:underline">{r.status==='open'?'Mitigate':'Close'}</button> : '—'}</Td></Tr>)}
+      </tbody></Table>{!riskRows.length && <p className="p-6 text-sm text-gray-500">No risks recorded. Add a risk to start the register.</p>}</CardBody>
+    </Card>}
+    {(tab === 'issues' || tab === 'safety') && <Card><CardHeader title={tab==='safety'?'Safety Observations':'Issues, Snags & Defects'} subtitle={`${(tab==='safety'?safetyItems:issueRows.filter(q=>!String(q.category??'').toLowerCase().includes('safety'))).length} live records`} action={<button type="button" onClick={()=>{setIssueForm(v=>({...v,category:tab==='safety'?'Safety Observation':'Snag'}));setError('');setShowIssue(true);}} className="flex items-center gap-1.5 bg-brand-600 text-white text-sm px-3 py-1.5 rounded-lg"><Plus size={16}/> {tab==='safety'?'Add Observation':'Add Issue'}</button>}/>
+      {showIssue && <CardBody className="border-b border-gray-100"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <label className="text-sm">Title<input value={issueForm.title} onChange={e=>setIssueForm(v=>({...v,title:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Type<select value={issueForm.category} onChange={e=>setIssueForm(v=>({...v,category:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option>Snag</option><option>Defect</option><option>Safety Observation</option><option>Quality Issue</option></select></label>
+        <label className="text-sm">Project<select value={issueForm.project_id} onChange={e=>setIssueForm(v=>({...v,project_id:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="">Unassigned</option>{projects.map(p=><option key={p.id} value={p.id}>{String(p.name)}</option>)}</select></label>
+        <label className="text-sm">Severity<select value={issueForm.severity} onChange={e=>setIssueForm(v=>({...v,severity:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label>
+        <label className="text-sm">Due date<input type="date" value={issueForm.due_date} onChange={e=>setIssueForm(v=>({...v,due_date:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm">Corrective action<input value={issueForm.corrective_action} onChange={e=>setIssueForm(v=>({...v,corrective_action:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+        <label className="text-sm sm:col-span-2 lg:col-span-3">Description<textarea value={issueForm.description} onChange={e=>setIssueForm(v=>({...v,description:e.target.value}))} rows={2} className="mt-1 w-full rounded-lg border px-3 py-2"/></label>
+      </div><div className="mt-3 flex gap-2"><button type="button" disabled={saving} onClick={()=>void saveIssue()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white">{saving?'Saving…':'Save record'}</button><button type="button" onClick={()=>setShowIssue(false)} className="rounded-lg border px-4 py-2 text-sm">Cancel</button></div></CardBody>}
+      <CardBody className="p-0 overflow-x-auto"><Table><thead><tr><Th>Type</Th><Th>Description</Th><Th>Project</Th><Th>Severity</Th><Th>Due date</Th><Th>Status</Th><Th>Corrective action</Th><Th>Action</Th></tr></thead><tbody>
+        {(tab==='safety'?safetyItems:issueRows.filter(q=>!String(q.category??'').toLowerCase().includes('safety'))).map(q=><Tr key={q.id}><Td><Badge variant={String(q.category??'').toLowerCase().includes('safety')?'red':'amber'}>{String(q.category ?? 'Issue')}</Badge></Td><Td className="font-medium text-gray-700">{String(q.title)}</Td><Td className="text-xs text-gray-500">{projectName(q.project_id)}</Td><Td><StatusBadge status={String(q.severity ?? 'medium')}/></Td><Td className="text-xs text-gray-500">{q.due_date ? formatDateShort(String(q.due_date)) : '—'}</Td><Td><StatusBadge status={String(q.status ?? 'open')}/></Td><Td className="text-xs text-gray-500">{String(q.corrective_action ?? '—')}</Td><Td>{q.status !== 'resolved' && q.status !== 'closed' ? <button type="button" onClick={()=>void advanceIssue(q)} className="text-xs font-medium text-brand-700 hover:underline">{q.status==='open'?'Review':'Resolve'}</button> : '—'}</Td></Tr>)}
+      </tbody></Table>{!(tab==='safety'?safetyItems:issueRows.filter(q=>!String(q.category??'').toLowerCase().includes('safety'))).length && <p className="p-6 text-sm text-gray-500">No records yet. Add one to start tracking.</p>}</CardBody>
+    </Card>}
   </div>;
 }
 
 // ── Reports ───────────────────────────────────────────────────
 export function Reports() {
-  const { records, errors } = useBuildFlowData();
-  const [active, setActive] = useState('');
-  const reportDefinitions = [
-    { key: 'projects', name: 'Monthly Project Summary', desc: 'Live project status, progress and contract values', type: 'Projects' },
-    { key: 'finance', name: 'Financial Performance', desc: 'Live invoices, expenses, payments and budget actuals', type: 'Financial' },
-    { key: 'risk', name: 'Risk & Safety Report', desc: 'Open risks, quality issues and safety incidents', type: 'Safety' },
-    { key: 'procurement', name: 'Procurement Summary', desc: 'Purchase requests, purchase orders and suppliers', type: 'Procurement' },
-    { key: 'resources', name: 'Resource Utilisation', desc: 'Staff, equipment and current assignments', type: 'Resources' },
-    { key: 'clients', name: 'Client Status Report', desc: 'Live client directory and linked project counts', type: 'Client' },
+  const { records } = useBuildFlowData();
+  const projects = records.projects ?? [];
+  const invoices = records.invoices ?? [];
+  const payments = records.payments ?? [];
+  const risks = records.risks ?? [];
+  const qualityIssues = records.quality_issues ?? [];
+  const purchaseOrders = records.purchase_orders ?? [];
+  const staff = records.staff ?? [];
+  const equipment = records.equipment ?? [];
+  const clients = records.clients ?? [];
+  const siteDiaries = records.site_diaries ?? [];
+  const tasks = records.tasks ?? [];
+
+  const currency = (value: unknown) => new Intl.NumberFormat('en-ZW', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(Number(value ?? 0));
+  const projectName = (id: unknown) => String(projects.find(p => p.id === id)?.name ?? 'Unassigned');
+  const openRisks = risks.filter(r => !['closed','accepted'].includes(String(r.status)));
+  const openIssues = qualityIssues.filter(q => !['resolved','closed'].includes(String(q.status)));
+  const outstanding = invoices.filter(i => !['paid','cancelled','draft'].includes(String(i.status))).reduce((sum,i)=>sum+Math.max(0,Number(i.total_amount??0)-(payments.filter(p=>p.invoice_id===i.id&&p.status==='received').reduce((v,p)=>v+Number(p.amount??0),0))),0);
+  const received = payments.filter(p=>p.status==='received').reduce((sum,p)=>sum+Number(p.amount??0),0);
+  const committed = purchaseOrders.filter(p=>!['cancelled','rejected'].includes(String(p.status))).reduce((sum,p)=>sum+Number(p.total_amount??p.total_cost??0),0);
+  const activeProjects = projects.filter(p=>!['completed','cancelled'].includes(String(p.status)));
+  const reportRows: { key:string; name:string; description:string; type:string; summary:string; rows:Record<string,unknown>[] }[] = [
+    { key:'projects', name:'Project Portfolio', description:'Live project status, progress, contract value and deadlines.', type:'Projects', summary:`${activeProjects.length} active · ${projects.length} total`, rows:projects.map(p=>({project:String(p.name??''),status:String(p.status??''),progress_percent:Number(p.progress_percent??0),health_status:String(p.health_status??''),contract_value:Number(p.contract_value??0),start_date:String(p.start_date??''),end_date:String(p.end_date??'')})) },
+    { key:'finance', name:'Financial Position', description:'Invoices, receipts, outstanding balances and recorded expenses.', type:'Finance', summary:`${currency(received)} received · ${currency(outstanding)} outstanding`, rows:invoices.map(i=>({invoice_number:String(i.invoice_number??i.id),project:projectName(i.project_id),status:String(i.status??''),total_amount:Number(i.total_amount??0),received_amount:payments.filter(p=>p.invoice_id===i.id&&p.status==='received').reduce((v,p)=>v+Number(p.amount??0),0),due_date:String(i.due_date??'')})) },
+    { key:'risks', name:'Risk, Quality & Safety', description:'Open risks, quality issues and safety observations.', type:'Risk & Quality', summary:`${openRisks.length} open risks · ${openIssues.length} open issues`, rows:[...risks.map(r=>({record_type:'risk',title:String(r.title??''),project:projectName(r.project_id),status:String(r.status??''),likelihood:String(r.likelihood??''),impact:String(r.impact??''),due_date:String(r.due_date??'')})),...qualityIssues.map(q=>({record_type:'quality_or_safety',title:String(q.title??''),project:projectName(q.project_id),status:String(q.status??''),severity:String(q.severity??''),category:String(q.category??''),due_date:String(q.due_date??'')}))] },
+    { key:'procurement', name:'Procurement Commitments', description:'Purchase orders, supplier references, project links and order status.', type:'Procurement', summary:`${purchaseOrders.length} orders · ${currency(committed)} committed`, rows:purchaseOrders.map(p=>({order_number:String(p.po_number??p.order_number??p.id),supplier_id:String(p.supplier_id??''),project:projectName(p.project_id),status:String(p.status??''),total_amount:Number(p.total_amount??p.total_cost??0),order_date:String(p.order_date??p.created_at??'')})) },
+    { key:'resources', name:'People & Equipment', description:'Current staff and equipment registers.', type:'Resources', summary:`${staff.length} staff · ${equipment.length} equipment items`, rows:[...staff.map(s=>({record_type:'staff',name:[s.first_name,s.last_name].filter(Boolean).join(' '),role:String(s.job_title??''),department:String(s.department??''),status:String(s.employment_status??'')})),...equipment.map(e=>({record_type:'equipment',name:String(e.name??''),code:String(e.equipment_code??''),category:String(e.category??''),status:String(e.status??'')}))] },
+    { key:'clients', name:'Client & Site Activity', description:'Client accounts, site diary entries and task delivery status.', type:'Clients & Operations', summary:`${clients.length} clients · ${siteDiaries.length} diary entries · ${tasks.length} tasks`, rows:[...clients.map(c=>({record_type:'client',name:String(c.name??''),status:String(c.status??''),email:String(c.email??''),phone:String(c.phone??'')})),...siteDiaries.map(d=>({record_type:'site_diary',project:projectName(d.project_id),diary_date:String(d.diary_date??''),work_performed:String(d.work_performed??''),labour_count:Number(d.labour_count??0)})),...tasks.map(t=>({record_type:'task',title:String(t.title??''),project:projectName(t.project_id),status:String(t.status??''),due_date:String(t.due_date??'')}))] },
   ];
-  const rowsFor = (key: string): Record<string, unknown>[] => {
-    if (key === 'projects') return (records.projects ?? []).map(r => ({ Project: r.name, Code: r.project_code, Status: r.status, Progress: r.progress_percent, Contract_Value: r.contract_value, Location: r.location }));
-    if (key === 'finance') return [...(records.invoices ?? []).map(r => ({ Record: 'Invoice', Reference: r.invoice_number, Status: r.status, Amount: r.total_amount, Project_ID: r.project_id })), ...(records.expenses ?? []).map(r => ({ Record: 'Expense', Reference: r.description, Status: r.status, Amount: r.amount, Project_ID: r.project_id })), ...(records.payments ?? []).map(r => ({ Record: 'Payment', Reference: r.reference, Status: r.status, Amount: r.amount, Project_ID: r.project_id }))];
-    if (key === 'risk') return [...(records.risks ?? []).map(r => ({ Record: 'Risk', Title: r.title, Status: r.status, Severity: r.impact, Project_ID: r.project_id })), ...(records.quality_issues ?? []).map(r => ({ Record: 'Quality issue', Title: r.title, Status: r.status, Severity: r.severity, Project_ID: r.project_id })), ...(records.safety_incidents ?? []).map(r => ({ Record: 'Safety incident', Title: r.title, Status: r.status, Severity: r.severity, Project_ID: r.project_id }))];
-    if (key === 'procurement') return [...(records.purchase_requests ?? []).map(r => ({ Record: 'Request', Reference: r.request_number, Status: r.status, Amount: r.estimated_amount, Project_ID: r.project_id })), ...(records.purchase_orders ?? []).map(r => ({ Record: 'Purchase order', Reference: r.po_number, Status: r.status, Amount: r.total_amount, Project_ID: r.project_id })), ...(records.suppliers ?? []).map(r => ({ Record: 'Supplier', Name: r.name, Status: r.status, Contact: r.contact_name }))];
-    if (key === 'resources') return [...(records.staff ?? []).map(r => ({ Record: 'Staff', Name: [r.first_name, r.last_name].filter(Boolean).join(' '), Role: r.job_title, Status: r.employment_status })), ...(records.equipment ?? []).map(r => ({ Record: 'Equipment', Name: r.name, Asset: r.asset_number, Status: r.status })), ...(records.equipment_assignments ?? []).map(r => ({ Record: 'Equipment assignment', Equipment_ID: r.equipment_id, Staff_ID: r.staff_id, Project_ID: r.project_id, Returned: r.returned_at }))];
-    if (key === 'clients') return (records.clients ?? []).map(r => ({ Client: r.name, Status: r.status, Email: r.email, Phone: r.phone, Linked_Projects: (records.projects ?? []).filter(p => p.client_id === r.id).length }));
-    return [];
-  };
-  const download = (key: string) => {
-    const rows = rowsFor(key);
+  const exportReport = (name:string, rows:Record<string,unknown>[]) => {
     if (!rows.length) return;
-    const headers = [...new Set(rows.flatMap(row => Object.keys(row)))];
-    const csv = [headers.join(','), ...rows.map(row => headers.map(header => '"' + String(row[header] ?? '').replace(/"/g, '""') + '"').join(','))].join('\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'buildflow-' + key + '-report.csv'; anchor.click(); URL.revokeObjectURL(url);
+    const columns = Array.from(new Set(rows.flatMap(row=>Object.keys(row))));
+    const quote = (value:unknown) => `"${String(value??'').replace(/"/g,'""')}"`;
+    const csv = [columns.map(quote).join(','),...rows.map(row=>columns.map(column=>quote(row[column])).join(','))].join('\r\n');
+    const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href=url; link.download=`buildflow-${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
   };
-  const selected = reportDefinitions.find(r => r.key === active);
-  const reportRows = active ? rowsFor(active) : [];
   return <div className="space-y-6">
-    <Card><CardHeader title="Reports" subtitle="Live, permission-filtered organisation reports" />
-      <CardBody><div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {reportDefinitions.map(r => <button type="button" key={r.key} onClick={() => setActive(r.key)} className={`border rounded-xl p-4 text-left transition-all hover:shadow-card-hover ${active === r.key ? 'border-brand-400 bg-brand-50/40' : 'border-gray-200 hover:border-gray-300'}`}>
-          <div className="flex items-start justify-between mb-2"><div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><FileBarChart size={20}/></div><Badge variant="gray">{r.type}</Badge></div>
-          <h3 className="text-sm font-semibold text-gray-800">{r.name}</h3><p className="text-xs text-gray-500 mt-1">{r.desc}</p><p className="text-xs text-brand-600 mt-3">Open report →</p>
-        </button>)}
-      </div></CardBody></Card>
-    {selected && <Card><CardHeader title={selected.name} subtitle={`${reportRows.length} live record(s) available to your role`} action={<div className="flex gap-2"><button type="button" onClick={() => download(active)} disabled={!reportRows.length} className={buttonClass}>Export CSV</button><button type="button" onClick={() => setActive('')} className={secondaryClass}>Close</button></div>}/>
-      <CardBody>{errors.projects && active === 'projects' ? <p className="text-sm text-amber-700">Project data could not be loaded: {errors.projects}</p> : reportRows.length ? <div className="overflow-x-auto"><table className="min-w-full text-sm"><thead><tr>{Object.keys(reportRows[0]).map(k=><th key={k} className="px-3 py-2 text-left text-xs font-semibold uppercase text-gray-500 border-b">{k.replace(/_/g,' ')}</th>)}</tr></thead><tbody>{reportRows.map((row,i)=><tr key={i} className="border-b border-gray-50">{Object.values(row).map((v,j)=><td key={j} className="px-3 py-2 text-gray-700">{String(v ?? '—')}</td>)}</tr>)}</tbody></table></div> : <p className="py-8 text-center text-sm text-gray-500">No live records are available for this report under your current access. The report will populate as authorised records are added.</p>}</CardBody>
-    </Card>}
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <StatCard label="Active Projects" value={String(activeProjects.length)} icon={<HardHat size={20}/>} accent="blue"/>
+      <StatCard label="Cash Received" value={currency(received)} icon={<CheckCircle2 size={20}/>} accent="green"/>
+      <StatCard label="Open Risks" value={String(openRisks.length)} icon={<AlertTriangle size={20}/>} accent="amber"/>
+      <StatCard label="Purchase Orders" value={String(purchaseOrders.length)} icon={<FileBarChart size={20}/>} accent="blue"/>
+    </div>
+    <Card><CardHeader title="Live Management Reports" subtitle="Generated from your organisation's current BuildFlow records. Export any report as CSV."/>
+      <CardBody><div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {reportRows.map(r=><div key={r.key} className="border border-gray-200 rounded-xl p-4 flex flex-col">
+          <div className="flex items-start justify-between gap-2"><div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><FileBarChart size={20}/></div><Badge variant="gray">{r.type}</Badge></div>
+          <h3 className="mt-3 text-sm font-semibold text-gray-800">{r.name}</h3>
+          <p className="text-xs text-gray-500 mt-1">{r.description}</p>
+          <p className="text-sm font-medium text-gray-700 mt-3">{r.summary}</p>
+          <div className="mt-auto pt-4"><button type="button" disabled={!r.rows.length} onClick={()=>exportReport(r.key,r.rows)} className="w-full rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">Export CSV ({r.rows.length})</button></div>
+        </div>)}
+      </div></CardBody>
+    </Card>
+    <p className="text-xs text-gray-400">Reports reflect records currently available to your signed-in organisation account. They are operational summaries, not audited financial statements.</p>
   </div>;
 }

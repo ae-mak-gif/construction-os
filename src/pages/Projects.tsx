@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   Search,
   Plus,
@@ -425,6 +425,7 @@ export function Projects({
 type ProjectTab =
   | 'overview'
   | 'tasks'
+  | 'site-diary'
   | 'boq'
   | 'procurement'
   | 'costs'
@@ -447,6 +448,11 @@ const tabConfig: {
     key: 'tasks',
     label: 'Tasks',
     icon: <CheckCircle2 size={16} />,
+  },
+  {
+    key: 'site-diary',
+    label: 'Site Diary',
+    icon: <FileText size={16} />,
   },
   {
     key: 'boq',
@@ -495,10 +501,21 @@ export function ProjectDetail({
   const { update } = useBuildFlowData();
   const [tab, setTab] = useState<ProjectTab>('overview');
   const [projectProgress, setProjectProgress] = useState(project.progress);
-  const handleProgressChange = (progress: number) => {
+  const [progressSaving, setProgressSaving] = useState(false);
+  const [progressError, setProgressError] = useState('');
+  const handleProgressChange = async (progress: number) => {
+    const previousProgress = projectProgress;
     setProjectProgress(progress);
-    if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(project.id)) {
-      void update('projects', project.id, { progress_percent: progress }).catch((error) => window.alert(error.message));
+    setProgressError('');
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(project.id)) return;
+    setProgressSaving(true);
+    try {
+      await update('projects', project.id, { progress_percent: progress });
+    } catch (error) {
+      setProjectProgress(previousProgress);
+      setProgressError(error instanceof Error ? error.message : 'Project progress could not be saved. Your previous value has been restored.');
+    } finally {
+      setProgressSaving(false);
     }
   };
 
@@ -527,6 +544,9 @@ export function ProjectDetail({
 
         <HealthBadge health={project.health} />
       </div>
+
+      {progressError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{progressError}</p>}
+      {progressSaving && <p role="status" className="text-xs text-gray-500">Saving project progress…</p>}
 
       {/* Tabs */}
       <div className="flex items-center gap-1 overflow-x-auto border-b border-gray-200 pb-px">
@@ -568,9 +588,69 @@ function ProjectTabContent({
   project: Project;
   onProgressChange?: (progress: number) => void;
 }) {
-  const { records, create, update } = useBuildFlowData();
+  const { records, create, update, refresh } = useBuildFlowData();
+  const { membership } = useAuth();
   const [documentError, setDocumentError] = useState('');
   const [documentBusy, setDocumentBusy] = useState(false);
+  const [canCreateSiteDiary, setCanCreateSiteDiary] = useState(false);
+  const [canUpdateSiteDiary, setCanUpdateSiteDiary] = useState(false);
+  const [editingDiaryId, setEditingDiaryId] = useState<string | null>(null);
+  const [diaryBusy, setDiaryBusy] = useState(false);
+  const [diaryError, setDiaryError] = useState('');
+  const [diaryNotice, setDiaryNotice] = useState('');
+  const [diaryForm, setDiaryForm] = useState({
+    diaryDate: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+    weather: '', siteConditions: '', workPerformed: '', labourCount: '0',
+    plantEquipment: '', materialsDelivered: '', delays: '', instructions: '', safety: '',
+  });
+  useEffect(() => {
+    let cancelled = false;
+    async function loadDiaryPermission() {
+      setCanCreateSiteDiary(false);
+      setCanUpdateSiteDiary(false);
+      if (!membership?.organization_id) return;
+      const [createResult, updateResult] = await Promise.all([
+        supabase.rpc('has_org_permission', { target_organization_id: membership.organization_id, target_permission_key: 'site_diaries.create' }),
+        supabase.rpc('has_org_permission', { target_organization_id: membership.organization_id, target_permission_key: 'site_diaries.update' }),
+      ]);
+      if (!cancelled) {
+        setCanCreateSiteDiary(!createResult.error && Boolean(createResult.data));
+        setCanUpdateSiteDiary(!updateResult.error && Boolean(updateResult.data));
+      }
+    }
+    void loadDiaryPermission();
+    return () => { cancelled = true; };
+  }, [membership?.organization_id]);
+  const saveSiteDiary = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const labourCount = Number(diaryForm.labourCount);
+    if (!diaryForm.diaryDate || !diaryForm.workPerformed.trim() || !Number.isInteger(labourCount) || labourCount < 0) {
+      setDiaryError('Enter the diary date, work performed and a valid non-negative whole-number labour count.');
+      return;
+    }
+    setDiaryBusy(true); setDiaryError(''); setDiaryNotice('');
+    try {
+      const payload = {
+        project_id: project.id, diary_date: diaryForm.diaryDate,
+        weather_conditions: diaryForm.weather.trim() || null,
+        site_conditions: diaryForm.siteConditions.trim() || null,
+        work_performed: diaryForm.workPerformed.trim(), labour_count: labourCount,
+        plant_equipment: diaryForm.plantEquipment.trim() || null,
+        materials_delivered: diaryForm.materialsDelivered.trim() || null,
+        delays_disruptions: diaryForm.delays.trim() || null,
+        instructions_received: diaryForm.instructions.trim() || null,
+        safety_observations: diaryForm.safety.trim() || null,
+      };
+      if (editingDiaryId) await update('site_diaries', editingDiaryId, payload);
+      else await create('site_diaries', payload);
+      await refresh();
+      setEditingDiaryId(null);
+      setDiaryForm(current => ({ ...current, weather: '', siteConditions: '', workPerformed: '', labourCount: '0', plantEquipment: '', materialsDelivered: '', delays: '', instructions: '', safety: '' }));
+      setDiaryNotice(editingDiaryId ? 'Site diary updated.' : 'Site diary saved to this project.');
+    } catch (error) {
+      setDiaryError(error instanceof Error ? error.message : 'Site diary could not be saved.');
+    } finally { setDiaryBusy(false); }
+  };
   const uploadProjectDocument = async (file: File | null) => {
     if (!file) return;
     const allowed = ['application/pdf','image/png','image/jpeg','image/webp','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation'];
@@ -625,6 +705,7 @@ function ProjectTabContent({
   });
   const projectRisks = (records.risks ?? []).filter((row) => row.project_id === project.id).map((row) => ({ id: row.id, risk: String(row.title ?? ''), project: project.name, probability: row.likelihood === 'high' ? 'High' : row.likelihood === 'low' ? 'Low' : 'Medium', impact: row.impact === 'high' ? 'High' : row.impact === 'low' ? 'Low' : 'Medium', owner: String(staffById.get(String(row.owner_id))?.first_name ?? 'Unassigned'), status: row.status === 'closed' ? 'Closed' : row.status === 'mitigated' ? 'Mitigated' : 'Open', mitigation: String(row.mitigation_plan ?? '') } as Risk))
     ;
+  const projectSiteDiaries = (records.site_diaries ?? []).filter((row) => row.project_id === project.id).slice().sort((a, b) => new Date(String(b.diary_date ?? b.created_at ?? '')).getTime() - new Date(String(a.diary_date ?? a.created_at ?? '')).getTime());
   const projectUpdateItems: ProjectUpdate[] = [
     ...(records.project_updates ?? []).filter((row) => row.project_id === project.id).map((row) => ({
       id: `update-${row.id}`, projectId: project.id, date: String(row.created_at ?? ''),
@@ -734,6 +815,59 @@ function ProjectTabContent({
             </Table>
           </CardBody>
         </Card>
+      );
+
+    case 'site-diary':
+      return (
+        <div className="space-y-4">
+          <Card>
+            <CardHeader title="Daily Site Diary" subtitle={`${projectSiteDiaries.length} live site record(s)`} action={canCreateSiteDiary && !editingDiaryId ? <button type="button" onClick={() => { setEditingDiaryId(null); setDiaryError(''); setDiaryNotice(''); setDiaryForm({ diaryDate: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), weather: '', siteConditions: '', workPerformed: '', labourCount: '0', plantEquipment: '', materialsDelivered: '', delays: '', instructions: '', safety: '' }); }} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700">New entry</button> : null} />
+            <CardBody>
+              {diaryError && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{diaryError}</p>}
+              {diaryNotice && <p role="status" className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{diaryNotice}</p>}
+              {(canCreateSiteDiary || (editingDiaryId && canUpdateSiteDiary)) ? (
+                <form onSubmit={(event) => void saveSiteDiary(event)} className="space-y-3">
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <label className="text-sm font-medium text-gray-700">Diary date<input required type="date" value={diaryForm.diaryDate} onChange={(event) => setDiaryForm({ ...diaryForm, diaryDate: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
+                    <label className="text-sm font-medium text-gray-700">Weather conditions<input value={diaryForm.weather} onChange={(event) => setDiaryForm({ ...diaryForm, weather: event.target.value })} placeholder="e.g. Clear, light rain" className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
+                    <label className="text-sm font-medium text-gray-700">Labour on site<input required type="number" min="0" step="1" value={diaryForm.labourCount} onChange={(event) => setDiaryForm({ ...diaryForm, labourCount: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
+                  </div>
+                  <label className="block text-sm font-medium text-gray-700">Work performed today *<textarea required rows={3} value={diaryForm.workPerformed} onChange={(event) => setDiaryForm({ ...diaryForm, workPerformed: event.target.value })} placeholder="Record activities, locations and measurable progress" className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <label className="text-sm font-medium text-gray-700">Site conditions<textarea rows={2} value={diaryForm.siteConditions} onChange={(event) => setDiaryForm({ ...diaryForm, siteConditions: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
+                    <label className="text-sm font-medium text-gray-700">Plant and equipment<textarea rows={2} value={diaryForm.plantEquipment} onChange={(event) => setDiaryForm({ ...diaryForm, plantEquipment: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
+                    <label className="text-sm font-medium text-gray-700">Materials delivered<textarea rows={2} value={diaryForm.materialsDelivered} onChange={(event) => setDiaryForm({ ...diaryForm, materialsDelivered: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
+                    <label className="text-sm font-medium text-gray-700">Delays and disruptions<textarea rows={2} value={diaryForm.delays} onChange={(event) => setDiaryForm({ ...diaryForm, delays: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
+                    <label className="text-sm font-medium text-gray-700">Instructions received<textarea rows={2} value={diaryForm.instructions} onChange={(event) => setDiaryForm({ ...diaryForm, instructions: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
+                    <label className="text-sm font-medium text-gray-700">Safety observations<textarea rows={2} value={diaryForm.safety} onChange={(event) => setDiaryForm({ ...diaryForm, safety: event.target.value })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" /></label>
+                  </div>
+                  <div className="flex justify-end gap-2">{editingDiaryId && <button type="button" onClick={() => { setEditingDiaryId(null); setDiaryError(''); setDiaryForm({ diaryDate: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), weather: '', siteConditions: '', workPerformed: '', labourCount: '0', plantEquipment: '', materialsDelivered: '', delays: '', instructions: '', safety: '' }); }} className="rounded-lg border border-gray-200 px-4 py-2 text-sm">Cancel edit</button>}<button type="submit" disabled={diaryBusy} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{diaryBusy ? 'Saving…' : editingDiaryId ? 'Update site diary' : 'Save site diary'}</button></div>
+                </form>
+              ) : <p className="text-sm text-gray-500">Your role does not have permission to create site diaries. Existing records remain visible according to your project access.</p>}
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Site diary history" subtitle="Daily records saved against this project" />
+            <CardBody className="space-y-3">
+              {projectSiteDiaries.map((row) => (
+                <article key={row.id} className="rounded-lg border border-gray-200 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-gray-800">{formatDateShort(String(row.diary_date ?? row.created_at ?? ''))}</strong><div className="flex items-center gap-3"><span className="text-xs text-gray-500">{Number(row.labour_count ?? 0)} people recorded</span>{canUpdateSiteDiary && <button type="button" onClick={() => { setEditingDiaryId(row.id); setDiaryError(''); setDiaryNotice(''); setDiaryForm({ diaryDate: String(row.diary_date ?? '').slice(0, 10), weather: String(row.weather_conditions ?? ''), siteConditions: String(row.site_conditions ?? ''), workPerformed: String(row.work_performed ?? ''), labourCount: String(row.labour_count ?? 0), plantEquipment: String(row.plant_equipment ?? ''), materialsDelivered: String(row.materials_delivered ?? ''), delays: String(row.delays_disruptions ?? ''), instructions: String(row.instructions_received ?? ''), safety: String(row.safety_observations ?? '') }); }} className="text-xs font-semibold text-brand-700">Edit</button>}</div></div>
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-gray-700">{String(row.work_performed ?? '')}</p>
+                  <div className="mt-2 grid gap-1 text-xs text-gray-500 md:grid-cols-2">
+                    {Boolean(row.weather_conditions) && <p>Weather: {String(row.weather_conditions)}</p>}
+                    {Boolean(row.site_conditions) && <p>Site conditions: {String(row.site_conditions)}</p>}
+                    {Boolean(row.plant_equipment) && <p>Plant/equipment: {String(row.plant_equipment)}</p>}
+                    {Boolean(row.materials_delivered) && <p>Materials: {String(row.materials_delivered)}</p>}
+                    {Boolean(row.delays_disruptions) && <p>Delays: {String(row.delays_disruptions)}</p>}
+                    {Boolean(row.instructions_received) && <p>Instructions: {String(row.instructions_received)}</p>}
+                    {Boolean(row.safety_observations) && <p>Safety: {String(row.safety_observations)}</p>}
+                  </div>
+                </article>
+              ))}
+              {projectSiteDiaries.length === 0 && <p className="py-5 text-center text-sm text-gray-400">No site diary records have been saved for this project.</p>}
+            </CardBody>
+          </Card>
+        </div>
       );
 
     case 'boq':
