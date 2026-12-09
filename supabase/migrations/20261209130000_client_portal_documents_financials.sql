@@ -93,7 +93,7 @@ as $function$
         and pay.organization_id = i.organization_id
         and pay.status = 'received'
     ), 0), 0)::numeric as balance_due,
-    o.currency
+    coalesce(o.currency, 'USD')
   from public.invoices i
   join public.projects p
     on p.id = i.project_id
