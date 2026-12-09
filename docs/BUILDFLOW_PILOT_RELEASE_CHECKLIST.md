@@ -1,8 +1,18 @@
-# BuildFlow Pilot Release — 13 November 2026
+# BuildFlow Pilot Release — 9 December 2026
 
 ## Release position
 
 **Target:** supervised pilot acceptance and release-candidate preparation, not general availability.
+
+## Current execution baseline — 9 December 2026
+
+- Authoritative application database: BuildFlow Main, Supabase project ref `amqknbijdjpcapwkeyyh` (Free tier).
+- Last user-confirmed login Preview: `https://construction-l3voo2ke8-aemakazhe-9121s-projects.vercel.app`, based on integration commit `b3ade92977515b1b623f34cf4924076bb8572ed8`.
+- Current feature branch: `feature/client-portal-approved-sharing`; branch Preview and CI must be accepted before browser testing.
+- PR #35 remains open, draft and unmerged. Reconcile its base/dependency chain before release; do not merge this feature independently into `main`.
+- No Production deployment or live migration is authorised by this checklist.
+- Historical Development dataset and seed instructions below must not be executed against BuildFlow Main.
+- Client portal expansion: approved documents marked for client release, and issued client invoices with received-payment totals/balances. Internal financial records remain excluded. The new migration must be reviewed and applied only through the separately authorised release process.
 
 **Environment boundary**
 - Git branch: `fix/auth-client-access-stabilisation`
@@ -25,7 +35,7 @@ The user confirmed all six pilot accounts sign in successfully:
 
 The five internal memberships resolve to one active organisation and the expected roles. The external client has no internal organisation membership and is routed to the client portal through explicit client access.
 
-The client portal currently exposes only the shared pilot project's progress and updates. Documents and financials remain disabled.
+The client portal's expanded scope is controlled per project: approved documents marked for client release, and issued client invoices with received-payment totals/balances. Internal budgets, supplier costs, payroll, expenses, margins and management reports remain excluded.
 
 ## Stage 2 — Core operational workflows
 
