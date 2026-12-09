@@ -1,6 +1,64 @@
 -- Client portal: approved project documents and client-facing invoice summaries.
 -- Internal finance records remain excluded. Apply through the normal reviewed migration process.
 
+-- Keep the existing project-list RPC from returning contract value to external clients.
+-- The approved client finance scope is limited to issued invoices and received-payment balances.
+create or replace function private.get_client_portal_projects()
+returns table (
+  project_id uuid,
+  project_name text,
+  project_code text,
+  description text,
+  location text,
+  project_status text,
+  health_status text,
+  start_date date,
+  expected_completion_date date,
+  progress_percent numeric,
+  contract_value numeric,
+  can_view_progress boolean,
+  can_view_updates boolean,
+  can_view_documents boolean,
+  can_view_financials boolean
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select
+    p.id,
+    p.name,
+    p.project_code,
+    p.description,
+    p.location,
+    case when s.can_view_progress then p.status else null end,
+    case when s.can_view_progress then p.health_status else null end,
+    case when s.can_view_progress then p.start_date else null end,
+    case when s.can_view_progress then p.expected_completion_date else null end,
+    case when s.can_view_progress then p.progress_percent else null end,
+    null::numeric as contract_value,
+    s.can_view_progress,
+    s.can_view_updates,
+    s.can_view_documents,
+    s.can_view_financials
+  from public.client_project_shares s
+  join public.client_portal_access a
+    on a.organization_id = s.organization_id
+   and a.client_id = s.client_id
+  join public.clients c
+    on c.id = s.client_id
+   and c.organization_id = s.organization_id
+  join public.projects p
+    on p.id = s.project_id
+   and p.organization_id = s.organization_id
+  where a.user_id = (select auth.uid())
+    and a.status = 'active'
+    and c.status = 'active'
+    and s.status = 'active'
+    and p.client_id = s.client_id;
+$function$;
+
 create or replace function public.get_client_portal_documents(target_project_id uuid)
 returns table (
   document_id uuid,
