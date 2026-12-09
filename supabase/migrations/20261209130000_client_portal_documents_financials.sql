@@ -123,15 +123,14 @@ $function$;
 revoke all on function public.get_client_portal_financials(uuid) from public;
 grant execute on function public.get_client_portal_financials(uuid) to authenticated;
 
-drop policy if exists project_documents_storage_client_select on storage.objects;
-create policy project_documents_storage_client_select
-on storage.objects
-for select
-to authenticated
-using (
-  bucket_id = 'project-documents'
-  and array_length(storage.foldername(name), 1) >= 3
-  and exists (
+create or replace function private.client_can_download_project_document(target_document_id uuid, target_object_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
     select 1
     from public.project_documents d
     join public.projects p
@@ -144,19 +143,37 @@ using (
     join public.client_portal_access a
       on a.organization_id = s.organization_id
      and a.client_id = s.client_id
-    join public.clients c
-      on c.id = s.client_id
-     and c.organization_id = s.organization_id
-    where d.id = (storage.foldername(objects.name))[3]::uuid
-      and d.project_id = (storage.foldername(objects.name))[2]::uuid
-      and d.organization_id = (storage.foldername(objects.name))[1]::uuid
-      and d.file_path = objects.name
+    join public.clients cl
+      on cl.id = s.client_id
+     and cl.organization_id = s.organization_id
+    where d.id = target_document_id
+      and d.id = (storage.foldername(target_object_name))[3]::uuid
+      and d.project_id = (storage.foldername(target_object_name))[2]::uuid
+      and d.organization_id = (storage.foldername(target_object_name))[1]::uuid
+      and d.file_path = target_object_name
       and d.is_client_shared = true
       and d.document_status = 'approved'
       and s.can_view_documents = true
       and s.status = 'active'
       and a.status = 'active'
       and a.user_id = (select auth.uid())
-      and c.status = 'active'
+      and cl.status = 'active'
+  );
+$function$;
+
+revoke all on function private.client_can_download_project_document(uuid, text) from public;
+grant execute on function private.client_can_download_project_document(uuid, text) to authenticated;
+
+drop policy if exists project_documents_storage_client_select on storage.objects;
+create policy project_documents_storage_client_select
+on storage.objects
+for select
+to authenticated
+using (
+  bucket_id = 'project-documents'
+  and array_length(storage.foldername(name), 1) >= 3
+  and private.client_can_download_project_document(
+    (storage.foldername(objects.name))[3]::uuid,
+    objects.name
   )
 );
