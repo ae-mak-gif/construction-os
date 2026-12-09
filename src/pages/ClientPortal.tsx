@@ -18,7 +18,6 @@ interface SharedProject {
   can_view_updates: boolean;
   can_view_documents: boolean;
   can_view_financials: boolean;
-  contract_value: number | null;
 }
 
 interface SharedUpdate {
@@ -51,7 +50,6 @@ interface SharedInvoice {
   paid_amount: number;
   balance_due: number;
   currency: string;
-  contract_value: number | null;
 }
 
 function formatMoney(value: number | null | undefined, currency: string) {
@@ -416,12 +414,6 @@ export function ClientPortal({ clientAccess, onSignOut }: {
                       <h3 className="font-semibold text-slate-900">Client financial information</h3>
                     </div>
                     <p className="mt-1 text-xs text-slate-500">This view contains approved client invoices and payment balances only. Internal budgets, supplier costs, margins and expenses are not shared.</p>
-                    {selectedProject.contract_value !== null && (
-                      <div className="mt-4 rounded-lg bg-slate-50 p-4">
-                        <p className="text-xs text-slate-500">Project contract value</p>
-                        <p className="mt-1 text-lg font-bold text-slate-900">{formatMoney(selectedProject.contract_value, invoices[0]?.currency || 'USD')}</p>
-                      </div>
-                    )}
                     {loadingFinancials ? (
                       <p className="mt-4 flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading financial information...</p>
                     ) : financialsError ? (
