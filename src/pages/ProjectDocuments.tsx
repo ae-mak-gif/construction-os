@@ -212,7 +212,7 @@ export function ProjectDocuments() {
             </label>
             <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-4">
               <input type="checkbox" checked={shareSettings.can_view_financials} onChange={(event) => void updateSharePermission('can_view_financials', event.target.checked)} className="mt-1 h-4 w-4 rounded border-gray-300" />
-              <span><span className="block text-sm font-semibold text-gray-900">Client-facing financial summaries</span><span className="mt-1 block text-xs leading-5 text-gray-500">Allows issued client invoices, received-payment totals, balances and project contract value. Internal budgets, supplier costs, expenses and margins remain private.</span></span>
+              <span><span className="block text-sm font-semibold text-gray-900">Client-facing financial summaries</span><span className="mt-1 block text-xs leading-5 text-gray-500">Allows issued client invoices, received-payment totals and balances only. Internal budgets, supplier costs, expenses and margins remain private.</span></span>
             </label>
           </div>
         )}
