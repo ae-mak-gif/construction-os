@@ -10,28 +10,30 @@
 - One shared multi-tenant database remains the MVP architecture. Do not provision one database per customer.
 - Roadmap position: **Checkpoint 7 of 8 — MVP integration/release readiness**. Checkpoint 8 is controlled pilot acceptance.
 - n8n remains deferred. Make/Activepieces are optional future orchestration layers, never the system of record.
-- No Production deployment, live migration, destructive database change or PR merge is authorised by this record.
+- The two reviewed additive client-portal migrations below have been applied under the user's approval. No Production application deployment or PR merge has been performed. Further live schema changes, destructive changes and Production releases require their own scope and verification.
 
 ## Client portal: approved documents and financial summaries
 
 - Feature branch: `feature/client-portal-approved-sharing`.
 - PR: [#36 — Add approved client document and financial sharing](https://github.com/ae-mak-gif/construction-os/pull/36).
-- Latest verified feature commit at time of record: `ed84da874f973e21eb3a0e374a3a3bb425b53e65`.
-- GitHub Actions run #316 completed successfully.
+- Application-code validation: GitHub Actions run #316 completed successfully for commit `ed84da874f973e21eb3a0e374a3a3bb425b53e65`.
 - Vercel deployment `dpl_HNTY2JkrJisiaQWuSDzEL5DEu8rS` is **READY**:
   https://construction-5ljptvx3k-aemakazhe-9121s-projects.vercel.app
-- The user has confirmed that the Client Portal Sharing controls are visible in Document Register and both **Share documents** and **Share financial information** are OFF.
-- Read-only database verification confirms the displayed project name **BuildFlow Pilot Project** maps to project code **BF-PILOT-001**. Its active client share currently has `can_view_documents=false` and `can_view_financials=false`.
-- The new migration `20261209130000_client_portal_documents_financials.sql` is present in this feature branch but is **not applied** to BuildFlow Main.
-- Do not enable either share flag until the migration is separately approved and applied, and external-client access is tested.
+- The user confirmed Client Portal Sharing controls are visible in Document Register and both **Share documents** and **Share financial information** are OFF.
+- Read-only database verification confirms display name **BuildFlow Pilot Project** maps to project code **BF-PILOT-001**. Its active client share has `can_view_documents=false` and `can_view_financials=false`.
+- Applied Main migration `20261209122412_client_portal_documents_financials`: approved-document retrieval, invoice/payment summary whitelist, contract-value suppression and Storage access policy.
+- Applied Main migration `20261209122504_harden_client_portal_rpc_execution`: moved privileged functions to non-exposed `private` schema and made public PostgREST RPCs invoker wrappers.
+- The matching migration files are recorded in the feature branch using the exact applied versions.
+- Verification confirms anonymous users cannot execute the public document/financial RPCs; authenticated users can execute the intended wrappers. Security advisor no longer reports public security-definer RPC warnings.
+- Do not enable either share flag until the authenticated external-client document and finance workflows have passed acceptance.
 - PR #36 remains Draft and unmerged. It is stacked on PR #35; do not merge it independently.
 
-## Main database read-only checks
+## Main database checks
 
 - BuildFlow Main is active and healthy.
-- The required project/document/client-share/invoice/payment tables exist.
-- The new client-sharing migration version is absent from Main's applied migration history.
-- Supabase security/performance/health checks completed. The reported warning is **Leaked Password Protection Disabled**. No other warning-level issue was returned by this check.
+- Required project/document/client-share/invoice/payment tables exist.
+- Both client-sharing migration versions are present in Main's applied migration history.
+- Supabase security advisor currently reports the existing **Leaked Password Protection Disabled** warning and informational private-schema RLS-without-policies findings for Vault/OAuth state tables. No new public security-definer RPC warnings remain.
 - Do not replay historical seed data or Development datasets against Main.
 - The designated pilot project is the only project for safe, clearly labelled UAT records. Do not create real purchase orders, invoices, payments or variations for testing.
 
@@ -72,10 +74,20 @@ Provider work still required:
 
 Never ask users to paste provider secrets into ChatGPT. Credentials belong in the BuildFlow integration settings and Supabase Vault.
 
+## Checkpoint 8 preparation that can run in parallel
+
+- Identify a small pilot cohort and obtain a named sponsor, project manager, site lead and finance contact for each participating contractor.
+- Select one low-risk live project per pilot organisation, with a clear client contact and a defined boundary on what data can be shared.
+- Prepare manual organisation/project/member setup and role assignment using least privilege.
+- Prepare onboarding, role-specific quick-starts, support/escalation route and a weekly pilot review cadence.
+- Define baseline and success measures: time to produce a project status update, completeness/timeliness of site diaries, BOQ-to-purchase-request traceability, approval turnaround, invoice/payment visibility and client update response.
+- Prepare a pilot feedback and issue-severity log. Do not put real financial transactions into UAT.
+- These are preparation tasks only: no external client access is activated and no pilot invitations are sent until Checkpoint 7 release gates pass.
+
 ## Outstanding MVP acceptance work
 
 1. Complete authenticated browser UAT for CRM/client/project/team, programme/progress/Site Diary, BOQ/procurement/partial and final receipt, finance invoice/payment, variations, management registers, client portal and role boundaries.
-2. Complete client document/financial access testing only after migration approval and application.
+2. Complete client document/financial access testing with both sharing switches initially OFF; then use a designated pilot document and controlled client account to verify allowed and denied cases before enabling sharing.
 3. Complete VEA live provider smoke test.
 4. Complete a backup and restore/recovery drill and record evidence. Do not claim recovery readiness until a restore is verified.
 5. Address or formally accept the leaked-password-protection warning before broader external access.
@@ -86,6 +98,6 @@ Never ask users to paste provider secrets into ChatGPT. Credentials belong in th
 
 No automation platform is connected or required for the current MVP. Once core workflows and native integrations pass acceptance, trial Make first for regional familiarity and no-code connectors; evaluate Activepieces as the open-source/self-hosting alternative. This is a provisional market signal, not a verified Zimbabwe construction-industry usage survey. Compare both against a real BuildFlow workload and monthly run volume before selecting one.
 
-## User action required at the next release gate
+## Next release boundary
 
-The only production-sensitive approval still required for the client-sharing feature is explicit authorisation to apply the reviewed additive migration to BuildFlow Main. This approval must be separate from the broader instruction to continue implementation. The two sharing flags must remain OFF until migration and end-to-end access acceptance are complete.
+Client document and financial sharing remain OFF until authenticated client access tests pass. Pilot invitations, wider external access, PR merges and Production deployment remain gated by the Checkpoint 7 release process.
