@@ -175,50 +175,6 @@ export function ClientPortal({ clientAccess, onSignOut }: {
     window.location.assign(data.signedUrl);
   }, []);
 
-  const loadDocuments = useCallback(async (projectId: string) => {
-    setLoadingDocuments(true);
-    setDocumentsError(null);
-    const { data, error: queryError } = await supabase.rpc('get_client_portal_documents', {
-      target_project_id: projectId,
-    });
-    if (queryError) {
-      setDocuments([]);
-      setDocumentsError('Approved project documents are temporarily unavailable.');
-    } else {
-      setDocuments((data ?? []) as SharedDocument[]);
-    }
-    setLoadingDocuments(false);
-  }, []);
-
-  const loadFinancials = useCallback(async (projectId: string) => {
-    setLoadingFinancials(true);
-    setFinancialsError(null);
-    const { data, error: queryError } = await supabase.rpc('get_client_portal_financials', {
-      target_project_id: projectId,
-    });
-    if (queryError) {
-      setInvoices([]);
-      setFinancialsError('Client-facing financial information is temporarily unavailable.');
-    } else {
-      setInvoices((data ?? []) as SharedInvoice[]);
-    }
-    setLoadingFinancials(false);
-  }, []);
-
-  const downloadDocument = useCallback(async (document: SharedDocument) => {
-    if (!document.file_path) return;
-    setDownloadingDocumentId(document.document_id);
-    const { data, error: signedUrlError } = await supabase.storage
-      .from('project-documents')
-      .createSignedUrl(document.file_path, 60);
-    setDownloadingDocumentId(null);
-    if (signedUrlError || !data?.signedUrl) {
-      setDocumentsError('This document could not be opened. Please contact the project administrator.');
-      return;
-    }
-    window.location.assign(data.signedUrl);
-  }, []);
-
   const selectedProject = projects.find((project) => project.project_id === selectedProjectId) ?? null;
 
   useEffect(() => {
