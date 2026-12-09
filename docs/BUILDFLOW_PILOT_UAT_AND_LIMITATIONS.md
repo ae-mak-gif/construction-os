@@ -1,14 +1,16 @@
 # BuildFlow Pilot UAT and Known-Limitations Register
 
 **Release:** supervised Preview pilot  
-**Date prepared:** 13 November 2026  
-**Branch:** `fix/auth-client-access-stabilisation`  
-**Current Preview:** https://construction-juwdyylag-aemakazhe-9121s-projects.vercel.app  
-**Current Preview commit:** `42a63de9cf7fde7e883f7c57fd44dd9e5a583792` (20 November 2026)  
+**Date prepared:** 9 December 2026  
+**Branch:** `feature/client-portal-approved-sharing` (dependent on `integration/first-market-mvp-workflows`)  
+**Last user-confirmed Preview:** https://construction-l3voo2ke8-aemakazhe-9121s-projects.vercel.app (parent integration branch; feature branch Preview pending)  
+**Parent integration commit:** `b3ade92977515b1b623f34cf4924076bb8572ed8`  
 **Pilot project:** BuildFlow Pilot Project (`BF-PILOT-001`)  
-**Environment:** Development Supabase + Vercel Preview only
+**Environment:** BuildFlow Main Supabase (`amqknbijdjpcapwkeyyh`) + Vercel Preview; Production remains untouched
 
 > This is an execution record, not evidence that the browser tests have passed. Complete the actual-result, outcome and evidence fields during testing. Do not enter real payment credentials or use irreversible commercial records.
+>
+> **9 December 2026 environment correction:** BuildFlow uses one authoritative Main Supabase project for this MVP. The last user-confirmed login Preview above is the parent integration deployment; this feature branch must receive its own Preview and pass CI before browser acceptance. Historical references below to Development-only seeded datasets, old branches, and old Preview URLs are archival notes only. **Never run historical seed scripts or synthetic Development datasets against BuildFlow Main.** Use only the designated pilot project and clearly labelled, non-commercial test records. Production variables, migrations and deployments remain outside this branch's scope.
 
 ## 1. Test accounts and role allocation
 
@@ -23,7 +25,7 @@ Use the already provisioned pilot accounts. Do not create duplicate identities.
 | Site Manager | `fe.colloquio@live.co.za` | Site diary and site delivery updates |
 | External Client | `anesumakazhe@gmail.com` | Client portal scope and shared updates only |
 
-The external client is not an internal organisation member. Its pilot share is limited to project progress and updates; documents and financials are disabled.
+The external client is not an internal organisation member. Its access is controlled by explicit project shares and separate progress, updates, documents and financials flags. Document visibility additionally requires an approved document marked for client release. Financial visibility is restricted to issued invoices and received-payment totals/balances.
 
 ## 2. Browser acceptance record
 
@@ -38,11 +40,13 @@ For each test, record the tester, date/time, actual result, pass/fail and a scre
 | UAT-05 | Finance User | Create and issue test invoice; record pending payment; confirm payment | Invoice balance/status and Finance totals reconcile | Not run |
 | UAT-06 | Authorised variation approver | Submit and approve a test variation | Approved amount is applied once to project contract value; decision is auditable | Not run |
 | UAT-07 | Authorised variation approver | Reject a separate test variation | Variation is rejected; project contract value is unchanged | Not run |
-| UAT-08 | External Client | Sign in and open shared pilot project | Only shared progress/updates are visible; documents and financials are not accessible | Not run |
+| UAT-08 | External Client | Sign in and open shared pilot project | Only fields and sections explicitly enabled on that project share are visible; documents require approved status plus the document-release flag; finance is limited to issued client invoices and received-payment balances | Not run |
 | UAT-09 | Project Manager | Attempt Finance view and role administration | Access is denied or controls are absent | Not run |
 | UAT-10 | Finance User | Attempt project delivery update and role administration | Access is denied or controls are absent | Not run |
 | UAT-11 | Site Manager | Attempt Finance view and role administration | Access is denied or controls are absent | Not run |
-| UAT-12 | VEA user with `agents.view` and relevant module permissions | Run cross-functional portfolio briefing across all six UAT projects | Three specialists execute in parallel; Executive Orchestrator synthesises one ranked briefing; run records and conversation persist; no write actions | Retest required — VEA version 11 deployed; the latest pre-v11 run still hit Groq 429 limits |
+| UAT-12 | VEA user with `agents.view` and relevant module permissions | Run cross-functional portfolio briefing across the designated pilot scope | Finance, Projects and Operations analysis is grounded, persisted and read-only; no write actions | Not run in current Main Preview |
+| UAT-13 | External Client | Open a project with document sharing enabled | Only approved documents explicitly marked for client release appear; private files require a short-lived signed URL; drafts, unapproved and unmarked documents remain inaccessible | Not run |
+| UAT-14 | External Client | Open a project with financial sharing enabled | Only issued client invoices and received-payment totals/balances appear; budgets, supplier costs, expenses, payroll, margins and internal reports remain inaccessible | Not run |
 
 ### Execution notes
 
