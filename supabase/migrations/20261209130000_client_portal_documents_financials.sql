@@ -65,8 +65,7 @@ returns table (
   total_amount numeric,
   paid_amount numeric,
   balance_due numeric,
-  currency text,
-  contract_value numeric
+  currency text
 )
 language sql
 stable
@@ -94,8 +93,7 @@ as $function$
         and pay.organization_id = i.organization_id
         and pay.status = 'received'
     ), 0), 0)::numeric as balance_due,
-    o.currency,
-    p.contract_value
+    o.currency
   from public.invoices i
   join public.projects p
     on p.id = i.project_id
