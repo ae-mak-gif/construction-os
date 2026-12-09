@@ -3,8 +3,9 @@
 **Release:** supervised Preview pilot  
 **Date prepared:** 9 December 2026  
 **Branch:** `feature/client-portal-approved-sharing` (dependent on `integration/first-market-mvp-workflows`)  
-**Last user-confirmed Preview:** https://construction-l3voo2ke8-aemakazhe-9121s-projects.vercel.app (parent integration branch; feature branch Preview pending)  
-**Parent integration commit:** `b3ade92977515b1b623f34cf4924076bb8572ed8`  
+**Current feature Preview:** https://construction-hnae4hsrv-aemakazhe-9121s-projects.vercel.app (READY; HTTP 200)  
+**Feature commit:** `5c7a82b1ad51c96fdf0bf828ff5ee5c781fac48b`  
+**Last user-confirmed login Preview:** https://construction-l3voo2ke8-aemakazhe-9121s-projects.vercel.app (parent integration branch; feature Preview login still requires user confirmation)  
 **Pilot project:** BuildFlow Pilot Project (`BF-PILOT-001`)  
 **Environment:** BuildFlow Main Supabase (`amqknbijdjpcapwkeyyh`) + Vercel Preview; Production remains untouched
 

@@ -8,8 +8,9 @@
 
 - Authoritative application database: BuildFlow Main, Supabase project ref `amqknbijdjpcapwkeyyh` (Free tier).
 - Last user-confirmed login Preview: `https://construction-l3voo2ke8-aemakazhe-9121s-projects.vercel.app`, based on integration commit `b3ade92977515b1b623f34cf4924076bb8572ed8`.
-- Current feature branch: `feature/client-portal-approved-sharing`; branch Preview and CI must be accepted before browser testing.
-- PR #35 remains open, draft and unmerged. Reconcile its base/dependency chain before release; do not merge this feature independently into `main`.
+- Current feature Preview: `https://construction-hnae4hsrv-aemakazhe-9121s-projects.vercel.app` (READY; HTTP 200), commit `5c7a82b1ad51c96fdf0bf828ff5ee5c781fac48b`.
+- GitHub Actions run #315 passed dependency security, lint, TypeScript typecheck and production build. Authenticated browser acceptance remains outstanding.
+- PR #35 and PR #36 remain open, Draft and unmerged. PR #36 is stacked on PR #35; reconcile the full dependency chain before release.
 - No Production deployment or live migration is authorised by this checklist.
 - The current CI policy blocks low-severity findings in production dependencies and moderate-or-higher findings across the full dependency tree. One low-severity `minimatch` finding is presently confined to a development dependency; it remains visible in the audit output and must be revisited when the upstream package publishes a fix.
 - Historical Development dataset and seed instructions below must not be executed against BuildFlow Main.
