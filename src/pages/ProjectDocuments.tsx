@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { FileCheck2, FilePlus2, GitBranch, ShieldCheck } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { useBuildFlowData } from '@/context/BuildFlowDataContext';
@@ -23,10 +23,50 @@ export function ProjectDocuments() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [uploading, setUploading] = useState<Record<string, boolean>>({});
+  const [shareSettings, setShareSettings] = useState<{ id: string; can_view_documents: boolean; can_view_financials: boolean } | null>(null);
+  const [shareSettingsLoading, setShareSettingsLoading] = useState(false);
+  const shareProjectId = filterProject || projectId || String(projects[0]?.id ?? '');
 
   const visibleDocuments = documents.filter((doc) => !filterProject || doc.project_id === filterProject);
   const projectName = (id: string) => String(projects.find((project) => project.id === id)?.name ?? 'Project');
   const latestRevisions = visibleDocuments.filter((doc) => doc.document_status !== 'superseded');
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadShareSettings = async () => {
+      if (!shareProjectId) { setShareSettings(null); return; }
+      setShareSettingsLoading(true);
+      const { data, error: shareError } = await supabase
+        .from('client_project_shares')
+        .select('id, can_view_documents, can_view_financials')
+        .eq('project_id', shareProjectId)
+        .eq('status', 'active')
+        .maybeSingle();
+      if (!cancelled) {
+        setShareSettings(shareError ? null : data);
+        setShareSettingsLoading(false);
+      }
+    };
+    void loadShareSettings();
+    return () => { cancelled = true; };
+  }, [shareProjectId]);
+
+  const updateSharePermission = async (field: 'can_view_documents' | 'can_view_financials', enabled: boolean) => {
+    if (!shareSettings) return;
+    setError(''); setNotice('');
+    const { error: updateError } = await supabase
+      .from('client_project_shares')
+      .update({ [field]: enabled, updated_at: new Date().toISOString() })
+      .eq('id', shareSettings.id);
+    if (updateError) {
+      setError(updateError.message);
+      return;
+    }
+    setShareSettings((current) => current ? { ...current, [field]: enabled } : current);
+    setNotice(enabled
+      ? (field === 'can_view_documents' ? 'Approved document sharing enabled for this client.' : 'Client-facing financial summaries enabled for this client.')
+      : (field === 'can_view_documents' ? 'Client document access disabled.' : 'Client financial access disabled.'));
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -158,6 +198,27 @@ export function ProjectDocuments() {
     </div>
     {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
     {notice && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
+
+    <Card>
+      <CardHeader title="Client portal sharing" subtitle={shareProjectId ? `Control what the external client can see for ${projectName(shareProjectId)}.` : 'Select a project to manage client sharing.'} />
+      <CardBody>
+        {shareSettingsLoading ? <p className="text-sm text-gray-500">Loading sharing permissions…</p> : !shareSettings ? (
+          <p className="text-sm text-gray-600">No active client project share is configured for this project. Create or activate the client share before enabling additional access.</p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-4">
+              <input type="checkbox" checked={shareSettings.can_view_documents} onChange={(event) => void updateSharePermission('can_view_documents', event.target.checked)} className="mt-1 h-4 w-4 rounded border-gray-300" />
+              <span><span className="block text-sm font-semibold text-gray-900">Approved project documents</span><span className="mt-1 block text-xs leading-5 text-gray-500">Allows the client to open only approved documents marked for client release. Internal drafts and unreleased files remain hidden.</span></span>
+            </label>
+            <label className="flex items-start gap-3 rounded-xl border border-gray-200 p-4">
+              <input type="checkbox" checked={shareSettings.can_view_financials} onChange={(event) => void updateSharePermission('can_view_financials', event.target.checked)} className="mt-1 h-4 w-4 rounded border-gray-300" />
+              <span><span className="block text-sm font-semibold text-gray-900">Client-facing financial summaries</span><span className="mt-1 block text-xs leading-5 text-gray-500">Allows issued client invoices, received-payment totals, balances and project contract value. Internal budgets, supplier costs, expenses and margins remain private.</span></span>
+            </label>
+          </div>
+        )}
+        <p className="mt-3 text-xs text-gray-500">These controls require the organisation's CRM and project-sharing permissions. Changes are applied to the selected project's active client share.</p>
+      </CardBody>
+    </Card>
     <Card>
       <CardHeader title="Register a document" subtitle="Create a controlled document record for a project." />
       <CardBody>
@@ -183,13 +244,13 @@ export function ProjectDocuments() {
                 <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold text-gray-900">{String(doc.name)}</h3><span className="rounded bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600">Rev {String(doc.revision ?? 'A')}</span><span className="rounded bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">{String(doc.document_status ?? 'draft').replace(/_/g, ' ')}</span></div>
                 <p className="mt-1 text-xs text-gray-500">{projectName(String(doc.project_id))} · {String(doc.document_number ?? 'No document number')} · {String(doc.document_category ?? 'general').replace(/_/g, ' ')}</p>
                 {Boolean(doc.description) && <p className="mt-2 text-sm text-gray-600">{String(doc.description)}</p>}
-                <p className="mt-2 text-xs text-gray-400">{doc.issued_at ? `Issue date: ${String(doc.issued_at)} · ` : ''}{doc.is_client_shared ? 'Marked for client release (not yet portal-visible)' : 'Internal only'}</p>
+                <p className="mt-2 text-xs text-gray-400">{doc.issued_at ? `Issue date: ${String(doc.issued_at)} · ` : ''}{doc.is_client_shared ? (doc.document_status === 'approved' && doc.file_path ? 'Approved and released to the client' : 'Marked for release; awaiting approval or file attachment') : 'Internal only'}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <select aria-label={`Status for ${String(doc.name)}`} value={String(doc.document_status ?? 'draft')} onChange={(event) => void changeStatus(doc.id, event.target.value)} className="rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs">{statuses.map((status) => <option key={status} value={status}>{status.replace(/_/g, ' ')}</option>)}</select>
                 <button type="button" onClick={() => void requestReview(doc)} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"><ShieldCheck size={14} /> Request review</button>
                 <button type="button" onClick={() => void createRevision(doc)} disabled={doc.document_status === 'superseded' || doc.document_status === 'archived'} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"><GitBranch size={14} /> New revision</button>
-                <button type="button" onClick={() => void toggleClientShare(doc.id, !doc.is_client_shared)} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">{doc.is_client_shared ? 'Unmark release' : 'Mark for client release'}</button>
+                <button type="button" onClick={() => void toggleClientShare(doc.id, !doc.is_client_shared)} disabled={!doc.is_client_shared && (doc.document_status !== 'approved' || !doc.file_path)} title={!doc.is_client_shared && (doc.document_status !== 'approved' || !doc.file_path) ? 'Approve the document and attach its file before client release.' : undefined} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">{doc.is_client_shared ? 'Unmark release' : 'Release to client'}</button>
               </div>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-3">
