@@ -101,3 +101,15 @@ No automation platform is connected or required for the current MVP. Once core w
 ## Next release boundary
 
 Client document and financial sharing remain OFF until authenticated client access tests pass. Pilot invitations, wider external access, PR merges and Production deployment remain gated by the Checkpoint 7 release process.
+
+
+## Execution update — 9 December 2026 (latest branch and CI position)
+
+- Latest feature branch commit inspected: `4db4f8c85a4094ecd04db64b59bf08e2e4843c09` on `feature/client-portal-approved-sharing`.
+- GitHub Actions BuildFlow CI run **#321** for this commit completed with conclusion **success**.
+- Vercel Preview deployment `dpl_Go9axYmiMFnQusuTUW296RHuEZfo` for the same commit is **READY**: https://construction-8rvo45wmy-aemakazhe-9121s-projects.vercel.app.
+- PR #35 remains Draft/open/unmerged; PR #36 remains Draft/open/unmerged and is stacked on PR #35. No Production application deployment has been performed.
+- The latest CI and Preview results establish code/build readiness for this feature branch only. They do not establish authenticated end-to-end acceptance, external-client access acceptance, VEA runtime acceptance or recovery readiness.
+- Added the persistent master register at `docs/BUILDFLOW_MASTER_COMPLETION_REGISTER.md` and pilot recruitment framework at `docs/BUILDFLOW_PILOT_RECRUITMENT_AND_SELECTION.md` on the feature branch. These are documentation deliverables and do not change the Production application.
+- Provider account connections are deferred to the user's planned setup session tomorrow. No provider credentials were requested or changed in this work session.
+- External client document and finance sharing remain OFF. Do not enable them until authenticated allowed/denied tests pass.
