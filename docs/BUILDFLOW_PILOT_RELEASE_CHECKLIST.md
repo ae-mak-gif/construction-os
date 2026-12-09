@@ -11,6 +11,7 @@
 - Current feature branch: `feature/client-portal-approved-sharing`; branch Preview and CI must be accepted before browser testing.
 - PR #35 remains open, draft and unmerged. Reconcile its base/dependency chain before release; do not merge this feature independently into `main`.
 - No Production deployment or live migration is authorised by this checklist.
+- The current CI policy blocks low-severity findings in production dependencies and moderate-or-higher findings across the full dependency tree. One low-severity `minimatch` finding is presently confined to a development dependency; it remains visible in the audit output and must be revisited when the upstream package publishes a fix.
 - Historical Development dataset and seed instructions below must not be executed against BuildFlow Main.
 - Client portal expansion: approved documents marked for client release, and issued client invoices with received-payment totals/balances. Internal financial records remain excluded. The new migration must be reviewed and applied only through the separately authorised release process.
 
