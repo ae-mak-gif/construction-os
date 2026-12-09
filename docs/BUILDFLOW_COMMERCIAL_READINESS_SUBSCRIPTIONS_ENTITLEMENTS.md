@@ -41,10 +41,10 @@ The prices are initial list prices, not a claim that all features or limits are 
 | Site Diary and site reporting | Core | Expanded | Expanded | Negotiated |
 | Document register and storage | Included, quota applies | Included, quota applies | Included, quota applies | Negotiated |
 | Basic project dashboard | Included | Included | Included | Included |
-| BOQ and estimating | Basic access where available; no advanced portfolio controls | Included | Included | Included / negotiated |
-| Procurement and purchase requests | Basic workflow access | Included | Included | Included / negotiated |
-| Finance and invoice/payment visibility | Basic project-level visibility | Included | Included | Included / negotiated |
-| Approvals and management reporting | Basic project-level workflow | Expanded | Advanced portfolio reporting | Advanced / negotiated |
+| BOQ and estimating | Not included | Included | Included | Included / negotiated |
+| Procurement and purchase requests | Not included | Included | Included | Included / negotiated |
+| Finance and invoice/payment visibility | Basic project-level visibility only | Included | Included | Included / negotiated |
+| Approvals and management reporting | Basic task/project workflow | Standard approvals and project reports | Advanced approvals and portfolio reporting | Advanced / negotiated |
 | Client portal | Read-only, limited to plan allowance and project-level sharing controls | Read-only, expanded allowance | Read-only, expanded allowance | Negotiated |
 | VEA | 50 requests/month | 250 requests/month | 1,000 requests/month | Negotiated |
 | Advanced portfolio reporting | Not included | Standard reports | Included | Negotiated |
