@@ -42,7 +42,7 @@ jobs:
         run: npm ci
 
       - name: Typecheck Supabase Edge Functions
-        run: deno check --no-lock supabase/functions/integration-manager/index.ts supabase/functions/google-oauth/index.ts supabase/functions/send-communication/index.ts supabase/functions/vea-chat/index.ts
+        run: deno check --no-lock --node-modules-dir=auto supabase/functions/integration-manager/index.ts supabase/functions/google-oauth/index.ts supabase/functions/send-communication/index.ts supabase/functions/vea-chat/index.ts
 
       - name: Lint
         run: npm run lint
