@@ -200,3 +200,11 @@ No foundation re-audit without a verified issue; no historical seed replay or re
 - `public.client_project_shares` contains one active share record; its `can_view_documents` and `can_view_financials` flags are both `false`. Sharing remains OFF. No permission was changed.
 - `public.vea_agent_runs` contains no recorded run later than 1 December 2026. The recorded history includes failed specialist/orchestrator runs on 1 December; the latest recorded completed Executive Orchestrator run is also 1 December. Therefore a fresh authenticated VEA acceptance run is still required. This read did not invoke VEA or create a run.
 - No live records were created or modified; these were SELECT-only checks.
+
+
+### VEA implementation inspection — 11 December 2026
+- Supabase Main Edge Function inventory confirms `vea-chat` ACTIVE at version 22 with JWT verification enabled; `vea-context` ACTIVE at version 4; `integration-manager` ACTIVE at version 2; `google-oauth` ACTIVE at version 2; `send-communication` ACTIVE at version 1.
+- Reviewed deployed `vea-chat` implementation: requires a valid user Bearer session, verifies the caller through Supabase Auth, obtains organisation context through `vea-context`, reads business context with the caller JWT/RLS, uses Groq model `openai/gpt-oss-20b`, and explicitly runs in single-assistant read-only mode with specialist orchestration paused. It writes VEA conversation/message/run/audit records, but is designed not to write construction business records.
+- The VEA execution history remains stale: no run recorded after 1 December 2026. This is not proof version 22 fails; it means fresh acceptance is outstanding.
+- The unified logs query for the last 24 hours exposed only pgbouncer and postgres sources, not function edge logs, so no recent VEA runtime success/failure could be established from that log source.
+- No supported Edge Function invocation tool is available in the connected Supabase actions. A fresh VEA run requires the user's authenticated BuildFlow session; do not invoke with service-role credentials or bypass JWT/RLS.
