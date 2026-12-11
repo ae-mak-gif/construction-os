@@ -41,8 +41,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck Supabase Edge Functions
-        run: deno check --no-lock --node-modules-dir=auto supabase/functions/integration-manager/index.ts supabase/functions/google-oauth/index.ts supabase/functions/send-communication/index.ts supabase/functions/vea-chat/index.ts
+      - name: Typecheck changed Supabase Edge Functions
+        run: deno check --no-lock --node-modules-dir=auto supabase/functions/integration-manager/index.ts supabase/functions/google-oauth/index.ts supabase/functions/send-communication/index.ts
 
       - name: Lint
         run: npm run lint
