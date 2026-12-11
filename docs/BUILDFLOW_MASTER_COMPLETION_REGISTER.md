@@ -171,3 +171,25 @@ At the start and end of each working day, and whenever the user asks for a progr
 
 ### Guardrails reaffirmed
 No foundation re-audit without a verified issue; no historical seed replay or real financial UAT transactions; n8n remains deferred; Paynow payments remain gated; no PR merge or Production deployment without explicit approval. CI and Preview readiness do not constitute authenticated workflow acceptance.
+
+
+## Independent execution update — 11 December 2026
+
+### Read-only checks completed
+- Re-read this register from `feature/client-portal-approved-sharing`; checkpoint position and delivery guardrails remain unchanged.
+- Supabase project inventory confirms BuildFlow Main (`amqknbijdjpcapwkeyyh`, eu-west-2) is the sole active BuildFlow database and reports `ACTIVE_HEALTHY`. Other listed projects belong to InsurAssist and Tishande; no BuildFlow replacement project was created.
+- Supabase project issue checks completed for security, performance and health. The existing leaked-password-protection warning remains. Two informational findings concern RLS-enabled tables in the non-exposed `private` schema with no policies. Performance findings include 35 unindexed foreign keys and unused-index notices. No remediation was applied: do not add/drop indexes or alter private-schema policies without workload/access evidence.
+- Vercel project inventory confirms the existing `construction-os` project. Latest Preview for register commit `4021c74a9b7132a834c51cc5c21bc8d0535e6b28` is READY at https://construction-qmdnyl943-aemakazhe-9121s-projects.vercel.app. This is a documentation-branch Preview, not Production and not authenticated UAT.
+- A GitHub Actions lookup for the latest documentation commit using the push event returned no runs. This does not establish that PR-event checks are absent; the exact latest PR check state remains to be confirmed.
+- PR #35 remains open and Draft; PR #36 remains open and Draft, stacked on #35. Neither is merged.
+
+### Work deliberately not performed
+- No provider credentials were entered and no external provider account was connected.
+- No authenticated browser workflow was executed; this requires the user's signed-in session and role accounts.
+- No database query that writes data, migration, security setting change, backup/restore operation, PR merge, Production deployment, or client-sharing toggle was performed.
+- n8n remains deferred. Client document and financial sharing remain OFF under the last confirmed state.
+
+### Next execution split
+- Assistant can continue read-only repository/CI/deployment/database diagnostics and prepare evidence-based UAT scripts without credentials.
+- User-only: provider account authorization and secrets, authenticated browser UAT with the relevant role accounts, VEA UI acceptance in the signed-in session, and any explicit security/release decisions.
+- Reconcile the exact PR check state and capture a supported backup/restore evidence path before treating those gates as complete.
