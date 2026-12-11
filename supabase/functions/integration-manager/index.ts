@@ -156,21 +156,52 @@ Deno.serve(async (request) => {
     }
     const testedAt = new Date().toISOString();
     let accountLabel = "";
+    let resendTestMode = false;
     try {
       if (provider === "resend_email") {
         const apiKey = required(credentials.apiKey, "Resend API key");
         const senderEmail = extractEmail(credentials.fromEmail);
         if (!validEmail(senderEmail)) throw new Error("The configured sender email is invalid.");
-        const response = await fetch("https://api.resend.com/domains", {
-          headers: { Authorization: "Bearer " + apiKey }, signal: AbortSignal.timeout(10000),
-        });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(response.status === 401 ? "Resend rejected the API key." : "Resend could not verify the connection.");
-        const domain = senderEmail.split("@")[1].toLowerCase();
-        const verified = Array.isArray(payload.data) && payload.data.some((item: { name?: string; status?: string }) =>
-          typeof item.name === "string" && item.name.toLowerCase() === domain && item.status === "verified");
-        if (!verified) throw new Error("The Resend API key is valid, but the sender domain is not verified in this account.");
-        accountLabel = senderEmail;
+
+        if (senderEmail.toLowerCase() === "onboarding@resend.dev") {
+          // Resend's reserved test recipient simulates delivery events without
+          // sending to a real inbox. Keep the organisation pending until a
+          // verified sender domain is configured.
+          const testResponse = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: "Bearer " + apiKey,
+              "Content-Type": "application/json",
+              "Idempotency-Key": "buildflow-resend-test-" + organizationId + "-" + testedAt,
+            },
+            body: JSON.stringify({
+              from: "BuildFlow <onboarding@resend.dev>",
+              to: ["delivered@resend.dev"],
+              subject: "BuildFlow Resend connection test",
+              text: "Resend API key validation test. This is a simulated test event; no customer email was sent.",
+            }),
+            signal: AbortSignal.timeout(10000),
+          });
+          const testPayload = await testResponse.json().catch(() => ({}));
+          if (!testResponse.ok || typeof testPayload.id !== "string") {
+            throw new Error(testResponse.status === 401
+              ? "Resend rejected the API key."
+              : "Resend could not complete its reserved test-recipient check.");
+          }
+          resendTestMode = true;
+          accountLabel = "Resend test mode · onboarding@resend.dev";
+        } else {
+          const response = await fetch("https://api.resend.com/domains", {
+            headers: { Authorization: "Bearer " + apiKey }, signal: AbortSignal.timeout(10000),
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(response.status === 401 ? "Resend rejected the API key." : "Resend could not verify the connection.");
+          const domain = senderEmail.split("@")[1].toLowerCase();
+          const verified = Array.isArray(payload.data) && payload.data.some((item: { name?: string; status?: string }) =>
+            typeof item.name === "string" && item.name.toLowerCase() === domain && item.status === "verified");
+          if (!verified) throw new Error("The Resend API key is valid, but the sender domain is not verified in this account.");
+          accountLabel = senderEmail;
+        }
       } else if (provider === "meta_whatsapp") {
         const accessToken = required(credentials.accessToken, "Meta access token");
         const phoneNumberId = required(credentials.phoneNumberId, "WhatsApp phone number ID");
@@ -196,16 +227,29 @@ Deno.serve(async (request) => {
         }
         accountLabel = "Paynow TXT · " + host;
       }
+      const resultingStatus = resendTestMode ? "pending_setup" : "connected";
       const { error: updateError } = await admin.from("organization_integrations").update({
-        status: "connected", account_label: accountLabel, last_tested_at: testedAt, last_error: null,
-        metadata: { connection_test: "passed", tested_at: testedAt }, updated_at: testedAt,
+        status: resultingStatus, account_label: accountLabel, last_tested_at: testedAt, last_error: null,
+        metadata: {
+          connection_test: "passed",
+          tested_at: testedAt,
+          ...(resendTestMode ? { test_mode: true, requires_domain_verification: true } : {}),
+        },
+        updated_at: testedAt,
       }).eq("organization_id", organizationId).eq("provider", provider);
       if (updateError) return json({ error: "Provider verified, but its connection status could not be updated." }, 500);
       await admin.from("security_audit_events").insert({
         organization_id: organizationId, actor_id: auth.user.id, action: "integration.connection_test_passed",
-        target_type: "organization_integration", metadata: { provider, tested_at: testedAt },
+        target_type: "organization_integration", metadata: { provider, tested_at: testedAt, test_mode: resendTestMode },
       });
-      return json({ success: true, status: "connected", message: "Connection verified successfully. No message, payment or customer notification was sent." });
+      return json({
+        success: true,
+        status: resultingStatus,
+        test_mode: resendTestMode,
+        message: resendTestMode
+          ? "Resend API key verified using its reserved test recipient. This is a simulated event, not a real email. Add and verify your own sending domain before BuildFlow can send customer emails."
+          : "Connection verified successfully.",
+      });
     } catch (error) {
       const safeError = (error instanceof Error ? error.message : "The provider connection test failed.").slice(0, 240);
       const { error: updateError } = await admin.from("organization_integrations").update({
