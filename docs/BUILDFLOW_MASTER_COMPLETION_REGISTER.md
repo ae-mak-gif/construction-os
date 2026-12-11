@@ -151,6 +151,7 @@ At the start and end of each working day, and whenever the user asks for a progr
 - Identified that the privileged `send-communication` Edge Function did not independently enforce the existing `communications.create` permission, and its hourly limit applied only to newly composed emails. Narrow code corrections are proposed in Draft PR #38.
 - Added HTML escaping to dynamic text in the Google OAuth completion page in the same Draft PR #38.
 - Added a safe domain-free Resend test path using Resend's reserved test sender/recipient; it records a passed API test but deliberately leaves the integration in `pending_setup`, so customer email sending remains disabled until an owned domain is verified.
+- Updated the integration settings UI to explain the Resend test sender and distinguish `Test passed · domain required` from an untested pending connection.
 - PR #38 is stacked on PR #37 and remains unmerged. A Deno typecheck step for the tracked Supabase Edge Functions has been added to CI; the latest CI and Vercel Preview results are pending and are not treated as passed yet.
 - Leaked-password protection remains disabled and requires the Auth administrator setting change followed by a fresh security-advisor check.
 - No Edge Function was deployed to BuildFlow Main; no database policies, migrations, Auth settings, client share flags or Production settings were changed.
