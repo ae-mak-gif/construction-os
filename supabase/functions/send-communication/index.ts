@@ -23,6 +23,17 @@ Deno.serve(async (req) => {
   const { data: member } = await userClient.from("organization_members").select("id")
     .eq("organization_id", orgId).eq("user_id", auth.user.id).eq("status", "active").maybeSingle();
   if (!member) return json({ error: "Active organisation membership is required." }, 403);
+
+  // The Edge Function uses the service-role client below, so enforce the same
+  // communications.create permission that protects communication_logs RLS.
+  const { data: canSend, error: permissionError } = await userClient.rpc("has_org_permission", {
+    target_organization_id: orgId,
+    target_permission_key: "communications.create",
+  });
+  if (permissionError || canSend !== true) {
+    return json({ error: "You do not have permission to send organisation communications." }, 403);
+  }
+
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: integration, error: intError } = await admin.from("organization_integrations").select("status")
     .eq("organization_id", orgId).eq("provider", "resend_email").maybeSingle();
@@ -35,6 +46,20 @@ Deno.serve(async (req) => {
   const apiKey = safeText(creds.apiKey, 500), from = safeText(creds.fromEmail, 320);
   const fromMatch = from.match(/<([^<>]+)>/), sender = (fromMatch?.[1] ?? from).trim();
   if (!apiKey.startsWith("re_") || !emailPattern.test(sender)) return json({ error: "The saved Resend sender configuration is invalid. Reconnect the provider." }, 409);
+
+  // Enforce the hourly limit at send time, including previously saved drafts.
+  // Count attempts recorded in communication_logs so a user cannot bypass the
+  // limit by preparing drafts in advance and sending them later.
+  const hourAgo = new Date(Date.now() - 3600000).toISOString();
+  const { count: recentSends, error: limitError } = await admin.from("communication_logs")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", orgId)
+    .eq("created_by", auth.user.id)
+    .eq("communication_type", "email")
+    .eq("direction", "outbound")
+    .gte("created_at", hourAgo);
+  if (limitError) return json({ error: "Unable to verify the hourly sending limit. Try again later." }, 503);
+  if ((recentSends ?? 0) >= 30) return json({ error: "The hourly email sending limit has been reached. Try again later." }, 429);
 
   let messageId: string | null = isUuid(body.message_id) ? body.message_id : null;
   let recipient: string;
@@ -53,11 +78,6 @@ Deno.serve(async (req) => {
     recipient = safeText(body.recipient, 320); subject = safeText(body.subject, 200) || "BuildFlow message"; content = safeText(body.content, 10000);
     if (!emailPattern.test(recipient)) return json({ error: "Enter a valid recipient email address." }, 400);
     if (!content) return json({ error: "Enter a message before sending." }, 400);
-    const { count, error } = await admin.from("messages").select("id", { count: "exact", head: true })
-      .eq("organization_id", orgId).eq("sender_user_id", auth.user.id).eq("message_type", "email")
-      .gte("created_at", new Date(Date.now() - 3600000).toISOString());
-    if (error) return json({ error: "Unable to verify the sending limit. Try again later." }, 503);
-    if ((count ?? 0) >= 30) return json({ error: "The hourly email sending limit has been reached. Try again later." }, 429);
     const { data: created, error: createError } = await admin.from("messages").insert({
       organization_id: orgId, sender_user_id: auth.user.id, subject, content: "To: " + recipient + "\n\n" + content, message_type: "email", status: "draft",
     }).select("id").single();

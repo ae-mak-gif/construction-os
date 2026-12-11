@@ -142,3 +142,18 @@ At the start and end of each working day, and whenever the user asks for a progr
 - Identify the next executable tasks and blockers requiring user input.
 - Preserve completed items; do not reopen them without a verified reason.
 - Keep tomorrow's provider account setup separate from work that can be completed without credentials.
+
+## Security hardening update — 11 December 2026
+
+- Focused read-only security review recorded in `docs/BUILDFLOW_SECURITY_REVIEW_20261211.md`.
+- Confirmed all 57 exposed `public` application tables have RLS enabled; all four inspected `private` tables have RLS enabled and no direct `anon` or `authenticated` table privileges. No inspected RLS policy was assigned to `anon` or `public`.
+- Confirmed project-scope guard policies are RESTRICTIVE and combine with role-specific permissions; the initial concern about a permissive-policy bypass was disproved by the actual catalog metadata. No RBAC bypass is recorded from that check.
+- Identified that the privileged `send-communication` Edge Function did not independently enforce the existing `communications.create` permission, and its hourly limit applied only to newly composed emails. Narrow code corrections are proposed in Draft PR #38.
+- Added HTML escaping to dynamic text in the Google OAuth completion page in the same Draft PR #38.
+- Added a safe domain-free Resend test path using Resend's reserved test sender/recipient; it records a passed API test but deliberately leaves the integration in `pending_setup`, so customer email sending remains disabled until an owned domain is verified.
+- Updated the integration settings UI to explain the Resend test sender and distinguish `Test passed · domain required` from an untested pending connection.
+- Existing `vea-chat` specialist-orchestration code reports 33 strict Deno type diagnostics; specialist orchestration remains paused, and this is recorded as follow-up work before specialists are re-enabled.
+- PR #38 is stacked on PR #37 and remains unmerged. A Deno typecheck step for the tracked Supabase Edge Functions has been added to CI; CI run #348 passed on commit `b90a3a64`; the three changed Edge Functions passed Deno typecheck, and web lint, TypeScript, production build and dependency-security audits passed. Vercel Preview for that commit is READY at `https://construction-kkvi815uo-aemakazhe-9121s-projects.vercel.app`. This is a Preview only; the Supabase Edge Functions are not deployed to BuildFlow Main.
+- Built-in leaked-password protection remains disabled and is plan-gated to Supabase Pro and above; BuildFlow Main is currently Free. Before pilot, choose between approving the upgrade or documenting compensating password/Auth controls on Free, then rerun the Auth security advisor.
+- No Edge Function was deployed to BuildFlow Main; no database policies, migrations, Auth settings, client share flags or Production settings were changed.
+- Keep client document and financial sharing OFF. Authenticated positive/negative role tests, external-client boundary tests, VEA runtime acceptance and backup/restore evidence remain release gates.
