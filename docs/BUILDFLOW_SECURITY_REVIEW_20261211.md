@@ -45,9 +45,13 @@ Record a focused security review of BuildFlow Main and the current integration c
 
 ## Outstanding controls and release gates
 
-### SEC-04 — Leaked-password protection is disabled
+### SEC-04 — Built-in leaked-password protection is plan-gated
 
-Supabase Auth currently reports the leaked-password protection warning. Enable it in the BuildFlow Main Auth password/security settings before external pilot onboarding, then rerun the Auth security advisor. This setting was not changed by this review because the available Supabase connection does not expose the Auth configuration control.
+Supabase Auth currently reports the leaked-password protection warning. Supabase documents its built-in Pwned Passwords protection as available on Pro and above. BuildFlow Main is currently on the Free plan, so this is not a setting that can simply be enabled within the present plan.
+
+**Decision required before external pilot:** either approve a Supabase Pro upgrade to use the built-in protection, or remain on Free and record this as an accepted plan limitation with compensating controls: a strong minimum password length and complexity policy, confirmed email addresses, bot protection/CAPTCHA where supported, MFA for organisation administrators, sensible Auth rate limits, and monitoring. These controls reduce risk but do not provide the same breached-password screening. No plan upgrade or Auth setting change was made by this review.
+
+After the chosen path is applied, rerun the Supabase Auth security advisor and record the result.
 
 ### SEC-05 — Authenticated role and tenant-boundary tests remain outstanding
 
