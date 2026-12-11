@@ -153,6 +153,6 @@ At the start and end of each working day, and whenever the user asks for a progr
 - Added a safe domain-free Resend test path using Resend's reserved test sender/recipient; it records a passed API test but deliberately leaves the integration in `pending_setup`, so customer email sending remains disabled until an owned domain is verified.
 - Updated the integration settings UI to explain the Resend test sender and distinguish `Test passed · domain required` from an untested pending connection.
 - PR #38 is stacked on PR #37 and remains unmerged. A Deno typecheck step for the tracked Supabase Edge Functions has been added to CI; the latest CI and Vercel Preview results are pending and are not treated as passed yet.
-- Leaked-password protection remains disabled and requires the Auth administrator setting change followed by a fresh security-advisor check.
+- Built-in leaked-password protection remains disabled and is plan-gated to Supabase Pro and above; BuildFlow Main is currently Free. Before pilot, choose between approving the upgrade or documenting compensating password/Auth controls on Free, then rerun the Auth security advisor.
 - No Edge Function was deployed to BuildFlow Main; no database policies, migrations, Auth settings, client share flags or Production settings were changed.
 - Keep client document and financial sharing OFF. Authenticated positive/negative role tests, external-client boundary tests, VEA runtime acceptance and backup/restore evidence remain release gates.
