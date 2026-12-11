@@ -142,3 +142,15 @@ At the start and end of each working day, and whenever the user asks for a progr
 - Identify the next executable tasks and blockers requiring user input.
 - Preserve completed items; do not reopen them without a verified reason.
 - Keep tomorrow's provider account setup separate from work that can be completed without credentials.
+
+## Security hardening update — 11 December 2026
+
+- Focused read-only security review recorded in `docs/BUILDFLOW_SECURITY_REVIEW_20261211.md`.
+- Confirmed all 57 exposed `public` application tables have RLS enabled; all four inspected `private` tables have RLS enabled and no direct `anon` or `authenticated` table privileges. No inspected RLS policy was assigned to `anon` or `public`.
+- Confirmed project-scope guard policies are RESTRICTIVE and combine with role-specific permissions; the initial concern about a permissive-policy bypass was disproved by the actual catalog metadata. No RBAC bypass is recorded from that check.
+- Identified that the privileged `send-communication` Edge Function did not independently enforce the existing `communications.create` permission, and its hourly limit applied only to newly composed emails. Narrow code corrections are proposed in Draft PR #38.
+- Added HTML escaping to dynamic text in the Google OAuth completion page in the same Draft PR #38.
+- PR #38 is stacked on PR #37 and remains unmerged. CI run #332 was in progress at the time of this update; Vercel Preview was pending. Neither check is treated as passed yet.
+- Leaked-password protection remains disabled and requires the Auth administrator setting change followed by a fresh security-advisor check.
+- No Edge Function was deployed to BuildFlow Main; no database policies, migrations, Auth settings, client share flags or Production settings were changed.
+- Keep client document and financial sharing OFF. Authenticated positive/negative role tests, external-client boundary tests, VEA runtime acceptance and backup/restore evidence remain release gates.
