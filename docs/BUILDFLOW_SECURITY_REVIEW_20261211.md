@@ -97,3 +97,9 @@ The code changes in this branch are review candidates only. They must pass CI an
 **Provider constraint:** Resend documents `delivered@resend.dev` and related `resend.dev` recipients as test addresses for simulating delivery events; these test emails count against the account sending quota. See [Resend Send Test Emails](https://resend.com/docs/dashboard/emails/send-test-emails).
 
 **Acceptance still required:** With the user's Resend API key, confirm the test event appears in Resend and BuildFlow keeps the integration pending. Then verify that the email send endpoint rejects the pending test-mode integration.
+
+### SEC-11 — Existing VEA specialist-orchestration code has strict typecheck debt
+
+**Finding:** A strict Deno check of the deployed-source snapshot for `vea-chat` reported 33 TypeScript diagnostics, concentrated in the specialist orchestration/synthesis path (nullable parent/child run records, optional Groq key handling and unknown error values). Specialist orchestration is currently paused and BuildFlow is operating in single-assistant mode.
+
+**Treatment:** This security PR typechecks only the three Edge Functions it changes. The existing VEA diagnostics are recorded as a separate follow-up and must be resolved before specialist orchestration is re-enabled. This does not replace authenticated runtime acceptance of the currently active single-assistant VEA path.
