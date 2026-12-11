@@ -193,3 +193,10 @@ No foundation re-audit without a verified issue; no historical seed replay or re
 - Assistant can continue read-only repository/CI/deployment/database diagnostics and prepare evidence-based UAT scripts without credentials.
 - User-only: provider account authorization and secrets, authenticated browser UAT with the relevant role accounts, VEA UI acceptance in the signed-in session, and any explicit security/release decisions.
 - Reconcile the exact PR check state and capture a supported backup/restore evidence path before treating those gates as complete.
+
+
+### Additional read-only database evidence — 11 December 2026
+- `public.organization_integrations` currently contains zero rows. This confirms no organisation-level provider connection has been recorded in BuildFlow Main; provider setup remains a user-input dependency.
+- `public.client_project_shares` contains one active share record; its `can_view_documents` and `can_view_financials` flags are both `false`. Sharing remains OFF. No permission was changed.
+- `public.vea_agent_runs` contains no recorded run later than 1 December 2026. The recorded history includes failed specialist/orchestrator runs on 1 December; the latest recorded completed Executive Orchestrator run is also 1 December. Therefore a fresh authenticated VEA acceptance run is still required. This read did not invoke VEA or create a run.
+- No live records were created or modified; these were SELECT-only checks.
