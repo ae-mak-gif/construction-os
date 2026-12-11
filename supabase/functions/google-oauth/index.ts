@@ -30,13 +30,16 @@ const randomHex = (length: number) => {
 };
 const base64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-}[character] ?? character));
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => {
+  switch (character) {
+    case "&": return "&amp;";
+    case "<": return "&lt;";
+    case ">": return "&gt;";
+    case '"': return "&quot;";
+    case "'": return "&#39;";
+    default: return character;
+  }
+});
 const html = (message: string, ok: boolean) => new Response(
   `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>BuildFlow Google connection</title></head><body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#1f2937"><h2>${ok ? "Google account authorised" : "Google connection not completed"}</h2><p>${escapeHtml(message)}</p><p>You can close this tab and return to BuildFlow Settings, then refresh the connection status.</p></body></html>`,
   { status: ok ? 200 : 400, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
