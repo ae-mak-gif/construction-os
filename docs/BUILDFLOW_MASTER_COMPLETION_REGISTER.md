@@ -150,6 +150,7 @@ At the start and end of each working day, and whenever the user asks for a progr
 - Confirmed project-scope guard policies are RESTRICTIVE and combine with role-specific permissions; the initial concern about a permissive-policy bypass was disproved by the actual catalog metadata. No RBAC bypass is recorded from that check.
 - Identified that the privileged `send-communication` Edge Function did not independently enforce the existing `communications.create` permission, and its hourly limit applied only to newly composed emails. Narrow code corrections are proposed in Draft PR #38.
 - Added HTML escaping to dynamic text in the Google OAuth completion page in the same Draft PR #38.
+- Added a safe domain-free Resend test path using Resend's reserved test sender/recipient; it records a passed API test but deliberately leaves the integration in `pending_setup`, so customer email sending remains disabled until an owned domain is verified.
 - PR #38 is stacked on PR #37 and remains unmerged. CI run #332 was in progress at the time of this update; Vercel Preview was pending. Neither check is treated as passed yet.
 - Leaked-password protection remains disabled and requires the Auth administrator setting change followed by a fresh security-advisor check.
 - No Edge Function was deployed to BuildFlow Main; no database policies, migrations, Auth settings, client share flags or Production settings were changed.
