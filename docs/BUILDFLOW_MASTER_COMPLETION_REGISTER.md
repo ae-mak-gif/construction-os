@@ -142,3 +142,32 @@ At the start and end of each working day, and whenever the user asks for a progr
 - Identify the next executable tasks and blockers requiring user input.
 - Preserve completed items; do not reopen them without a verified reason.
 - Keep tomorrow's provider account setup separate from work that can be completed without credentials.
+
+
+## Working review update — 11 December 2026
+
+**Roadmap position:** Checkpoint 7 of 8 remains the active release-readiness checkpoint; Checkpoint 8 preparation continues in parallel.
+
+### Freshly verified this review
+- BuildFlow Main (amqknbijdjpcapwkeyyh) reports ACTIVE_HEALTHY.
+- GitHub Actions BuildFlow CI run #327 completed successfully for commit b70ad4dba8cdf335ba7d630103c9c21118e68713.
+- Vercel Preview deployment dpl_Yc3HV5n8NeMNX4JqytEeV1KEtxPM for that commit is READY: https://construction-es3tllrp4-aemakazhe-9121s-projects.vercel.app.
+- PR #35 and PR #36 remain open and Draft; neither is merged. PR #36 remains stacked on PR #35.
+
+### Status unchanged; not freshly acceptance-tested
+- Checkpoints 2–5 remain VALIDATE; no new authenticated UAT evidence was available in this review.
+- Checkpoint 6 remains FINISH; no verified provider connection or end-to-end integration result was available.
+- Checkpoint 7 remains FINISH; backup/restore evidence, client-boundary acceptance, VEA smoke test and the leaked-password-protection release decision remain outstanding.
+- Checkpoint 8 remains FINISH; recruitment and onboarding preparation exists, but no approved pilot cohort or launch sign-off is recorded.
+- Both client document and financial sharing switches remain OFF under the last user-confirmed state. Reconfirm before any future change; do not enable before authenticated allowed/denied tests pass.
+
+### Today's execution order
+1. Complete provider account setup and controlled connection tests when the user has configured provider credentials.
+2. Run focused authenticated role and core workflow acceptance; record only actual failures and material blockers.
+3. Test client document/financial access boundaries with sharing initially OFF.
+4. Run the three scoped VEA smoke tests and complete backup/restore evidence.
+5. Resolve the password-protection warning decision and review the PR dependency stack.
+6. Obtain separate explicit approval before any PR merge or Production deployment.
+
+### Guardrails reaffirmed
+No foundation re-audit without a verified issue; no historical seed replay or real financial UAT transactions; n8n remains deferred; Paynow payments remain gated; no PR merge or Production deployment without explicit approval. CI and Preview readiness do not constitute authenticated workflow acceptance.
