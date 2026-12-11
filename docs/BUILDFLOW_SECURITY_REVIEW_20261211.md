@@ -83,3 +83,13 @@ The current CI policy documents one low-severity `minimatch` advisory confined t
 ## Branch validation and release treatment
 
 The code changes in this branch are review candidates only. They must pass CI and Preview, receive code review, and then be deployed to the appropriate Supabase environment through the normal authorised release sequence. Do not deploy these Edge Function changes directly to BuildFlow Main from this branch. Do not merge the dependency stack or deploy Production without the separate release approval.
+
+### SEC-10 — Domain-free Resend development verification
+
+**Finding:** The existing Resend connection test required the configured sender domain to appear as verified in the account, which prevented a safe API-key test before the organisation owns a sending domain.
+
+**Change prepared:** When the sender is exactly `onboarding@resend.dev`, the integration manager sends a single test event to Resend's reserved `delivered@resend.dev` test recipient. A successful check records `test_mode=true` and leaves the integration in `pending_setup`; the normal email-sending Edge Function still requires `status=connected`, so this does not enable customer email delivery. A verified organisation-owned domain is required to move to connected production sending.
+
+**Provider constraint:** Resend documents `delivered@resend.dev` and related `resend.dev` recipients as test addresses for simulating delivery events; these test emails count against the account sending quota. See [Resend Send Test Emails](https://resend.com/docs/dashboard/emails/send-test-emails).
+
+**Acceptance still required:** With the user's Resend API key, confirm the test event appears in Resend and BuildFlow keeps the integration pending. Then verify that the email send endpoint rejects the pending test-mode integration.
