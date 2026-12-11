@@ -97,7 +97,9 @@ Never receive goods against a real commercial PO during UAT. Do not exceed the P
 2. Confirm that the separate **Client Portal** opens.
 3. Open only the shared pilot project.
 4. Review the progress and updates made available to you.
-5. Confirm that documents and financial information are not visible or accessible.
+5. If enabled on the project share, review only approved documents explicitly marked for client release.
+6. If enabled on the project share, review only issued client invoices and received-payment totals/balances.
+7. Confirm internal budgets, supplier costs, expenses, payroll, margins and management reports remain hidden.
 
 If internal organisation pages appear, or if another project's data is visible, stop and report it immediately.
 

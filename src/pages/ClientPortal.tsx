@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Building2, LogOut, Loader2, MapPin, CalendarDays, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Building2, LogOut, Loader2, MapPin, CalendarDays, RefreshCw, AlertCircle, CheckCircle2, FileText, Download, Receipt } from 'lucide-react';
 import type { ClientAccess } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 
@@ -28,6 +28,35 @@ interface SharedUpdate {
   created_at: string;
 }
 
+interface SharedDocument {
+  document_id: string;
+  name: string;
+  description: string | null;
+  document_number: string | null;
+  document_category: string;
+  revision: string;
+  issued_at: string | null;
+  file_path: string | null;
+  file_type: string | null;
+}
+
+interface SharedInvoice {
+  invoice_id: string;
+  invoice_number: string;
+  status: string;
+  issue_date: string;
+  due_date: string | null;
+  total_amount: number;
+  paid_amount: number;
+  balance_due: number;
+  currency: string;
+}
+
+function formatMoney(value: number | null | undefined, currency: string) {
+  if (value === null || value === undefined) return 'Not specified';
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(value));
+}
+
 function formatDate(value: string | null) {
   if (!value) return 'Not specified';
   const parsed = new Date(value);
@@ -42,6 +71,13 @@ export function ClientPortal({ clientAccess, onSignOut }: {
 }) {
   const [projects, setProjects] = useState<SharedProject[]>([]);
   const [updates, setUpdates] = useState<SharedUpdate[]>([]);
+  const [documents, setDocuments] = useState<SharedDocument[]>([]);
+  const [invoices, setInvoices] = useState<SharedInvoice[]>([]);
+  const [loadingDocuments, setLoadingDocuments] = useState(false);
+  const [loadingFinancials, setLoadingFinancials] = useState(false);
+  const [documentsError, setDocumentsError] = useState<string | null>(null);
+  const [financialsError, setFinancialsError] = useState<string | null>(null);
+  const [downloadingDocumentId, setDownloadingDocumentId] = useState<string | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [loadingUpdates, setLoadingUpdates] = useState(false);
@@ -95,7 +131,66 @@ export function ClientPortal({ clientAccess, onSignOut }: {
 
   useEffect(() => { void loadProjects(); }, [loadProjects]);
 
+  const loadDocuments = useCallback(async (projectId: string) => {
+    setLoadingDocuments(true);
+    setDocumentsError(null);
+    const { data, error: queryError } = await supabase.rpc('get_client_portal_documents', {
+      target_project_id: projectId,
+    });
+    if (queryError) {
+      setDocuments([]);
+      setDocumentsError('Approved project documents are temporarily unavailable.');
+    } else {
+      setDocuments((data ?? []) as SharedDocument[]);
+    }
+    setLoadingDocuments(false);
+  }, []);
+
+  const loadFinancials = useCallback(async (projectId: string) => {
+    setLoadingFinancials(true);
+    setFinancialsError(null);
+    const { data, error: queryError } = await supabase.rpc('get_client_portal_financials', {
+      target_project_id: projectId,
+    });
+    if (queryError) {
+      setInvoices([]);
+      setFinancialsError('Client-facing financial information is temporarily unavailable.');
+    } else {
+      setInvoices((data ?? []) as SharedInvoice[]);
+    }
+    setLoadingFinancials(false);
+  }, []);
+
+  const downloadDocument = useCallback(async (document: SharedDocument) => {
+    if (!document.file_path) return;
+    setDownloadingDocumentId(document.document_id);
+    const { data, error: signedUrlError } = await supabase.storage
+      .from('project-documents')
+      .createSignedUrl(document.file_path, 60);
+    setDownloadingDocumentId(null);
+    if (signedUrlError || !data?.signedUrl) {
+      setDocumentsError('This document could not be opened. Please contact the project administrator.');
+      return;
+    }
+    window.location.assign(data.signedUrl);
+  }, []);
+
   const selectedProject = projects.find((project) => project.project_id === selectedProjectId) ?? null;
+
+  useEffect(() => {
+    if (selectedProject?.can_view_documents) {
+      void loadDocuments(selectedProject.project_id);
+    } else {
+      setDocuments([]);
+      setDocumentsError(null);
+    }
+    if (selectedProject?.can_view_financials) {
+      void loadFinancials(selectedProject.project_id);
+    } else {
+      setInvoices([]);
+      setFinancialsError(null);
+    }
+  }, [selectedProject?.project_id, selectedProject?.can_view_documents, selectedProject?.can_view_financials, loadDocuments, loadFinancials]);
 
   useEffect(() => {
     if (selectedProject?.can_view_updates) {
@@ -235,9 +330,69 @@ export function ClientPortal({ clientAccess, onSignOut }: {
                   </div>
                 )}
 
-                {(selectedProject.can_view_documents || selectedProject.can_view_financials) && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                    Additional document or financial sharing is recorded for this project, but those portal sections are not enabled in this pilot interface yet. No document or financial records are displayed here.
+                {selectedProject.can_view_documents && (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div className="flex items-center gap-2">
+                      <FileText size={18} className="text-blue-700" />
+                      <h3 className="font-semibold text-slate-900">Approved project documents</h3>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">Only documents approved by the project team and explicitly released to the client are shown.</p>
+                    {loadingDocuments ? (
+                      <p className="mt-4 flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading documents...</p>
+                    ) : documentsError ? (
+                      <p role="alert" className="mt-4 text-sm text-rose-700">{documentsError}</p>
+                    ) : documents.length === 0 ? (
+                      <p className="mt-3 text-sm text-slate-500">No approved documents have been released to you.</p>
+                    ) : (
+                      <ul className="mt-4 divide-y divide-slate-100">
+                        {documents.map((document) => (
+                          <li key={document.document_id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-slate-800">{document.name}</p>
+                              <p className="mt-1 text-xs text-slate-500">{document.document_category.replace(/_/g, ' ')} · Rev {document.revision}{document.document_number ? ` · ${document.document_number}` : ''}{document.issued_at ? ` · Issued ${formatDate(document.issued_at)}` : ''}</p>
+                              {document.description && <p className="mt-1 text-sm text-slate-600">{document.description}</p>}
+                            </div>
+                            <button type="button" onClick={() => void downloadDocument(document)} disabled={!document.file_path || downloadingDocumentId === document.document_id} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                              {downloadingDocumentId === document.document_id ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                              {document.file_path ? 'Open document' : 'No file attached'}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+
+                {selectedProject.can_view_financials && (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div className="flex items-center gap-2">
+                      <Receipt size={18} className="text-blue-700" />
+                      <h3 className="font-semibold text-slate-900">Client financial information</h3>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">This view contains approved client invoices and payment balances only. Internal budgets, supplier costs, margins and expenses are not shared.</p>
+                    {loadingFinancials ? (
+                      <p className="mt-4 flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading financial information...</p>
+                    ) : financialsError ? (
+                      <p role="alert" className="mt-4 text-sm text-rose-700">{financialsError}</p>
+                    ) : invoices.length === 0 ? (
+                      <p className="mt-3 text-sm text-slate-500">No client invoices have been issued for this project.</p>
+                    ) : (
+                      <div className="mt-4 overflow-x-auto">
+                        <table className="w-full min-w-[620px] text-left text-sm">
+                          <thead><tr className="border-b border-slate-200 text-xs text-slate-500"><th className="py-2 pr-3 font-medium">Invoice</th><th className="py-2 pr-3 font-medium">Issued</th><th className="py-2 pr-3 font-medium">Due</th><th className="py-2 pr-3 text-right font-medium">Total</th><th className="py-2 pr-3 text-right font-medium">Paid</th><th className="py-2 text-right font-medium">Balance</th></tr></thead>
+                          <tbody>{invoices.map((invoice) => (
+                            <tr key={invoice.invoice_id} className="border-b border-slate-100 last:border-0">
+                              <td className="py-3 pr-3"><span className="font-medium text-slate-800">{invoice.invoice_number}</span><span className="mt-1 block text-xs capitalize text-slate-500">{invoice.status.replace(/_/g, ' ')}</span></td>
+                              <td className="py-3 pr-3 text-slate-600">{formatDate(invoice.issue_date)}</td>
+                              <td className="py-3 pr-3 text-slate-600">{formatDate(invoice.due_date)}</td>
+                              <td className="py-3 pr-3 text-right tabular-nums">{formatMoney(invoice.total_amount, invoice.currency)}</td>
+                              <td className="py-3 pr-3 text-right tabular-nums">{formatMoney(invoice.paid_amount, invoice.currency)}</td>
+                              <td className="py-3 text-right font-semibold tabular-nums">{formatMoney(invoice.balance_due, invoice.currency)}</td>
+                            </tr>
+                          ))}</tbody>
+                        </table>
+                      </div>
+                    )}
                   </div>
                 )}
               </section>
