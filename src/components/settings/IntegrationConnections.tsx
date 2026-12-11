@@ -4,10 +4,10 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 
 type Provider = 'resend_email' | 'meta_whatsapp' | 'paynow_sms' | 'google_calendar' | 'google_drive' | 'paynow_payments';
-type IntegrationRow = { id: string; provider: Provider; status: 'disconnected' | 'pending_setup' | 'connected' | 'error'; account_label: string | null; last_tested_at: string | null; last_error: string | null };
+type IntegrationRow = { id: string; provider: Provider; status: 'disconnected' | 'pending_setup' | 'connected' | 'error'; account_label: string | null; last_tested_at: string | null; last_error: string | null; metadata?: { test_mode?: boolean; connection_test?: string; requires_domain_verification?: boolean } | null };
 type Field = { key: string; label: string; placeholder: string; type?: string };
 const definitions: { provider: Provider; name: string; description: string; fields: Field[]; note?: string }[] = [
-  { provider: 'resend_email', name: 'Email · Resend', description: 'Transactional email, invitations, alerts and project correspondence.', fields: [{ key: 'apiKey', label: 'Resend API key', placeholder: 're_…', type: 'password' }, { key: 'fromEmail', label: 'Verified sender email', placeholder: 'notifications@yourdomain.com' }] },
+  { provider: 'resend_email', name: 'Email · Resend', description: 'Transactional email, invitations, alerts and project correspondence.', fields: [{ key: 'apiKey', label: 'Resend API key', placeholder: 're_…', type: 'password' }, { key: 'fromEmail', label: 'Sender email or Resend test sender', placeholder: 'onboarding@resend.dev or alerts@yourdomain.com' }], note: 'No domain yet? Use onboarding@resend.dev for a safe API test. BuildFlow sends only to Resend’s reserved delivered@resend.dev test recipient; this does not send real customer email. Verify your own domain before live sending.' },
   { provider: 'meta_whatsapp', name: 'WhatsApp · Meta Cloud API', description: 'WhatsApp messages, delivery updates and client communications.', fields: [{ key: 'accessToken', label: 'Meta access token', placeholder: 'System user access token', type: 'password' }, { key: 'phoneNumberId', label: 'WhatsApp phone number ID', placeholder: 'Meta phone number ID' }] },
   { provider: 'paynow_sms', name: 'SMS · Paynow TXT API', description: 'SMS notifications using an authorised Paynow TXT remote account.', fields: [{ key: 'username', label: 'TXT API remote username', placeholder: 'Remote account username' }, { key: 'password', label: 'TXT API password', placeholder: 'Remote account password', type: 'password' }, { key: 'host', label: 'Currency endpoint', placeholder: 'Select endpoint' }] },
   { provider: 'google_calendar', name: 'Google Calendar', description: 'Synchronise project meetings, inspections, deadlines and milestones.', fields: [], note: 'Requires a Google Cloud OAuth web application. BuildFlow will request limited calendar permissions and each organisation authorises its own Google account.' },
@@ -94,7 +94,7 @@ export function IntegrationConnections() {
   };
 
   const statusFor = (provider: Provider) => rows.find((row) => row.provider === provider);
-  const statusLabel = (status?: IntegrationRow['status']) => status === 'connected' ? 'Connected' : status === 'pending_setup' ? 'Credentials saved · test pending' : status === 'error' ? 'Connection error' : 'Not connected';
+  const statusLabel = (row?: IntegrationRow) => row?.status === 'connected' ? 'Connected' : row?.status === 'pending_setup' && row.metadata?.test_mode === true ? 'Test passed · domain required' : row?.status === 'pending_setup' ? 'Credentials saved · test pending' : row?.status === 'error' ? 'Connection error' : 'Not connected';
 
   return <section className="space-y-4">
     <div className="flex items-start justify-between gap-3">
@@ -110,7 +110,7 @@ export function IntegrationConnections() {
         const canTest = ['resend_email', 'meta_whatsapp', 'paynow_sms'].includes(item.provider);
         return <article key={item.provider} className="rounded-xl border border-gray-200 bg-white p-4">
           <div className="flex items-start justify-between gap-2"><div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-50 text-slate-700"><Cloud size={19}/></div>
-            <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${connected ? 'bg-emerald-50 text-emerald-700' : row?.status === 'error' ? 'bg-red-50 text-red-700' : row?.status === 'pending_setup' ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-500'}`}>{statusLabel(row?.status)}</span></div>
+            <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${connected ? 'bg-emerald-50 text-emerald-700' : row?.status === 'error' ? 'bg-red-50 text-red-700' : row?.status === 'pending_setup' ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-500'}`}>{statusLabel(row)}</span></div>
           <h3 className="mt-3 text-sm font-semibold text-gray-800">{item.name}</h3><p className="mt-1 min-h-9 text-xs text-gray-500">{item.description}</p>
           {row?.account_label && <p className="mt-2 truncate text-[11px] text-gray-400">{row.account_label}</p>}
           {row?.last_error && <p className="mt-2 text-[11px] text-red-600">{row.last_error}</p>}
