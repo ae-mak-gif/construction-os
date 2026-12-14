@@ -47,7 +47,7 @@ Use representative, legally usable test fixtures: a small architectural IFC, a s
 | BIM-C05 | Link elements to schedule activities | Links point to existing activities in the same organisation and project. |
 | BIM-C06 | Record planned and actual physical progress | Progress is dated, attributed and linked to the relevant model element and project. |
 | BIM-C07 | Change model revision | Previous revision remains available; changed components are identified before downstream records are updated. |
-| BIM-C08 | Create a design issue and export/import BCF | Issue, viewpoint, element references and status remain linked to the correct model/version. |
+| BIM-C08 | Create a design issue and discussion comment from a selected model element | Issue, element GlobalId, model version, author, status and comment history remain linked to the correct project. |\n| BIM-C11 | Exchange a BCF issue package | Issue topics, viewpoints and comments round-trip without losing model/version references. (Deferred to the BCF increment.) |
 | BIM-C09 | Inspect procurement impact | Model-derived requirements are proposed against existing procurement records; no duplicate procurement ledger is created. |
 | BIM-C10 | Inspect cost impact | Existing BuildFlow cost-control records remain the financial source of truth. |
 
