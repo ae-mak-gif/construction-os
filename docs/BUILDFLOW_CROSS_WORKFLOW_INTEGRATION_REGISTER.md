@@ -177,9 +177,9 @@ This register is a coordination aid, not a replacement for the canonical eight-c
 ## 8. Current constraints and next execution order
 
 - The only BuildFlow backend is BuildFlow Main. Current live inspection found 70 migration-ledger entries and no BIM tables.
-- The BIM schema proposal remains unapplied. It has been corrected for permission-catalog registration, column-level grants, project/model composite references, shared schedule-link visibility and immutable source artifacts.
+- The BIM schema proposal remains unapplied. It has been corrected for permission-catalog registration, column-level grants, project/model composite references, shared schedule-link visibility and immutable source artifacts. The browser now displays a bounded IFC quantity preview; it is non-persistent and has no commercial side effects.
 - Vercel Production database isolation from the sole Supabase project is not yet proven. Do not apply the BIM migration until this is verified and the existing migration history is reconciled.
 - Continue code and documentation work on the existing BIM branch; do not create another branch or project.
-- Parallel implementation: viewer/BCF hardening, quantity extraction design, BOQ mapping UI contracts, schedule/progress contracts and cross-module regression planning.
+- Parallel implementation: viewer/BCF hardening, bounded browser quantity preview (implemented, read-only), trusted extraction/persistence design, BOQ mapping UI contracts, schedule/progress contracts and cross-module regression planning.
 - Sequential dependencies: confirm database target → generate a proper timestamped migration using Supabase CLI → apply to the authorised Development target → authenticated RLS/storage tests → real IFC/BCF fixtures → trusted extraction → human-reviewed BOQ mapping → schedule/progress → procurement/cost/VEA.
 - Keep Production protected and do not merge the Draft PR chain merely because Preview builds pass.
