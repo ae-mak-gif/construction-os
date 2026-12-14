@@ -42,3 +42,21 @@
 - All names, transactions, suppliers and amounts are synthetic; no real supplier communication, purchase, payment, client dispatch or contractual commitment is authorised.
 - VEA remains read-only. It may analyse and recommend but cannot approve, issue, pay, purchase, edit or assign.
 - Record Pass / Fail / Blocked with tester, role, deployment commit, steps, actual result and evidence reference.
+
+
+## Execution addendum — integrated workflows and BIM (14 December 2026)
+
+| ID | Project | Test | Expected result |
+|---|---|---|---|
+| UAT-07 | UAT-02 | Receive stock against the existing inventory item | On-hand quantity increases once; a receipt transaction is recorded; project allocation does not increase. |
+| UAT-08 | UAT-02 | Issue stock to UAT-02 | The atomic inventory function reduces on-hand stock, records a positive issue quantity with transaction_type=issue and assigns the project. |
+| UAT-09 | UAT-02 | Attempt to issue more than available stock | The transaction is rejected; on-hand stock and transaction history remain unchanged. |
+| UAT-10 | UAT-02 | Review project material allocation after receipt and issue | Project allocation reflects net issues less returns, not receipts into central stock. |
+| UAT-11 | UAT-01 | Open an IFC source in BIM workspace | Viewer reads the immutable IFC source; conversion and quantity preview remain session-local. No browser-generated derivative is saved. |
+| UAT-12 | UAT-01 | Review BIM-to-BOQ suggestions | Suggestions reference only UAT-01 BOQ rows; no BOQ quantity, rate, total or status changes. |
+| UAT-13 | UAT-01 | Review BIM-to-schedule suggestions | Suggestions reference only UAT-01 schedule activities; no dates, dependencies, status or progress values change. |
+| UAT-14 | Cross-project | Ask VEA to compare projects when user has restricted project access | VEA only receives and discusses the caller's authorised project set; project-scoped reads fail closed for an empty project set. |
+| UAT-15 | UAT-02 | Ask VEA to trace procurement | Purchase-order lines are resolved through the authorised project's visible purchase orders and retain order/BOQ references. |
+| UAT-16 | UAT-03 / UAT-05 | Ask VEA for cost exposure | VEA distinguishes project costs, finance transactions, expenses, invoices and payments; it does not double-count overlapping records. |
+
+**Execution state:** UAT-07–UAT-16 are defined, not yet executed against authenticated Preview sessions. BIM model upload and database-backed BIM tests remain blocked until the reviewed Development schema and private storage bucket are installed through the approved migration process. All seeded UAT data remains synthetic.
