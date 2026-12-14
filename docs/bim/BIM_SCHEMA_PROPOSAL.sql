@@ -41,14 +41,15 @@ create table if not exists public.bim_model_versions (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (id, organization_id, project_id),
+  unique (id, model_id, organization_id, project_id),
   unique (model_id, version_number),
   foreign key (model_id, organization_id, project_id) references public.bim_models(id, organization_id, project_id) on delete cascade
 );
 
 alter table public.bim_models drop constraint if exists bim_models_current_version_fk;
 alter table public.bim_models add constraint bim_models_current_version_fk
-  foreign key (current_version_id, organization_id, project_id)
-  references public.bim_model_versions(id, organization_id, project_id)
+  foreign key (current_version_id, id, organization_id, project_id)
+  references public.bim_model_versions(id, model_id, organization_id, project_id)
   deferrable initially deferred;
 
 create table if not exists public.bim_elements (
@@ -97,8 +98,8 @@ create table if not exists public.bim_issues (
   unique (id, organization_id, project_id),
   foreign key (model_id, organization_id, project_id)
     references public.bim_models(id, organization_id, project_id) on delete cascade,
-  foreign key (model_version_id, organization_id, project_id)
-    references public.bim_model_versions(id, organization_id, project_id) on delete restrict
+  foreign key (model_version_id, model_id, organization_id, project_id)
+    references public.bim_model_versions(id, model_id, organization_id, project_id) on delete restrict
 );
 
 create table if not exists public.bim_issue_comments (
@@ -116,12 +117,15 @@ create table if not exists public.bim_issue_comments (
     references public.bim_issues(id, organization_id, project_id) on delete cascade
 );
 
+create unique index if not exists boq_items_id_org_project_bim_uidx
+  on public.boq_items(id, organization_id, project_id);
+
 create table if not exists public.bim_element_boq_links (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
   project_id uuid not null,
   element_id uuid not null,
-  boq_item_id uuid not null references public.boq_items(id) on delete restrict,
+  boq_item_id uuid not null,
   mapping_status text not null default 'suggested' check (mapping_status in ('suggested','under_review','approved','rejected')),
   quantity_basis text,
   mapped_quantity numeric(18,4),
@@ -131,20 +135,29 @@ create table if not exists public.bim_element_boq_links (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   foreign key (element_id, organization_id, project_id)
-    references public.bim_elements(id, organization_id, project_id) on delete cascade
+    references public.bim_elements(id, organization_id, project_id) on delete cascade,
+  foreign key (boq_item_id, organization_id, project_id)
+    references public.boq_items(id, organization_id, project_id) on delete restrict,
+  unique (element_id, boq_item_id)
 );
+
+create unique index if not exists schedule_activities_id_org_project_bim_uidx
+  on public.schedule_activities(id, organization_id, project_id);
 
 create table if not exists public.bim_element_schedule_links (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
   project_id uuid not null,
   element_id uuid not null,
-  schedule_activity_id uuid not null references public.schedule_activities(id) on delete restrict,
+  schedule_activity_id uuid not null,
   relationship_type text not null default 'constructs' check (relationship_type in ('constructs','installs','inspects','other')),
   created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
   foreign key (element_id, organization_id, project_id)
-    references public.bim_elements(id, organization_id, project_id) on delete cascade
+    references public.bim_elements(id, organization_id, project_id) on delete cascade,
+  foreign key (schedule_activity_id, organization_id, project_id)
+    references public.schedule_activities(id, organization_id, project_id) on delete restrict,
+  unique (element_id, schedule_activity_id)
 );
 
 create table if not exists public.bim_progress_records (
@@ -175,6 +188,16 @@ create index if not exists bim_boq_links_project_item_idx on public.bim_element_
 create index if not exists bim_schedule_links_project_activity_idx on public.bim_element_schedule_links(organization_id, project_id, schedule_activity_id);
 create index if not exists bim_progress_project_date_idx on public.bim_progress_records(organization_id, project_id, as_of_date desc);
 
+insert into private.permission_catalog (permission_key, module_key, description)
+values
+  ('bim.view', 'bim', 'View project BIM models, revisions, elements and approved links'),
+  ('bim.manage', 'bim', 'Register, administer and archive project BIM models'),
+  ('bim.upload', 'bim', 'Upload immutable IFC source revisions and save approved derivatives'),
+  ('bim.coordinate', 'bim', 'Create and update model-linked design coordination issues and comments'),
+  ('bim.commercial', 'bim', 'Review and approve model-to-BOQ quantity mappings'),
+  ('bim.progress', 'bim', 'Record model-linked planned and actual construction progress')
+on conflict (permission_key) do nothing;
+
 insert into private.role_permissions (organization_id, role_id, permission_key, allowed)
 select r.organization_id, r.id, p.permission_key,
   case lower(r.name)
@@ -187,8 +210,7 @@ select r.organization_id, r.id, p.permission_key,
   end
 from public.roles r
 cross join (values ('bim.view'),('bim.manage'),('bim.upload'),('bim.coordinate'),('bim.commercial'),('bim.progress')) as p(permission_key)
-on conflict (role_id, permission_key)
-do update set allowed = excluded.allowed, updated_at = now();
+on conflict (role_id, permission_key) do nothing;
 
 alter table public.bim_models enable row level security;
 alter table public.bim_model_versions enable row level security;
@@ -199,17 +221,29 @@ alter table public.bim_element_boq_links enable row level security;
 alter table public.bim_element_schedule_links enable row level security;
 alter table public.bim_progress_records enable row level security;
 
-grant select, insert, update, delete on public.bim_models,
-  public.bim_issues, public.bim_issue_comments, public.bim_element_boq_links, public.bim_element_schedule_links,
-  public.bim_progress_records to authenticated;
-grant select, insert on public.bim_model_versions to authenticated;
-revoke update on public.bim_model_versions from authenticated;
-grant update (status, processing_status, preview_storage_path, element_count, ifc_schema, processing_error, processed_at)
-  on public.bim_model_versions to authenticated;
-grant select on public.bim_elements to authenticated;
 revoke all on public.bim_models, public.bim_model_versions, public.bim_elements,
-  public.bim_issues, public.bim_issue_comments, public.bim_element_boq_links, public.bim_element_schedule_links,
-  public.bim_progress_records from anon;
+  public.bim_issues, public.bim_issue_comments, public.bim_element_boq_links,
+  public.bim_element_schedule_links, public.bim_progress_records from anon, authenticated;
+
+grant select on public.bim_models, public.bim_model_versions, public.bim_elements,
+  public.bim_issues, public.bim_issue_comments, public.bim_element_boq_links,
+  public.bim_element_schedule_links, public.bim_progress_records to authenticated;
+
+grant insert on public.bim_models, public.bim_model_versions, public.bim_issues,
+  public.bim_issue_comments, public.bim_element_boq_links,
+  public.bim_element_schedule_links, public.bim_progress_records to authenticated;
+
+-- Column-level updates preserve immutable tenant, project, model, source-file and author fields.
+grant update (current_version_id) on public.bim_models to authenticated;
+grant update (status, processing_status, preview_storage_path, processing_error, processed_at)
+  on public.bim_model_versions to authenticated;
+grant update (title, description, severity, status, bcf_topic_guid, due_date,
+  external_author, external_created_at, external_assignee)
+  on public.bim_issues to authenticated;
+grant update (mapping_status, quantity_basis, mapped_quantity, notes, approved_by)
+  on public.bim_element_boq_links to authenticated;
+grant update (planned_progress, actual_progress, quantity_installed, notes)
+  on public.bim_progress_records to authenticated;
 
 create policy bim_models_select on public.bim_models for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.can_access_project(project_id));
@@ -261,7 +295,6 @@ with check (private.has_org_permission(organization_id,'bim.commercial') and pri
 
 create policy bim_schedule_links_select on public.bim_element_schedule_links for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.has_org_permission(organization_id,'schedule.view') and private.can_access_project(project_id)
-  and created_by = (select auth.uid())
   and exists (select 1 from public.schedule_activities a where a.id = schedule_activity_id and a.organization_id = organization_id and a.project_id = project_id));
 create policy bim_schedule_links_insert on public.bim_element_schedule_links for insert to authenticated
 with check (private.has_org_permission(organization_id,'bim.manage') and private.has_org_permission(organization_id,'schedule.view') and private.can_access_project(project_id)
@@ -330,15 +363,6 @@ with check (bucket_id = 'bim-models' and array_length(storage.foldername(name),1
       and ((v.storage_path = name and v.status = 'uploading')
         or (v.preview_storage_path = name and v.status = 'uploaded' and v.processing_status = 'processing')));
 
-create policy bim_models_storage_delete on storage.objects for delete to authenticated
-using (bucket_id = 'bim-models' and array_length(storage.foldername(name),1) = 4
-  and private.has_org_permission(((storage.foldername(name))[1])::uuid,'bim.manage')
-  and private.can_access_project(((storage.foldername(name))[2])::uuid)
-  and exists (select 1 from public.bim_model_versions v
-    where v.organization_id = ((storage.foldername(name))[1])::uuid
-      and v.project_id = ((storage.foldername(name))[2])::uuid
-      and v.model_id = ((storage.foldername(name))[3])::uuid
-      and v.id = ((storage.foldername(name))[4])::uuid
-      and (v.storage_path = name or v.preview_storage_path = name)));
+-- No authenticated delete policy: original IFC and derived revision artifacts are immutable.
 
 -- No anon access. No public bucket. No storage upsert/update policy.
