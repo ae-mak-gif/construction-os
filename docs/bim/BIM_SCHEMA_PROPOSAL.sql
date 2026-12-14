@@ -175,6 +175,14 @@ alter table public.bim_element_boq_links enable row level security;
 alter table public.bim_element_schedule_links enable row level security;
 alter table public.bim_progress_records enable row level security;
 
+grant select, insert, update, delete on public.bim_models, public.bim_model_versions,
+  public.bim_issues, public.bim_element_boq_links, public.bim_element_schedule_links,
+  public.bim_progress_records to authenticated;
+grant select on public.bim_elements to authenticated;
+revoke all on public.bim_models, public.bim_model_versions, public.bim_elements,
+  public.bim_issues, public.bim_element_boq_links, public.bim_element_schedule_links,
+  public.bim_progress_records from anon;
+
 create policy bim_models_select on public.bim_models for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.can_access_project(project_id));
 create policy bim_models_insert on public.bim_models for insert to authenticated
@@ -231,7 +239,7 @@ using (private.has_org_permission(organization_id,'bim.progress') and private.ca
 with check (private.has_org_permission(organization_id,'bim.progress') and private.can_access_project(project_id));
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('bim-models','bim-models',false,52428800,array['application/octet-stream','application/x-step','text/plain','model/ifc'])
+values ('bim-models','bim-models',false,52428800,array['application/octet-stream','application/x-step','text/plain','model/ifc','application/ifc'])
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 create policy bim_models_storage_select on storage.objects for select to authenticated
