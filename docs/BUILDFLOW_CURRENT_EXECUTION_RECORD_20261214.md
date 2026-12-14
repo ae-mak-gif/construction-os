@@ -142,3 +142,13 @@ No database migration or Production deployment has been performed as part of thi
 - External-client sharing remains OFF.
 - Original IFC and revision files remain intended to be immutable.
 - Unknown or untested capabilities are not described as accepted or market-ready.
+
+
+## Build and implementation update — 14 December 2026, 12:55 +02:00
+
+- Corrected a fallback bug in the browser quantity preview: when the Fragments GUID lookup omits a value, the extractor now falls back to the IFC GlobalId attribute instead of an empty string caused by nullish-coalescing on a non-null empty string.
+- Added `docs/bim/BIM_TRUSTED_EXTRACTION_AND_BOQ_MAPPING.md` as the next implementation contract. It defines the browser/worker trust boundary, source hash and parser provenance, immutable extraction runs, idempotency, unit/dimensional rules, human-reviewed BOQ mapping and cross-workflow ownership.
+- GitHub Actions BuildFlow CI run #410 passed on PR #40 merge candidate commit `534c1c5c9c1c2c569461196446bd424722e60da9`: dependency-security and validation jobs both succeeded. Production dependency audit found 0 vulnerabilities; full dependency audit passed the moderate-and-above gate. One low-severity dev-tree minimatch advisory remains documented and is not a production dependency finding.
+- Vercel Preview for branch commit `eda86cd85e0cc3f66e21ded666dd5df78561c06d` is READY at `https://construction-ny94maeqm-aemakazhe-9121s-projects.vercel.app`. Lint, TypeScript and Vite production build completed. Non-blocking warnings: a 5.25 MB BIM viewer chunk, Vercel/npm `cache-dir` configuration notice and upstream Node punycode deprecation.
+- The successful CI run does not typecheck the paused `vea-chat` specialist-orchestration path; its previously recorded 33 strict Deno diagnostics remain a separate tracked task before specialist agents are re-enabled.
+- The new extraction/BOQ document is a design contract, not a deployed worker or persisted feature. No BIM migration, database write, PR merge or Production deployment occurred.
