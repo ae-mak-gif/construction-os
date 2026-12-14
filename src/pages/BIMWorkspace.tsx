@@ -5,6 +5,7 @@ import type { BIMBCFRuntime } from '@/components/bim/BIMModelViewer';
 import { BIMIssuesPanel } from '@/components/bim/BIMIssuesPanel';
 import { BIMQuantitiesPreview } from '@/components/bim/BIMQuantitiesPreview';
 import { BIMBOQMappingPreview } from '@/components/bim/BIMBOQMappingPreview';
+import { BIMScheduleLinkPreview } from '@/components/bim/BIMScheduleLinkPreview';
 import type { BIMQuantitySummary } from '@/lib/bim/ifcQuantities';
 import { useAuth } from '@/context/AuthContext';
 import { useBuildFlowData } from '@/context/BuildFlowDataContext';
@@ -218,6 +219,7 @@ export function BIMWorkspace() {
         : <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">Preparing secure model viewer…</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">BuildFlow creates a short-lived, project-authorised viewing link. IFC conversion and quantity previews run locally in this browser session; no browser-generated derivative or quantity is saved as trusted project data.</p></div>}
       {quantitySummary && <BIMQuantitiesPreview summary={quantitySummary} />}
       {quantitySummary && <BIMBOQMappingPreview summary={quantitySummary} boqItems={(records.boq_items ?? []).filter((item) => item.project_id === selected.project_id)} />}
+      {quantitySummary && <BIMScheduleLinkPreview summary={quantitySummary} activities={(records.schedule_activities ?? []).filter((activity) => activity.project_id === selected.project_id)} />}
       {membership?.organization_id && user?.id && selectedVersion && <BIMIssuesPanel
         organizationId={membership.organization_id}
         projectId={selected.project_id}
