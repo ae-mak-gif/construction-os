@@ -106,7 +106,7 @@ export async function extractBIMQuantityPreview(
 ): Promise<BIMQuantitySummary> {
   const allIds = await model.getItemsIdsWithGeometry();
   const ids = allIds.slice(0, MAX_PREVIEW_ELEMENTS);
-  const categories = await model.getItemsOfCategories([/^IFC/]) as Record<string, number[]>;
+  const categories = await model.getItemsOfCategories([/^IFC/i]) as Record<string, number[]>;
   const classById = new Map<number, string>();
   for (const [category, categoryIds] of Object.entries(categories)) {
     for (const id of categoryIds) classById.set(id, category);
