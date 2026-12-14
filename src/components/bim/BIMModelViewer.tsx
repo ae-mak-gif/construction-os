@@ -19,7 +19,7 @@ type BIMModelViewerProps = {
   onModelSummary?: (summary: BIMQuantitySummary | null) => void;
 };
 
-export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsReady, onConversionStart, onProcessingError, onElementSelected, authorEmail, onBcfReady, onModelSummary }: BIMModelViewerProps) {
+export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onElementSelected, authorEmail, onBcfReady, onModelSummary }: BIMModelViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const elementCallbackRef = useRef(onElementSelected);
   const bcfCallbackRef = useRef(onBcfReady);
@@ -100,11 +100,6 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
           if (!response.ok) throw new Error('The original IFC file could not be downloaded.');
           const buffer = new Uint8Array(await response.arrayBuffer());
           if (disposed) return;
-          try {
-            await onConversionStart?.();
-          } catch (processingStartError) {
-            setError(processingStartError instanceof Error ? 'The model can still be viewed in this session, but BuildFlow could not reserve a reusable processed copy: ' + processingStartError.message : 'The model can still be viewed in this session, but its reusable processed copy could not be reserved.');
-          }
           setStatus('Converting IFC geometry to Fragments…');
           const model = await loader.load(buffer, true, modelId);
           loadedModel = model;
