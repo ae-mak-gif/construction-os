@@ -136,12 +136,22 @@ export function BIMWorkspace() {
 
 
 
+  const orgIdForViewer = membership?.organization_id ?? '';
+  const selectedModelIdForViewer = selected?.id ?? '';
+  const selectedProjectIdForViewer = selected?.project_id ?? '';
+  const selectedVersionIdForViewer = selectedVersion?.id ?? '';
+  const selectedVersionStoragePath = selectedVersion?.storage_path ?? '';
+  const selectedVersionPreviewPath = selectedVersion?.preview_storage_path ?? null;
+  const selectedVersionProcessingStatus = selectedVersion?.processing_status ?? '';
+
   useEffect(() => {
     let cancelled = false;
     const loadSecureModelUrl = async () => {
-      if (!selectedVersion) { setViewerSourceUrl(''); setViewerFragmentUrl(''); return; }
-      const useFragments = selectedVersion.processing_status === 'ready' && !!selectedVersion.preview_storage_path;
-      const path = useFragments ? selectedVersion.preview_storage_path! : selectedVersion.storage_path;
+      if (!selectedVersionIdForViewer || !selectedVersionStoragePath) {
+        setViewerSourceUrl(''); setViewerFragmentUrl(''); return;
+      }
+      const useFragments = selectedVersionProcessingStatus === 'ready' && !!selectedVersionPreviewPath;
+      const path = useFragments ? selectedVersionPreviewPath! : selectedVersionStoragePath;
       const { data, error: signedUrlError } = await supabase.storage.from('bim-models').createSignedUrl(path, 3600);
       if (cancelled) return;
       if (signedUrlError || !data?.signedUrl) {
@@ -154,20 +164,20 @@ export function BIMWorkspace() {
     };
     void loadSecureModelUrl();
     return () => { cancelled = true; };
-  }, [selectedVersion?.id, selectedVersion?.storage_path, selectedVersion?.preview_storage_path, selectedVersion?.processing_status]);
+  }, [selectedVersionIdForViewer, selectedVersionStoragePath, selectedVersionPreviewPath, selectedVersionProcessingStatus]);
 
   const startConversion = useCallback(async () => {
-    if (!membership?.organization_id || !selected || !selectedVersion) return;
-    const path = membership.organization_id + '/' + selected.project_id + '/' + selected.id + '/' + selectedVersion.id + '/model.frag';
+    if (!orgIdForViewer || !selectedProjectIdForViewer || !selectedModelIdForViewer || !selectedVersionIdForViewer) return;
+    const path = orgIdForViewer + '/' + selectedProjectIdForViewer + '/' + selectedModelIdForViewer + '/' + selectedVersionIdForViewer + '/model.frag';
     const { error: updateError } = await supabase.from('bim_model_versions')
       .update({ preview_storage_path: path, processing_status: 'processing', processing_error: null })
-      .eq('id', selectedVersion.id);
+      .eq('id', selectedVersionIdForViewer);
     if (updateError) throw new Error(updateError.message);
-  }, [membership?.organization_id, selected?.id, selected?.project_id, selectedVersion?.id]);
+  }, [orgIdForViewer, selectedProjectIdForViewer, selectedModelIdForViewer, selectedVersionIdForViewer]);
 
   const saveFragments = useCallback(async (buffer: ArrayBuffer | Uint8Array) => {
-    if (!membership?.organization_id || !selected || !selectedVersion) return;
-    const path = membership.organization_id + '/' + selected.project_id + '/' + selected.id + '/' + selectedVersion.id + '/model.frag';
+    if (!orgIdForViewer || !selectedProjectIdForViewer || !selectedModelIdForViewer || !selectedVersionIdForViewer) return;
+    const path = orgIdForViewer + '/' + selectedProjectIdForViewer + '/' + selectedModelIdForViewer + '/' + selectedVersionIdForViewer + '/model.frag';
     try {
       const payload = buffer instanceof Uint8Array
         ? buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer
@@ -180,22 +190,22 @@ export function BIMWorkspace() {
       }
       const { error: readyError } = await supabase.from('bim_model_versions')
         .update({ processing_status: 'ready', processed_at: new Date().toISOString(), processing_error: null })
-        .eq('id', selectedVersion.id);
+        .eq('id', selectedVersionIdForViewer);
       if (readyError) throw new Error(readyError.message);
       setNotice('Optimised Fragments model saved. Future sessions will load the processed model instead of converting the IFC again.');
       await refresh();
     } catch (saveError) {
       const message = saveError instanceof Error ? saveError.message : 'The optimised model could not be saved.';
-      await supabase.from('bim_model_versions').update({ processing_status: 'failed', processing_error: message }).eq('id', selectedVersion.id);
+      await supabase.from('bim_model_versions').update({ processing_status: 'failed', processing_error: message }).eq('id', selectedVersionIdForViewer);
       throw saveError;
     }
-  }, [membership?.organization_id, selected?.id, selected?.project_id, selectedVersion?.id, refresh]);
+  }, [orgIdForViewer, selectedProjectIdForViewer, selectedModelIdForViewer, selectedVersionIdForViewer, refresh]);
 
   const failConversion = useCallback(async (message: string) => {
-    if (!selectedVersion) return;
-    await supabase.from('bim_model_versions').update({ processing_status: 'failed', processing_error: message }).eq('id', selectedVersion.id);
+    if (!selectedVersionIdForViewer) return;
+    await supabase.from('bim_model_versions').update({ processing_status: 'failed', processing_error: message }).eq('id', selectedVersionIdForViewer);
     await refresh();
-  }, [selectedVersion?.id, refresh]);
+  }, [selectedVersionIdForViewer, refresh]);
 
   return <div className="space-y-6">
     <div className="rounded-2xl bg-gradient-to-r from-navy-900 to-navy-800 p-6 text-white">
