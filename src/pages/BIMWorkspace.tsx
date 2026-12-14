@@ -3,6 +3,8 @@ import { AlertCircle, Box, FileBox, Info, Layers3, RefreshCw, Upload } from 'luc
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { BIMModelViewer, type BIMBCFRuntime } from '@/components/bim/BIMModelViewer';
 import { BIMIssuesPanel } from '@/components/bim/BIMIssuesPanel';
+import { BIMQuantitiesPreview } from '@/components/bim/BIMQuantitiesPreview';
+import type { BIMQuantitySummary } from '@/lib/bim/ifcQuantities';
 import { useAuth } from '@/context/AuthContext';
 import { useBuildFlowData } from '@/context/BuildFlowDataContext';
 import { supabase } from '@/lib/supabase';
@@ -35,6 +37,7 @@ export function BIMWorkspace() {
   const [viewerFragmentUrl, setViewerFragmentUrl] = useState('');
   const [selectedElement, setSelectedElement] = useState<Record<string, unknown> | null>(null);
   const [bcfRuntime, setBcfRuntime] = useState<BIMBCFRuntime | null>(null);
+  const [quantitySummary, setQuantitySummary] = useState<BIMQuantitySummary | null>(null);
 
   const refresh = useCallback(async () => {
     if (!membership?.organization_id) { setModels([]); setVersions([]); setLoading(false); return; }
@@ -251,8 +254,9 @@ export function BIMWorkspace() {
     </div>
     {selected && <Card><CardHeader title={selected.model_name} subtitle={projectName(selected.project_id)} /><CardBody className="space-y-4">
       {selectedVersion && (viewerSourceUrl || viewerFragmentUrl)
-        ? <BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} fragmentUrl={viewerFragmentUrl || undefined} onConversionStart={startConversion} onFragmentsReady={saveFragments} onProcessingError={failConversion} onElementSelected={handleElementSelected} authorEmail={user?.email ?? undefined} onBcfReady={handleBcfReady} />
+        ? <BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} fragmentUrl={viewerFragmentUrl || undefined} onConversionStart={startConversion} onFragmentsReady={saveFragments} onProcessingError={failConversion} onElementSelected={handleElementSelected} authorEmail={user?.email ?? undefined} onBcfReady={handleBcfReady} onModelSummary={setQuantitySummary} />
         : <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">Preparing secure model viewer…</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">BuildFlow creates a short-lived, project-authorised viewing link for the selected model revision.</p></div>}
+      {quantitySummary && <BIMQuantitiesPreview summary={quantitySummary} />}
       {membership?.organization_id && user?.id && selectedVersion && <BIMIssuesPanel
         organizationId={membership.organization_id}
         projectId={selected.project_id}
