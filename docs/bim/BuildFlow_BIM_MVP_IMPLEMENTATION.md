@@ -89,7 +89,7 @@ The first upload increment accepts IFC files only, capped at 50 MB, and records 
 
 The application validates file extension and size for usability. Supabase RLS and private storage policies independently enforce authorisation and project scope.
 
-The embedded viewer prototype is now connected to the model register. It supports IFC-to-Fragments conversion, reuse of a stored Fragments derivative, element ray-picking/highlighting and a basic IFC property inspector. It is not yet accepted for release until browser tests with representative IFC files, model-size benchmarks and tenant-isolation checks pass.
+The embedded viewer prototype is now connected to the model register. It supports IFC-to-Fragments conversion, reuse of a stored Fragments derivative, element ray-picking/highlighting, a basic IFC property inspector, immutable revision upload/history and model-linked design issue registration with comments. It is not yet accepted for release until browser tests with representative IFC files, model-size benchmarks and tenant-isolation checks pass. BCF import/export remains a subsequent coordination increment.
 
 ## 6. Permission design
 
@@ -141,7 +141,7 @@ No Production migration, merge or deployment is included in this workstream with
 
 ## 9. Viewer prototype status
 
-The viewer prototype is implemented in src/components/bim/BIMModelViewer.tsx and connected to the project BIM workspace. It bundles the Fragments worker through the Vite asset pipeline, uses the engine's automatic web-ifc WASM configuration, loads source IFC files, creates and stores a reusable Fragments derivative, and provides click-based element inspection. The workspace supports model registration, immutable IFC revision uploads and selecting historical revisions.
+The viewer prototype is implemented in src/components/bim/BIMModelViewer.tsx and connected to the project BIM workspace. The issue and discussion interface is implemented in src/components/bim/BIMIssuesPanel.tsx. It bundles the Fragments worker through the Vite asset pipeline, uses the engine's automatic web-ifc WASM configuration, loads source IFC files, creates and stores a reusable Fragments derivative, and provides click-based element inspection. The workspace supports model registration, immutable IFC revision uploads and selecting historical revisions.
 
 Pinned runtime packages: @thatopen/components 3.6.1 (MIT), @thatopen/fragments 3.6.2 (MIT), three 0.187.0 (MIT), web-ifc 0.0.81 (MPL-2.0). The web-ifc licence notice must be included in distributed notices. The 3.6.x release line contains the upstream WebGL/WebGPU namespace fix; point-cloud support remains excluded, so components-front/potree-core are not installed.
 
