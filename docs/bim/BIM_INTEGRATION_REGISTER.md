@@ -47,9 +47,20 @@
 
 ## Immediate next implementation gates
 
-1. Establish an authorised development database without incurring an unapproved recurring charge.
-2. Convert the reviewed schema proposal into a timestamped migration and apply it only to development.
-3. Run authenticated role/tenant isolation and private storage tests.
-4. Upload representative IFC2x3, IFC4 and IFC4.3 files; validate conversion, model selection, property inspection, derivative persistence and revision viewing.
-5. Validate BCF 2.1/3.0 import and BCF 3.0 export against external sample packages.
-6. Build trusted component/quantity extraction, then connect reviewed quantities to existing BOQ records.
+1. Continue in the existing BuildFlow repository, existing Vercel project and sole BuildFlow Main Supabase project. Do not create another project, database or BIM-specific branch.
+2. Keep the BIM work on the already-existing BIM development branch/PR chain, which is descended from the current BuildFlow integration baseline; no new branch is required.
+3. Finish the additive migration and security review against the live schema. Before applying it, verify that Vercel Production cannot write to the same Supabase project; the sole database must not be treated as an isolated Development target until that is proven.
+4. Once the target is confirmed as Development-only and the migration history is reconciled, generate the migration using the Supabase CLI, apply it to the existing project and run authenticated role/tenant isolation and private storage tests.
+5. Upload representative IFC2x3, IFC4 and IFC4.3 files; validate conversion, model selection, property inspection, derivative persistence and revision viewing.
+6. Validate BCF 2.1/3.0 import and BCF 3.0 export against external sample packages.
+7. Build trusted component/quantity extraction, then connect reviewed quantities to existing BOQ records.
+
+
+## Delivery alignment update — 14 December 2026
+
+- User direction: keep all BIM development inside the existing BuildFlow project and existing main development workflow. No new Supabase project, Vercel project or development branch is to be created.
+- Active BIM code continues on the already-existing `feature/buildflow-bim-viewer` branch and Draft PR #40, stacked on BIM foundation PR #39. This branch already contains the existing `integration/first-market-mvp-workflows` baseline; no new branch was created for this instruction.
+- Sole Supabase project `BuildFlow Main` (`amqknbijdjpcapwkeyyh`) currently has 70 migration-ledger entries and zero BIM tables. No BIM migration or storage bucket has been applied.
+- The schema proposal has been corrected for permission-catalog registration, column-level grants, cross-project foreign-key integrity, shared schedule-link visibility and immutable source storage.
+- The existing BuildFlow Main project is the only backend. Vercel Production database isolation is not proven from the available configuration evidence; do not apply the BIM migration until this is resolved.
+- BIM is Checkpoint 4 of the eight-checkpoint roadmap. BIM implementation may proceed in parallel, while acceptance remains sequential and does not bypass earlier checkpoint gates.
