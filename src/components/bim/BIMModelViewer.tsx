@@ -135,7 +135,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
             if (!disposed) setError(quantityError instanceof Error ? 'The 3D model is ready, but its quantity preview could not be extracted: ' + quantityError.message : 'The 3D model is ready, but its quantity preview could not be extracted.');
           }
         }
-        setStatus('Model loaded. Select an element to inspect its information.');
+        if (!disposed) setStatus('Model loaded. Select an element to inspect its information.');
         canvas = world.renderer.three.domElement;
         clickHandler = async (event: MouseEvent) => {
           const [model] = fragments.list.values();
