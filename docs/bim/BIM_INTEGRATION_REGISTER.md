@@ -64,3 +64,13 @@
 - The schema proposal has been corrected for permission-catalog registration, column-level grants, cross-project foreign-key integrity, shared schedule-link visibility and immutable source storage.
 - The existing BuildFlow Main project is the only backend. Vercel Production database isolation is not proven from the available configuration evidence; do not apply the BIM migration until this is resolved.
 - BIM is Checkpoint 4 of the eight-checkpoint roadmap. BIM implementation may proceed in parallel, while acceptance remains sequential and does not bypass earlier checkpoint gates.
+
+
+## Quantity preview increment — 14 December 2026
+
+- Added a bounded browser-side quantity preview using the loaded That Open Fragments model.
+- Reads geometry-bearing elements in batches of 200 and scans at most 10,000 elements per preview.
+- Displays total/scanned element counts, class counts, elements with quantity sets and sample Qto values where the IFC contains them.
+- The preview is explicitly non-persistent. It does not insert into bim_elements, alter boq_items, change costs or create procurement/inventory records.
+- Quantity unit references are displayed only when available; unit normalisation, full extraction, durable provenance and trusted persistence remain open.
+- The viewer remains useful if the source IFC has geometry but no exported quantity sets; it must not infer commercial quantities from geometry in this preview increment.
