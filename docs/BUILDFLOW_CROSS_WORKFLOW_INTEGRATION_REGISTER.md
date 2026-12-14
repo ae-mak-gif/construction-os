@@ -176,9 +176,9 @@ This register is a coordination aid, not a replacement for the canonical eight-c
 
 ## 8. Current constraints and next execution order
 
-- The only BuildFlow backend is BuildFlow Main. Current live inspection found 70 migration-ledger entries and no BIM tables.
+- The only BuildFlow backend is BuildFlow Main. Current live inspection found 70 migration-ledger entries and no BIM tables. Branch-scoped Preview URL and publishable-key variables are now configured for the two existing BIM branches, reusing the same BuildFlow Main endpoint as the main integration Preview.
 - The BIM schema proposal remains unapplied. It has been corrected for permission-catalog registration, column-level grants, project/model composite references, shared schedule-link visibility and immutable source artifacts. The browser now displays a bounded IFC quantity preview; it is non-persistent and has no commercial side effects.
-- Vercel Production database isolation from the sole Supabase project is not yet proven. Do not apply the BIM migration until this is verified and the existing migration history is reconciled.
+- Vercel has separate Production-target Supabase URL/key variables; the Production URL value is masked and could not be independently verified. Do not apply the BIM migration until the actual Production project reference is confirmed and the existing migration history is reconciled.
 - Continue code and documentation work on the existing BIM branch; do not create another branch or project.
 - Parallel implementation: viewer/BCF hardening, bounded browser quantity preview (implemented, read-only), trusted extraction/persistence design, BOQ mapping UI contracts, schedule/progress contracts and cross-module regression planning.
 - Sequential dependencies: confirm database target → generate a proper timestamped migration using Supabase CLI → apply to the authorised Development target → authenticated RLS/storage tests → real IFC/BCF fixtures → trusted extraction → human-reviewed BOQ mapping → schedule/progress → procurement/cost/VEA.
