@@ -1,0 +1,185 @@
+# BuildFlow cross-workflow integration and coordination register
+
+**Status date:** 14 December 2026  
+**Purpose:** Keep every existing and in-development BuildFlow workflow aligned around one set of project records, permissions, approvals and operational outcomes.
+
+## 1. Governing delivery decisions
+
+- One BuildFlow product, one existing application repository, one existing Vercel project and one authoritative Supabase project: BuildFlow Main (amqknbijdjpcapwkeyyh).
+- Do not create another customer database, Supabase project, Vercel project or development branch for BIM.
+- Continue BIM on the existing feature/buildflow-bim-viewer branch and Draft PR #40, stacked on BIM foundation PR #39. The branch already contains the current integration/first-market-mvp-workflows baseline.
+- Use the eight-checkpoint roadmap as the governing sequence. Implementation may run in parallel; acceptance and release gates remain sequential.
+- Keep n8n deferred. It is not a system of record, identity provider or permission authority.
+- No Production migration, merge or deployment without the applicable separate approval and release checks.
+- Do not repeat completed work unless a verified workflow dependency or release-blocking defect requires it.
+
+## 2. System-of-record ownership
+
+| Domain | Authoritative BuildFlow module / records | What connected modules may do | What they must not do |
+|---|---|---|---|
+| Organisation, identity and access | Supabase Auth, organisations, organization_members, roles, private.role_permissions, RLS | Consume the authenticated user's organisation, role and project scope | Invent identity, infer permission from UI state, bypass RLS |
+| Client and enquiry | CRM: enquiries, clients, contacts | Create a project from an accepted enquiry through the existing project workflow | Create a second client/contact ledger |
+| Project identity and membership | Projects: projects, project_members, staff links | Attach module-specific records to the same project_id | Create a second project identity or bypass membership rules |
+| Estimates and BOQ | Estimates and boq_items | Accept model-derived quantity suggestions after human review | Automatically overwrite approved BOQ quantities, rates or totals |
+| Programme and tasks | schedule_activities, dependencies, tasks and calendar records | Link BIM elements and site progress to existing activity/task IDs | Create a parallel schedule or task ledger |
+| Procurement and suppliers | purchase_requests, purchase_orders, purchase_order_items, suppliers and receipts | Suggest materials/quantities from approved BOQ and project needs | Create purchase commitments without authorised approval |
+| Inventory | inventory items, transactions and stock records | Reflect approved receipts/issues and material availability | Treat model quantities as stock on hand |
+| Cost control and finance | project_budgets, project_costs, invoices, payments and expenses | Compare approved quantities/commitments/actuals and surface variances | Create shadow financial ledgers or mark payments from BIM |
+| Site execution | site_diaries, project_updates, inspections and field records | Link dated physical progress and evidence to project/activity/model elements | Treat model geometry as proof that work was installed |
+| Risk, quality, safety and RFIs | Existing risks, quality_issues, safety incidents, inspections and project_rfis | Reference model, revision, viewpoint and IFC GlobalIds | Duplicate the authoritative workflow or silently close an existing issue |
+| Documents and communications | project_documents, communication_logs and approved provider adapters | Link model source files, BCF packages and notices using controlled permissions | Reuse or weaken project-document bucket policies for BIM |
+| BIM | bim_models, bim_model_versions, bim_elements, bim_issues, bim_issue_comments, model-to-domain links | Own model metadata, source revisions, element references, model viewpoints and extracted measurements | Replace Revit/Archicad/Tekla authoring; own BOQ, procurement, finance or programme data |
+| Management reporting and VEA | Existing management reports and read-only VEA | Consume authorised source records and report attributed insights | Become the source of truth or execute approvals/financial writes |
+| External client portal | Existing client identity, project access and explicit share flags | Later show only specifically approved project/model content | Inherit internal BIM permissions or expose models by default |
+
+## 3. Canonical cross-workflow journeys
+
+### Journey A — Enquiry to controlled project delivery
+
+1. CRM records enquiry and client/contact.
+2. An authorised user converts the accepted enquiry into a project using the existing atomic project-creation workflow.
+3. Project membership and internal roles are assigned through existing access controls.
+4. BOQ, budget and programme records are created against that project.
+5. Tasks, approvals and communications reference the same project.
+6. Dashboard and management reports read the same persisted records.
+
+**Control:** project creation, client identity and membership must remain atomic and organisation-scoped.
+
+### Journey B — BOQ to procurement, inventory and cost
+
+1. Quantity Surveyor creates or updates estimate/BOQ records.
+2. An authorised reviewer approves the commercial baseline.
+3. Site or procurement user raises a purchase request against the project and relevant BOQ context.
+4. An authorised approver converts the request to a purchase order.
+5. Goods receipt updates purchase-order status and inventory through the existing atomic receipt workflow.
+6. Actual cost is captured in the existing cost/finance records.
+7. Dashboard, cost control and VEA read the same reconciled records.
+
+**Control:** BIM may suggest quantities and materials; it must not create purchase orders, receipts, stock or costs without the existing workflow and approval.
+
+### Journey C — Programme to site progress and management reporting
+
+1. Project Manager creates programme activities and dependencies.
+2. Tasks and calendar entries reference the relevant project/activity.
+3. Site Manager records daily site diary, progress, labour/equipment use and evidence.
+4. Project progress and schedule variance are updated using the existing workflow.
+5. Risk, quality, safety and RFI records are raised through their existing registers.
+6. Dashboard, management reports and VEA consume the latest authorised data.
+
+**Control:** model-linked progress is additional traceability, not a replacement for the site diary or schedule record.
+
+### Journey D — BIM to commercial and construction control
+
+1. BIM workspace attaches one or more IFC models to an existing BuildFlow project.
+2. Source IFC revisions are immutable and retained with source application, schema and uploader metadata.
+3. That Open Engine viewer loads a stored Fragments derivative or converts the source in the browser for the first MVP increment.
+4. Component selection identifies the model version, IFC GlobalId, class, storey and available properties.
+5. A trusted extraction step stores quantities with units, measurement basis, model revision and source element.
+6. BuildFlow suggests element-to-BOQ mappings; an authorised Quantity Surveyor reviews and approves each mapping.
+7. Approved links can inform existing schedule activities and model-linked progress records.
+8. Procurement and cost modules may display impacts from approved quantities and existing records.
+9. BCF issues preserve topic GUIDs, comments, viewpoints, source author and selected IFC GlobalIds.
+10. VEA reads the connected records and reports source revision, measurement provenance, incomplete coverage and uncertainty.
+
+**Control:** no extracted quantity becomes contractual, payable, approved BOQ or procurement commitment without a human decision in the owning module.
+
+### Journey E — Model issues to quality/RFI resolution
+
+1. A design or coordination issue is created from a selected model component/viewpoint.
+2. BIM issue records retain model_id, model_version_id, IFC GlobalIds, author, severity, status and comments.
+3. If the issue becomes a formal RFI, quality issue or safety issue, the user creates/links the corresponding existing authoritative record.
+4. Both records retain cross-references; the owning workflow controls approval, due date, closure and audit.
+5. BCF exchange preserves the external coordination context without silently changing BuildFlow issue status.
+
+**Control:** BIM issue status and formal project RFI/quality status must not drift without explicit cross-linking and user action.
+
+### Journey F — External client visibility
+
+1. Internal model register and viewer are available only to authorised internal roles.
+2. Client portal remains a separate identity path and does not imply internal organisation membership.
+3. A future client-facing model view requires a separate explicit per-project share permission, approved content/version and authenticated allowed/denied tests.
+4. No model, IFC source, Fragments derivative or BCF package is shared by default.
+
+**Control:** existing client document/financial sharing flags remain OFF until their own acceptance gate passes; BIM sharing is separately gated.
+
+## 4. BIM-to-module integration contracts
+
+Every BIM-linked record must retain the following context where applicable:
+
+- organization_id — tenant boundary.
+- project_id — project boundary.
+- model_id and model_version_id — exact source model and revision.
+- ifc_global_id — stable component reference within the IFC model.
+- source_application, ifc_schema, original_filename and source revision — provenance.
+- quantity, unit, quantity_basis, extraction method and extraction timestamp — measurement provenance.
+- created_by, approved_by, timestamps and audit event — human accountability.
+- source_record_type and source_record_id for links to the existing BOQ, schedule, procurement, cost or site record.
+
+### BOQ contract
+
+- BIM quantities are proposals until reviewed.
+- boq_items remains authoritative for description, unit, rate, commercial quantity and amount.
+- A mapping stores the element, BOQ item, measurement basis, proposed quantity, review state and approver.
+- Approval records the reviewer and time; it does not silently overwrite the BOQ item.
+- Unit mismatches and model/BOQ quantity variances must be visible.
+
+### Schedule and progress contract
+
+- schedule_activities remains authoritative for activity names, dates, dependencies, baselines and programme status.
+- BIM element links reference existing activity IDs in the same organisation and project.
+- bim_progress_records stores dated element-level planned/actual physical progress and quantity installed.
+- Site diaries and inspections remain the evidence source for what happened on site.
+- A model revision change does not retroactively rewrite previously recorded progress.
+
+### Cost and procurement contract
+
+- Existing project budgets, project costs, purchase requests, purchase orders and inventory remain authoritative.
+- BIM can show estimated material demand and compare it with approved BOQ/procurement records.
+- No automatic PO, goods receipt, inventory adjustment, invoice, payment or budget amendment is permitted.
+- Commercial values are sourced from existing records and permissions, not recomputed as a parallel ledger.
+
+## 5. Cross-module security invariants
+
+1. Every query and write is scoped by the authenticated user's organisation and accessible project.
+2. A foreign key or link must not permit a record from another organisation or project to be attached.
+3. Browser-side validation is for usability; RLS, constraints and server-side checks enforce access.
+4. No service-role key is shipped to the browser.
+5. Original IFC files and stored revision derivatives are immutable to ordinary authenticated users.
+6. Model access uses private storage and short-lived signed URLs.
+7. External client access is separate and explicitly granted; no default model sharing.
+8. VEA is read-only and reports the exact source records/revisions used.
+9. Consequential commercial or operational actions remain in the owning module and require its existing permissions/approval path.
+10. Human-authored records are auditable; AI suggestions are clearly distinguished from verified records.
+
+## 6. Shared release and regression gates
+
+| Gate | Cross-workflow acceptance | Required evidence |
+|---|---|---|
+| A — Foundation | RLS, tenant/project scope, model storage, role permissions, immutable source and revision integrity | Authenticated positive/negative tests; no cross-tenant or cross-project access |
+| B — Viewer | IFC upload, conversion, Fragments reuse, element selection/properties, revision viewing and BCF exchange | Real IFC2x3/IFC4/IFC4.3 fixtures; browser logs; performance and memory measurements; BCF round-trip |
+| C — Commercial and operational links | Element → BOQ review/approval → schedule → site progress; procurement/cost impact reads | Same-project foreign-key proof; human approval evidence; reconciliation to existing ledgers |
+| D — Management intelligence | VEA/reporting reads BIM and operational data without inventing or writing records | Source attribution, incomplete coverage and read-only proof |
+| E — Pilot | Contractor/consultant completes one real model-to-BOQ-to-progress journey | Pilot evidence, user feedback, no sample-only workflow dependency |
+
+## 7. Existing workstream coordination snapshot
+
+| Workstream | Existing PR / branch | Current status | Next dependency |
+|---|---|---|---|
+| First market MVP integration | PR #35 / integration/first-market-mvp-workflows | Draft; integration candidate assembled | Latest CI/Preview and one focused end-to-end browser acceptance pass |
+| Client portal approved sharing | PR #36 / feature/client-portal-approved-sharing | Draft; approved additive migrations applied to BuildFlow Main; both share switches OFF | Authenticated external-client allowed/denied tests |
+| Pilot operations and commercial pack | PR #37 / existing pilot documentation branch | Draft; onboarding/UAT/support/pricing materials prepared | Keep pilot charter separate; complete release gates first |
+| Communications and Resend test mode | PR #38 / existing communications branch | Draft; safe domain-free API test path and permission hardening in code | Authenticated tests; do not enable customer sending until sender domain is verified |
+| BIM foundation | PR #39 / feature/buildflow-bim-mvp-foundation | Draft; workspace/register and corrected schema proposal | Migration-history and target-environment gate |
+| BIM viewer and coordination | PR #40 / feature/buildflow-bim-viewer | Draft; viewer, Fragments, revision and BCF prototype in code | Real IFC/BCF browser tests and secure database installation |
+
+This register is a coordination aid, not a replacement for the canonical eight-checkpoint roadmap or the source PRs.
+
+## 8. Current constraints and next execution order
+
+- The only BuildFlow backend is BuildFlow Main. Current live inspection found 70 migration-ledger entries and no BIM tables.
+- The BIM schema proposal remains unapplied. It has been corrected for permission-catalog registration, column-level grants, project/model composite references, shared schedule-link visibility and immutable source artifacts.
+- Vercel Production database isolation from the sole Supabase project is not yet proven. Do not apply the BIM migration until this is verified and the existing migration history is reconciled.
+- Continue code and documentation work on the existing BIM branch; do not create another branch or project.
+- Parallel implementation: viewer/BCF hardening, quantity extraction design, BOQ mapping UI contracts, schedule/progress contracts and cross-module regression planning.
+- Sequential dependencies: confirm database target → generate a proper timestamped migration using Supabase CLI → apply to the authorised Development target → authenticated RLS/storage tests → real IFC/BCF fixtures → trusted extraction → human-reviewed BOQ mapping → schedule/progress → procurement/cost/VEA.
+- Keep Production protected and do not merge the Draft PR chain merely because Preview builds pass.
