@@ -37,7 +37,8 @@ async function readRows(client: any, table: string, organizationId: string, proj
   // Purchase-order lines do not carry project_id. Resolve them through the
   // caller-visible purchase orders so VEA never mixes another project's lines
   // into the selected organisation/project context.
-  if (table === "purchase_order_items" && projectIds.length) {
+  if (table === "purchase_order_items") {
+    if (!projectIds.length) return { available: true, records: [] };
     const { data: orders, error: orderError } = await client.from("purchase_orders")
       .select("id").eq("organization_id", organizationId).in("project_id", projectIds).limit(90);
     if (orderError) return { available: false, reason: "not returned by the caller's current permissions", records: [] };
