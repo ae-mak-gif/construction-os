@@ -94,3 +94,5 @@ The pilot passes only when the workflow uses real, permission-scoped project rec
 | BIM-A21 | User C has bim.view but not bim.upload and opens a source IFC without a saved derivative | User C can still view the source in the browser; derivative persistence is denied and the UI reports that the reusable copy could not be saved. |
 
 | BIM-A22 | A second authorised BIM uploader attempts to mark another user's initial upload as upload_failed | The database rejects the state change; only the original uploader can complete or fail the initial source upload. |
+
+| BIM-A23 | Open the BIM workspace without opening a model, then open a model | The workspace/register loads without eagerly downloading the heavy 3D engine; the viewer engine is loaded only when a model is opened. |
