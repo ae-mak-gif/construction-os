@@ -12,14 +12,13 @@ export type BIMBCFRuntime = { bcfTopics: BCFTopics; viewpoints: Viewpoints; worl
 type BIMModelViewerProps = {
   modelName: string;
   sourceUrl?: string;
-  fragmentUrl?: string;
   onElementSelected?: (item: SelectedItem | null) => void;
   authorEmail?: string;
   onBcfReady?: (runtime: BIMBCFRuntime | null) => void;
   onModelSummary?: (summary: BIMQuantitySummary | null) => void;
 };
 
-export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onElementSelected, authorEmail, onBcfReady, onModelSummary }: BIMModelViewerProps) {
+export function BIMModelViewer({ modelName, sourceUrl, onElementSelected, authorEmail, onBcfReady, onModelSummary }: BIMModelViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const elementCallbackRef = useRef(onElementSelected);
   const bcfCallbackRef = useRef(onBcfReady);
@@ -35,7 +34,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onElementSel
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || (!sourceUrl && !fragmentUrl)) return;
+    if (!container || !sourceUrl) return;
 
     let disposed = false;
     let components: OBC.Components | null = null;
@@ -84,27 +83,17 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onElementSel
         });
 
         const modelId = 'buildflow-' + modelName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        if (fragmentUrl) {
-          setStatus('Loading optimised model…');
-          const response = await fetch(fragmentUrl);
-          if (!response.ok) throw new Error('The processed model file could not be downloaded.');
-          const buffer = await response.arrayBuffer();
-          if (disposed) return;
-          await fragments.core.load(buffer, { modelId });
-          loadedModel = [...fragments.list.values()].find((candidate) => candidate.modelId === modelId) ?? null;
-        } else if (sourceUrl) {
-          setStatus('Preparing IFC conversion…');
-          const loader = components.get(OBC.IfcLoader);
-          await loader.setup({ autoSetWasm: true });
-          const response = await fetch(sourceUrl);
-          if (!response.ok) throw new Error('The original IFC file could not be downloaded.');
-          const buffer = new Uint8Array(await response.arrayBuffer());
-          if (disposed) return;
-          setStatus('Converting IFC geometry to Fragments…');
-          const model = await loader.load(buffer, true, modelId);
-          loadedModel = model;
-          if (disposed) return;
-        }
+        setStatus('Preparing IFC conversion…');
+        const loader = components.get(OBC.IfcLoader);
+        await loader.setup({ autoSetWasm: true });
+        const response = await fetch(sourceUrl);
+        if (!response.ok) throw new Error('The original IFC file could not be downloaded.');
+        const buffer = new Uint8Array(await response.arrayBuffer());
+        if (disposed) return;
+        setStatus('Converting IFC geometry for this browser session…');
+        const model = await loader.load(buffer, true, modelId);
+        loadedModel = model;
+        if (disposed) return;
         if (disposed) return;
         await fragments.core.update(true);
         setIsReady(true);
@@ -169,7 +158,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onElementSel
       components?.dispose();
       container.replaceChildren();
     };
-  }, [modelName, sourceUrl, fragmentUrl, authorEmail]);
+  }, [modelName, sourceUrl, authorEmail]);
 
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
