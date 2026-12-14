@@ -158,7 +158,7 @@ Deno.serve(async (request: Request) => {
   const baseProjects = Array.isArray(context.projects) ? context.projects : [];
   const projectIds = baseProjects.map((p: any) => p?.id).filter((id: unknown): id is string => typeof id === "string");
   // All supplementary reads use the caller's JWT and RLS; service-role access is never used for business context.
-  const tableNames = ["tasks","risks","schedule_activities","site_diaries","calendar_events","project_budgets","expenses","invoices","payments","purchase_requests","purchase_orders","purchase_order_items","suppliers","inventory_items","inventory_transactions","boq_items","project_updates","equipment","equipment_assignments","staff","quality_issues"];
+  const tableNames = ["tasks","risks","schedule_activities","site_diaries","calendar_events","project_budgets","project_costs","finance_transactions","expenses","invoices","payments","purchase_requests","purchase_orders","purchase_order_items","suppliers","inventory_items","inventory_transactions","boq_items","project_updates","equipment","equipment_assignments","staff","quality_issues"];
   const extraPairs = await Promise.all(tableNames.map(async table => [table, await readRows(userClient, table, organizationId, projectIds)] as const));
   const extra: Record<string, unknown> = Object.fromEntries(extraPairs);
   // Temporary stable mode: keep VEA as one authenticated executive assistant.
@@ -174,7 +174,7 @@ Deno.serve(async (request: Request) => {
     live_records: {},
     coverage_note: "Only records returned by authenticated organisation-scoped queries are included. Missing or empty data is not proof that no activity exists. No specialist-agent analysis has been run.",
   };
-  const contextTables = ["tasks","risks","schedule_activities","site_diaries","calendar_events","project_budgets","expenses","invoices","payments","purchase_requests","purchase_orders","purchase_order_items","boq_items","project_updates","equipment","equipment_assignments","staff","inventory_items","inventory_transactions","suppliers","quality_issues"];
+  const contextTables = ["tasks","risks","schedule_activities","site_diaries","calendar_events","project_budgets","project_costs","finance_transactions","expenses","invoices","payments","purchase_requests","purchase_orders","purchase_order_items","boq_items","project_updates","equipment","equipment_assignments","staff","inventory_items","inventory_transactions","suppliers","quality_issues"];
   for (const table of contextTables) {
     const source: any = extra[table];
     mainContext.live_records[table] = {
