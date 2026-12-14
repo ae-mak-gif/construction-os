@@ -109,3 +109,18 @@ The pilot passes only when the workflow uses real, permission-scoped project rec
 | BIM-C16 | Extract a quantity with no resolvable unit or incompatible measurement dimension | Raw evidence is retained and visibly flagged; it is not eligible for a unit comparison or BOQ mapping approval. |
 | BIM-C17 | Approve a suggested BIM-to-BOQ mapping | Approval records reviewer, time, extraction run, source revision and measurement basis; it does not silently update `boq_items`, budget, cost or procurement. |
 | BIM-C18 | A new IFC revision changes a mapped element quantity | Existing mapping approval and prior extraction remain immutable; affected mapping is flagged for review. |
+
+
+## BIM-to-BOQ suggestion preview — 14 December 2026
+
+| ID | Test | Expected result |
+|---|---|---|
+| BIM-C19 | Load a model quantity preview with matching project BOQ records | The workspace shows candidate links from the selected project's BOQ only; no other project's BOQ items are considered. |
+| BIM-C20 | Compare supported equivalent units (for example mm² to m²) | The preview converts using an explicit dimensional factor and displays the BOQ comparison unit. |
+| BIM-C21 | Compare unlike dimensions (for example m to m²) | No candidate is generated. |
+| BIM-C22 | Supply an unknown or missing unit | No comparable quantity or candidate is generated; the unit is not inferred. |
+| BIM-C23 | Review candidate similarity/confidence | Confidence is advisory, reasons are visible in the underlying proposal engine, and no candidate is automatically approved. |
+| BIM-C24 | Run the automated mapping safety tests | Compatible conversion, incompatible dimensions, unknown units, source BOQ immutability and non-matching descriptions are tested in CI. |
+| BIM-C25 | Inspect the BOQ before and after preview generation | The preview creates no database records and does not change BOQ quantity, unit, rate, total or status. |
+
+**Current implementation boundary:** BIM-C19–C25 are implemented as a read-only UI and pure matching utility with automated safety tests. Persistent extraction manifests, element-level provenance, saved mapping proposals and authorised approval remain blocked on the reviewed schema and authenticated database acceptance.
