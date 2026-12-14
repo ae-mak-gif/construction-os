@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import * as OBC from '@thatopen/components';
+import type { BCFTopics, Viewpoints, World } from '@thatopen/components';
 import * as FRAGS from '@thatopen/fragments';
 import * as THREE from 'three';
 import fragmentsWorkerUrl from '@thatopen/fragments/worker?url';
 
 type SelectedItem = Record<string, unknown>;
 type FragmentsBuffer = ArrayBuffer | Uint8Array;
+export type BIMBCFRuntime = { bcfTopics: BCFTopics; viewpoints: Viewpoints; world: World };
 
 type BIMModelViewerProps = {
   modelName: string;
@@ -15,12 +17,15 @@ type BIMModelViewerProps = {
   onConversionStart?: () => Promise<void>;
   onProcessingError?: (message: string) => Promise<void>;
   onElementSelected?: (item: SelectedItem | null) => void;
+  authorEmail?: string;
+  onBcfReady?: (runtime: BIMBCFRuntime | null) => void;
 };
 
-export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsReady, onConversionStart, onProcessingError, onElementSelected }: BIMModelViewerProps) {
+export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsReady, onConversionStart, onProcessingError, onElementSelected, authorEmail, onBcfReady }: BIMModelViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const readyCallbackRef = useRef(onFragmentsReady);
   const elementCallbackRef = useRef(onElementSelected);
+  const bcfCallbackRef = useRef(onBcfReady);
   const [status, setStatus] = useState('Preparing viewer…');
   const [error, setError] = useState('');
   const [selectedItem, setSelectedItem] = useState<SelectedItem | null>(null);
@@ -28,6 +33,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
 
   useEffect(() => { readyCallbackRef.current = onFragmentsReady; }, [onFragmentsReady]);
   useEffect(() => { elementCallbackRef.current = onElementSelected; }, [onElementSelected]);
+  useEffect(() => { bcfCallbackRef.current = onBcfReady; }, [onBcfReady]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -56,6 +62,18 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
         await world.camera.controls.setLookAt(68, 23, -8.5, 21.5, -5.5, 23);
         components.init();
         components.get(OBC.Grids).create(world);
+        const viewpoints = components.get(OBC.Viewpoints);
+        viewpoints.world = world;
+        const bcfTopics = components.get(OBC.BCFTopics);
+        const bcfAuthor = authorEmail || 'BuildFlow user';
+        bcfTopics.setup({
+          author: bcfAuthor,
+          types: new Set(['Design Query', 'Clash', 'Coordination', 'RFI', 'Other']),
+          statuses: new Set(['Open', 'In Review', 'Resolved', 'Closed']),
+          users: new Set([bcfAuthor]),
+          version: '3',
+        });
+        bcfCallbackRef.current?.({ bcfTopics, viewpoints, world });
 
         const fragments = components.get(OBC.FragmentsManager);
         fragments.init(fragmentsWorkerUrl);
@@ -147,10 +165,11 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
     return () => {
       disposed = true;
       if (canvas && clickHandler) canvas.removeEventListener('click', clickHandler);
+      bcfCallbackRef.current?.(null);
       components?.dispose();
       container.replaceChildren();
     };
-  }, [modelName, sourceUrl, fragmentUrl, onConversionStart, onProcessingError]);
+  }, [modelName, sourceUrl, fragmentUrl, onConversionStart, onProcessingError, authorEmail]);
 
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
