@@ -69,8 +69,8 @@ function unitDefinition(value: unknown): UnitDefinition | null {
 
 function tokens(value: unknown): Set<string> {
   if (typeof value !== 'string') return new Set();
-  return new Set(value.toLowerCase().replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/[^a-z0-9]+/g, ' ').split(/\s+/)
+  return new Set(value.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^IFC/i, '').toLowerCase()
+    .replace(/^qto\s*/i, '').replace(/[^a-z0-9]+/g, ' ').split(/\s+/)
     .map((token) => token.trim()).filter((token) => token.length > 2 && !STOP_WORDS.has(token)));
 }
 
