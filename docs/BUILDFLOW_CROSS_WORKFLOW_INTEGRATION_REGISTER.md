@@ -183,3 +183,13 @@ This register is a coordination aid, not a replacement for the canonical eight-c
 - Parallel implementation: viewer/BCF hardening, bounded browser quantity preview (implemented, read-only), on-demand viewer loading, trusted extraction/persistence design, BOQ mapping UI contracts, schedule/progress contracts and cross-module regression planning.
 - Sequential dependencies: confirm database target → generate a proper timestamped migration using Supabase CLI → apply to the authorised Development target → authenticated RLS/storage tests → real IFC/BCF fixtures → trusted extraction → human-reviewed BOQ mapping → schedule/progress → procurement/cost/VEA.
 - Keep Production protected and do not merge the Draft PR chain merely because Preview builds pass.
+
+
+## Latest build and BIM implementation coordination — 14 December 2026
+
+- PR #40's latest merge-candidate CI run #410 passed dependency-security and application validation. Production dependencies audit clean; the full-tree moderate/high/critical gate passed with one low-severity development-tree `minimatch` advisory retained for a reviewed lockfile update.
+- Vercel Preview for `eda86cd` is READY. The current non-blocking notices are the large on-demand BIM viewer bundle, npm `cache-dir` configuration and Node `punycode` deprecation. The viewer remains separately lazy-loaded from the BIM workspace.
+- Corrected the IFC GlobalId fallback in the quantity preview. Added `docs/bim/BIM_TRUSTED_EXTRACTION_AND_BOQ_MAPPING.md` to define the server-side trust boundary, source hash and parser provenance, idempotent processing, unit safety and human approval rules.
+- Added BIM-C12–BIM-C18 acceptance cases for trusted worker provenance, forged browser payload rejection, idempotency, tenant/project/version integrity, unit compatibility, BOQ no-side-effects and revision review.
+- The earlier 33 strict Deno diagnostics in the paused `vea-chat` specialist orchestration remain a separate VEA debt; the current CI job does not include that paused path. Keep the three-specialist VEA scope read-only and paused until corrected.
+- Next: after endpoint isolation and migration-history gates, generate/apply the reviewed Development migration, test RLS/storage, implement trusted extraction persistence, then human-reviewed BOQ mapping, schedule/progress and cost/procurement visibility. Do not let BIM block unrelated workflow acceptance.
