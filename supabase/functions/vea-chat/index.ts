@@ -142,7 +142,7 @@ Deno.serve(async (request: Request) => {
   // Specialist orchestration remains in the codebase but is not invoked until provider
   // reliability and context sizing are repaired and separately accepted.
   const mainContext: Record<string, any> = {
-    organisation_summary: sourceContext.summary,
+    organisation_summary: context.summary ?? {},
     authorised_projects: baseProjects.map((p: any) => ({
       id: p.id, name: p.name, status: p.status ?? null,
       health: p.health_status ?? null, progress: p.progress_percent ?? null,
