@@ -61,7 +61,7 @@
 - User direction: keep all BIM development inside the existing BuildFlow project and existing main development workflow. No new Supabase project, Vercel project or development branch is to be created.
 - Active BIM code continues on the already-existing `feature/buildflow-bim-viewer` branch and Draft PR #40, stacked on BIM foundation PR #39. This branch already contains the existing `integration/first-market-mvp-workflows` baseline; no new branch was created for this instruction.
 - Sole Supabase project `BuildFlow Main` (`amqknbijdjpcapwkeyyh`) currently has 70 migration-ledger entries and zero BIM tables. No BIM migration or storage bucket has been applied.
-- The schema proposal has been corrected for permission-catalog registration, column-level grants, cross-project foreign-key integrity, shared schedule-link visibility and immutable source storage.
+- The schema proposal has been corrected for permission-catalog registration, column-level grants, cross-project foreign-key integrity, shared schedule-link visibility and immutable source storage. Initial upload completion/failure is restricted to the original uploader; any authorised BIM uploader in the same project may create the reusable derivative without changing source metadata.
 - The existing BuildFlow Main project is the only backend. Vercel Production database isolation is not proven from the available configuration evidence; do not apply the BIM migration until this is resolved.
 - BIM is Checkpoint 4 of the eight-checkpoint roadmap. BIM implementation may proceed in parallel, while acceptance remains sequential and does not bypass earlier checkpoint gates.
 
