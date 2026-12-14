@@ -149,13 +149,12 @@ export function BIMIssuesPanel({ organizationId, projectId, modelId, modelVersio
       const exportedTopics: Array<ReturnType<BCFTopics['create']>> = [];
       for (const issue of issues) {
         const topic = bcfTopics.create({
-          guid: issue.bcf_topic_guid ?? undefined,
           title: issue.title,
           description: issue.description ?? '',
           dueDate: issue.due_date ? new Date(issue.due_date + 'T00:00:00') : undefined,
           type: issue.issue_type === 'clash' ? 'Clash' : issue.issue_type === 'coordination' ? 'Coordination' : issue.issue_type === 'rfi' ? 'RFI' : issue.issue_type === 'other' ? 'Other' : 'Design Query',
           priority: issue.severity === 'critical' ? 'Critical' : issue.severity === 'high' ? 'Major' : issue.severity === 'low' ? 'Minor' : 'Normal',
-          status: issue.status === 'in_review' ? 'In Review' : issue.status === 'resolved' ? 'Resolved' : issue.status === 'closed' ? 'Closed' : 'Open',
+          status: issue.status === 'in_review' ? 'In Review' : issue.status === 'resolved' ? 'Done' : issue.status === 'closed' ? 'Closed' : 'Active',
           stage: 'Construction',
           assignedTo: issue.external_assignee ?? undefined,
           labels: new Set(['BuildFlow', issue.issue_type]),
