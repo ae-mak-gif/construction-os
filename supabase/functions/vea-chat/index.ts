@@ -29,6 +29,13 @@ async function groq(apiKey: string, messages: Array<{role:string;content:string}
   if (!content) throw new Error("Groq returned an empty completion.");
   return { content, usage: payload?.usage ?? {}, finishReason: payload?.choices?.[0]?.finish_reason ?? null };
 }
+const PROJECT_SCOPED_TABLES = new Set([
+  "tasks","risks","schedule_activities","site_diaries","calendar_events",
+  "project_budgets","expenses","invoices","payments","purchase_requests",
+  "purchase_orders","boq_items","project_updates","equipment_assignments",
+  "quality_issues","inventory_transactions",
+]);
+
 async function readRows(client: any, table: string, organizationId: string, projectIds: string[]) {
   const hasProjectId = !["equipment", "inventory_items", "purchase_order_items", "suppliers", "staff"].includes(table);
   const selectedFields = Array.from(new Set(["id", "organization_id", ...(hasProjectId ? ["project_id"] : []), ...(RECORD_FIELDS[table] ?? ["name", "title", "status"])]));
@@ -45,7 +52,8 @@ async function readRows(client: any, table: string, organizationId: string, proj
     const orderIds = (orders ?? []).map((order: any) => order.id).filter((id: unknown): id is string => typeof id === "string");
     if (!orderIds.length) return { available: true, records: [] };
     query = query.in("purchase_order_id", orderIds);
-  } else if (projectIds.length && ["tasks","risks","schedule_activities","site_diaries","calendar_events","project_budgets","expenses","invoices","payments","purchase_requests","purchase_orders","boq_items","project_updates","equipment_assignments","quality_issues","inventory_transactions"].includes(table)) {
+  } else if (PROJECT_SCOPED_TABLES.has(table)) {
+    if (!projectIds.length) return { available: true, records: [] };
     query = query.in("project_id", projectIds);
   }
   const { data, error } = await query;
