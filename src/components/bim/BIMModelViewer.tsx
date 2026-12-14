@@ -68,8 +68,8 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
         const bcfAuthor = authorEmail || 'BuildFlow user';
         bcfTopics.setup({
           author: bcfAuthor,
-          types: new Set(['Design Query', 'Clash', 'Coordination', 'RFI', 'Other']),
-          statuses: new Set(['Open', 'In Review', 'Resolved', 'Closed']),
+          types: new Set([...bcfTopics.config.types, 'Design Query', 'Clash', 'Coordination', 'RFI', 'Other']),
+          statuses: new Set(['Active', 'In Progress', 'Done', 'In Review', 'Closed']),
           users: new Set([bcfAuthor]),
           version: '3',
         });
