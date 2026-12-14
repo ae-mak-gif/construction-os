@@ -235,6 +235,8 @@ grant insert on public.bim_models, public.bim_model_versions, public.bim_issues,
 
 -- Column-level updates preserve immutable tenant, project, model, source-file and author fields.
 grant update (current_version_id) on public.bim_models to authenticated;
+-- The uploader may finish the original source-upload state transition only.
+grant update (status) on public.bim_model_versions to authenticated;
 -- No authenticated update grant for processing state or derivative paths.
 -- A trusted server worker (service_role) owns these transitions.
 grant update (issue_type, title, description, severity, status, element_global_ids, viewpoint,
