@@ -184,3 +184,14 @@ At the start and end of each working day, and whenever the user asks for a progr
 - Built-in leaked-password protection remains disabled and is plan-gated to Supabase Pro and above; BuildFlow Main is currently Free. Before pilot, choose between approving the upgrade or documenting compensating password/Auth controls on Free, then rerun the Auth security advisor.
 - No Edge Function was deployed to BuildFlow Main; no database policies, migrations, Auth settings, client share flags or Production settings were changed.
 - Keep client document and financial sharing OFF. Authenticated positive/negative role tests, external-client boundary tests, VEA runtime acceptance and backup/restore evidence remain release gates.
+
+
+## Build validation and next BIM design package — 14 December 2026
+
+- Latest PR #40 merge-candidate CI run #410 passed both jobs: dependency-security and application validation (changed Edge Function Deno checks, ESLint, app TypeScript and production Vite build).
+- The production-only npm audit reports zero vulnerabilities. The full dependency-tree audit reports one low-severity `minimatch` advisory; the CI moderate-and-above gate passes. Keep this low-severity development-tree advisory visible and revisit only with a reviewed lockfile-safe update; do not apply an unreviewed blanket `npm audit fix`.
+- Latest Vercel Preview for `eda86cd` is READY. Lint, typecheck and production build completed. Remaining non-blocking notices are the large on-demand viewer chunk, npm `cache-dir` configuration notice and upstream Node `punycode` deprecation.
+- Corrected the IFC GlobalId fallback in the quantity preview and added the trusted extraction/BOQ mapping implementation contract at `docs/bim/BIM_TRUSTED_EXTRACTION_AND_BOQ_MAPPING.md`.
+- New acceptance cases BIM-C12–BIM-C18 cover rejection of browser-forged trusted data, provenance manifests, idempotency, cross-scope rejection, unit safety, no commercial side effects and revision re-review.
+- The 33 previously recorded strict Deno diagnostics in the paused VEA specialist-orchestration path remain separate from the current BuildFlow CI pass; do not re-enable specialist agents until that workstream is repaired and tested.
+- Next implementation sequence: trusted worker/schema contract after migration safety gates; then persisted extraction, human-reviewed BOQ mapping, schedule/progress links, cost/procurement visibility and read-only VEA insights. No live migration or Production change is authorised by this update.
