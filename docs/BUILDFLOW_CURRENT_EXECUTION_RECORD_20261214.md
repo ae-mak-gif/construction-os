@@ -46,6 +46,7 @@
 - Register BIM permission keys in private.permission_catalog before inserting role defaults into private.role_permissions.
 - Preserve existing permission overrides by using conflict-do-nothing for initial BIM permission defaults.
 - Add column-level update grants to protect immutable organisation, project, model, source-file and uploader fields.
+- Separate RLS transitions: only the original uploader can complete/fail the initial source upload; any authorised BIM uploader on the same project can process and store a Fragments derivative.
 - Enforce model/version identity with composite foreign keys, including the current-version pointer.
 - Enforce BOQ and schedule links to records in the same organisation and project.
 - Remove creator-only filtering from schedule-link reads so all authorised project users can see shared links.
