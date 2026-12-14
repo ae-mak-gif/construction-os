@@ -37,7 +37,6 @@ export function BIMWorkspace() {
   const [selectedModelId, setSelectedModelId] = useState('');
   const [selectedVersionId, setSelectedVersionId] = useState('');
   const [viewerSourceUrl, setViewerSourceUrl] = useState('');
-  const [viewerFragmentUrl, setViewerFragmentUrl] = useState('');
   const [selectedElement, setSelectedElement] = useState<Record<string, unknown> | null>(null);
   const [bcfRuntime, setBcfRuntime] = useState<BIMBCFRuntime | null>(null);
   const [quantitySummary, setQuantitySummary] = useState<BIMQuantitySummary | null>(null);
@@ -159,7 +158,7 @@ export function BIMWorkspace() {
     let cancelled = false;
     const loadSecureModelUrl = async () => {
       if (!selectedVersionIdForViewer || !selectedVersionStoragePath) {
-        setViewerSourceUrl(''); setViewerFragmentUrl(''); return;
+        setViewerSourceUrl(''); return;
       }
       // Only the immutable IFC source is used until a trusted server-side processor
       // can attest the derivative and its extraction provenance.
@@ -167,12 +166,11 @@ export function BIMWorkspace() {
       const { data, error: signedUrlError } = await supabase.storage.from('bim-models').createSignedUrl(path, 3600);
       if (cancelled) return;
       if (signedUrlError || !data?.signedUrl) {
-        setViewerSourceUrl(''); setViewerFragmentUrl('');
+        setViewerSourceUrl('');
         setError(signedUrlError?.message ?? 'A secure model viewing link could not be created.');
         return;
       }
       setViewerSourceUrl(data.signedUrl);
-      setViewerFragmentUrl('');
     };
     void loadSecureModelUrl();
     return () => { cancelled = true; };
@@ -212,7 +210,7 @@ export function BIMWorkspace() {
     </div>
     {selected && <Card><CardHeader title={selected.model_name} subtitle={projectName(selected.project_id)} /><CardBody className="space-y-4">
       {selectedVersion && (viewerSourceUrl || viewerFragmentUrl)
-        ? <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-500">Loading the BIM viewer engine…</div>}><BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} fragmentUrl={viewerFragmentUrl || undefined} onElementSelected={handleElementSelected} authorEmail={user?.email ?? undefined} onBcfReady={handleBcfReady} onModelSummary={setQuantitySummary} /></Suspense>
+        ? <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-500">Loading the BIM viewer engine…</div>}><BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} onElementSelected={handleElementSelected} authorEmail={user?.email ?? undefined} onBcfReady={handleBcfReady} onModelSummary={setQuantitySummary} /></Suspense>
         : <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">Preparing secure model viewer…</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">BuildFlow creates a short-lived, project-authorised viewing link. IFC conversion and quantity previews run locally in this browser session; no browser-generated derivative or quantity is saved as trusted project data.</p></div>}
       {quantitySummary && <BIMQuantitiesPreview summary={quantitySummary} />}
       {quantitySummary && <BIMBOQMappingPreview summary={quantitySummary} boqItems={(records.boq_items ?? []).filter((item) => item.project_id === selected.project_id)} />}
