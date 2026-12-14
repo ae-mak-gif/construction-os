@@ -91,10 +91,23 @@ create table if not exists public.bim_issues (
   resolved_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  unique (id, organization_id, project_id),
   foreign key (model_id, organization_id, project_id)
     references public.bim_models(id, organization_id, project_id) on delete cascade,
   foreign key (model_version_id, organization_id, project_id)
     references public.bim_model_versions(id, organization_id, project_id) on delete restrict
+);
+
+create table if not exists public.bim_issue_comments (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null,
+  project_id uuid not null,
+  issue_id uuid not null,
+  comment_text text not null check (length(trim(comment_text)) > 0),
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  foreign key (issue_id, organization_id, project_id)
+    references public.bim_issues(id, organization_id, project_id) on delete cascade
 );
 
 create table if not exists public.bim_element_boq_links (
@@ -149,6 +162,7 @@ create index if not exists bim_models_org_project_idx on public.bim_models(organ
 create index if not exists bim_versions_model_created_idx on public.bim_model_versions(model_id, created_at desc);
 create index if not exists bim_elements_version_class_idx on public.bim_elements(model_version_id, ifc_class);
 create index if not exists bim_issues_project_status_idx on public.bim_issues(organization_id, project_id, status);
+create index if not exists bim_issue_comments_issue_created_idx on public.bim_issue_comments(issue_id, created_at);
 create index if not exists bim_boq_links_project_item_idx on public.bim_element_boq_links(organization_id, project_id, boq_item_id);
 create index if not exists bim_schedule_links_project_activity_idx on public.bim_element_schedule_links(organization_id, project_id, schedule_activity_id);
 create index if not exists bim_progress_project_date_idx on public.bim_progress_records(organization_id, project_id, as_of_date desc);
@@ -172,16 +186,17 @@ alter table public.bim_models enable row level security;
 alter table public.bim_model_versions enable row level security;
 alter table public.bim_elements enable row level security;
 alter table public.bim_issues enable row level security;
+alter table public.bim_issue_comments enable row level security;
 alter table public.bim_element_boq_links enable row level security;
 alter table public.bim_element_schedule_links enable row level security;
 alter table public.bim_progress_records enable row level security;
 
 grant select, insert, update, delete on public.bim_models, public.bim_model_versions,
-  public.bim_issues, public.bim_element_boq_links, public.bim_element_schedule_links,
+  public.bim_issues, public.bim_issue_comments, public.bim_element_boq_links, public.bim_element_schedule_links,
   public.bim_progress_records to authenticated;
 grant select on public.bim_elements to authenticated;
 revoke all on public.bim_models, public.bim_model_versions, public.bim_elements,
-  public.bim_issues, public.bim_element_boq_links, public.bim_element_schedule_links,
+  public.bim_issues, public.bim_issue_comments, public.bim_element_boq_links, public.bim_element_schedule_links,
   public.bim_progress_records from anon;
 
 create policy bim_models_select on public.bim_models for select to authenticated
@@ -212,6 +227,11 @@ with check (private.has_org_permission(organization_id,'bim.coordinate') and pri
 create policy bim_issues_update on public.bim_issues for update to authenticated
 using (private.has_org_permission(organization_id,'bim.coordinate') and private.can_access_project(project_id))
 with check (private.has_org_permission(organization_id,'bim.coordinate') and private.can_access_project(project_id));
+
+create policy bim_issue_comments_select on public.bim_issue_comments for select to authenticated
+using (private.has_org_permission(organization_id,'bim.view') and private.can_access_project(project_id));
+create policy bim_issue_comments_insert on public.bim_issue_comments for insert to authenticated
+with check (private.has_org_permission(organization_id,'bim.coordinate') and private.can_access_project(project_id) and created_by = (select auth.uid()));
 
 create policy bim_boq_links_select on public.bim_element_boq_links for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.has_org_permission(organization_id,'boq.view') and private.can_access_project(project_id)
@@ -258,6 +278,8 @@ for each row execute function private.capture_business_audit_event();
 create trigger bim_elements_business_audit after insert or update or delete on public.bim_elements
 for each row execute function private.capture_business_audit_event();
 create trigger bim_issues_business_audit after insert or update or delete on public.bim_issues
+for each row execute function private.capture_business_audit_event();
+create trigger bim_issue_comments_business_audit after insert or update or delete on public.bim_issue_comments
 for each row execute function private.capture_business_audit_event();
 create trigger bim_boq_links_business_audit after insert or update or delete on public.bim_element_boq_links
 for each row execute function private.capture_business_audit_event();
