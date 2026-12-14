@@ -235,13 +235,14 @@ grant insert on public.bim_models, public.bim_model_versions, public.bim_issues,
 
 -- Column-level updates preserve immutable tenant, project, model, source-file and author fields.
 grant update (current_version_id) on public.bim_models to authenticated;
-grant update (status, processing_status, preview_storage_path, processing_error, processed_at)
-  on public.bim_model_versions to authenticated;
+-- No authenticated update grant for processing state or derivative paths.
+-- A trusted server worker (service_role) owns these transitions.
 grant update (issue_type, title, description, severity, status, element_global_ids, viewpoint,
   bcf_topic_guid, due_date, external_author, external_created_at, external_assignee)
   on public.bim_issues to authenticated;
-grant update (mapping_status, quantity_basis, mapped_quantity, notes, approved_by)
+grant update (mapping_status, quantity_basis, mapped_quantity, notes)
   on public.bim_element_boq_links to authenticated;
+-- approved_by is set only by a trusted approval RPC, never by a browser client.
 grant update (planned_progress, actual_progress, quantity_installed, notes)
   on public.bim_progress_records to authenticated;
 
@@ -262,21 +263,17 @@ with check (private.has_org_permission(organization_id,'bim.upload') and private
   and uploaded_by = (select auth.uid()) and status = 'uploading'
   and processing_status = 'not_started' and preview_storage_path is null);
 drop policy if exists bim_versions_update on public.bim_model_versions;
+drop policy if exists bim_versions_process_update on public.bim_model_versions;
 
 -- Only the original uploader can complete/fail the initial source upload.
+-- Processing state, errors, timestamps and derivative paths are service-role only.
 create policy bim_versions_upload_finish on public.bim_model_versions for update to authenticated
 using (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id)
   and uploaded_by = (select auth.uid()) and status = 'uploading')
 with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id)
-  and uploaded_by = (select auth.uid()) and status in ('uploaded','upload_failed'));
-
--- Any authorised BIM uploader on the project may create/retry a derived Fragments copy.
--- The source upload metadata and uploaded_by remain immutable through column-level grants.
-create policy bim_versions_process_update on public.bim_model_versions for update to authenticated
-using (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id)
-  and status = 'uploaded')
-with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id)
-  and status = 'uploaded');
+  and uploaded_by = (select auth.uid()) and status in ('uploaded','upload_failed')
+  and processing_status = 'not_started' and preview_storage_path is null
+  and processed_at is null and processing_error is null);
 
 create policy bim_elements_select on public.bim_elements for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.can_access_project(project_id));
@@ -299,11 +296,15 @@ using (private.has_org_permission(organization_id,'bim.view') and private.has_or
   and exists (select 1 from public.boq_items b where b.id = boq_item_id and b.organization_id = organization_id and b.project_id = project_id));
 create policy bim_boq_links_insert on public.bim_element_boq_links for insert to authenticated
 with check (private.has_org_permission(organization_id,'bim.commercial') and private.has_org_permission(organization_id,'boq.view') and private.can_access_project(project_id)
-  and created_by = (select auth.uid()) and (approved_by is null or approved_by = (select auth.uid()))
+  and created_by = (select auth.uid()) and approved_by is null
+  and mapping_status in ('suggested','under_review')
   and exists (select 1 from public.boq_items b where b.id = boq_item_id and b.organization_id = organization_id and b.project_id = project_id));
+-- Approved mappings are immutable to authenticated clients. A dedicated approval RPC
+-- validates approver authority and sets approved_by atomically.
 create policy bim_boq_links_update on public.bim_element_boq_links for update to authenticated
-using (private.has_org_permission(organization_id,'bim.commercial') and private.has_org_permission(organization_id,'boq.view') and private.can_access_project(project_id))
+using (private.has_org_permission(organization_id,'bim.commercial') and private.has_org_permission(organization_id,'boq.view') and private.can_access_project(project_id) and mapping_status <> 'approved')
 with check (private.has_org_permission(organization_id,'bim.commercial') and private.has_org_permission(organization_id,'boq.view') and private.can_access_project(project_id)
+  and approved_by is null and mapping_status in ('suggested','under_review','rejected')
   and exists (select 1 from public.boq_items b where b.id = boq_item_id and b.organization_id = organization_id and b.project_id = project_id));
 
 create policy bim_schedule_links_select on public.bim_element_schedule_links for select to authenticated
@@ -372,8 +373,11 @@ with check (bucket_id = 'bim-models' and array_length(storage.foldername(name),1
       and v.project_id = ((storage.foldername(name))[2])::uuid
       and v.model_id = ((storage.foldername(name))[3])::uuid
       and v.id = ((storage.foldername(name))[4])::uuid
-      and ((v.storage_path = name and v.uploaded_by = (select auth.uid()) and v.status = 'uploading')
-        or (v.preview_storage_path = name and v.status = 'uploaded' and v.processing_status = 'processing')));
+      and v.storage_path = name
+      and v.uploaded_by = (select auth.uid())
+      and v.status = 'uploading'));
+-- No authenticated derivative upload policy. The trusted processor writes
+-- preview artifacts with service_role after verifying source hash and provenance.
 
 -- No authenticated delete policy: original IFC and derived revision artifacts are immutable.
 
