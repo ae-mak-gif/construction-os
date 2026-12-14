@@ -1,0 +1,96 @@
+# BuildFlow execution waves — 14 December 2026
+
+**Repository:** ae-mak-gif/construction-os  
+**Working branch:** feature/buildflow-bim-viewer  
+**Status:** Active implementation; not a release sign-off.
+
+This record tracks execution against the six delivery waves. Existing modules and data ownership are retained. Work is not marked complete merely because a page or table exists; connected workflows require authenticated end-to-end acceptance.
+
+## Wave 1 — Critical construction workflows
+
+| Workflow | Existing implementation baseline | Remaining execution / acceptance |
+|---|---|---|
+| CRM → project | Existing CRM and project pages; project records are shared through BuildFlowDataContext | Test accepted enquiry conversion, client/project association, membership and duplicate prevention in authenticated UAT. |
+| Project → tasks/schedule | Existing tasks and schedule_activities modules | Test task/activity ownership, dependencies, milestones, baseline and overdue reporting against one project. |
+| BOQ → procurement | Existing boq_items, purchase_requests, purchase_orders and purchase_order_items | Verify request-to-order traceability, approved BOQ references, order totals and receipt/fulfilment evidence. |
+| Procurement → inventory | Existing inventory_items and inventory_transactions modules | Verify only confirmed receipts/issues change stock; reconcile PO lines, stock movements and on-hand quantities. |
+| Finance → cost control | Existing invoices, payments, expenses, project_budgets and project_costs | Reconcile commitments, actuals, invoice balances and project forecast without a competing ledger. |
+| Site diaries → progress | Existing site_diaries, project_updates and schedule_activities | Validate the evidence-to-progress workflow and establish explicit activity/model links only through the approved schema. |
+| Risk/quality → management | Existing risks, quality_issues, inspections and safety records | Test due dates, ownership, corrective actions, escalation and dashboard/VEA source attribution. |
+| Client portal | Existing portal and explicit sharing controls | Run allowed/denied external-client tests; sharing stays disabled until those tests pass. |
+
+**Acceptance:** use the existing six-project UAT dataset and authorised role accounts. Record tester, role, commit, steps, expected/actual result and evidence. Synthetic records are not proof of real customer readiness.
+
+## Wave 2 — BIM
+
+### Implemented in this increment
+
+- Added `src/lib/bim/boqMapping.ts`, a deterministic review-only candidate generator.
+- Recognises a deliberately bounded unit dictionary for length, area, volume, mass, time and count.
+- Converts only within the same recognised measurement dimension.
+- Excludes unknown/missing units and unlike dimensions rather than guessing.
+- Uses source IFC class/name/quantity metadata and BOQ item code/description to generate ranked suggestions.
+- Added `BIMBOQMappingPreview` to show candidate BOQ links for the selected project's existing BOQ items.
+- Connected the preview in `BIMWorkspace`; it reads only the selected project's BOQ rows from the existing organisation-scoped data context.
+- The UI labels all results as suggestions and does not persist or approve mappings.
+- Added Node 24 built-in test coverage and a CI step for unit compatibility, unsupported units, no-match behaviour and BOQ immutability.
+
+### Still required
+
+1. Generate a proper timestamped migration from the reviewed schema through the Supabase CLI after environment isolation and migration-history reconciliation.
+2. Add immutable extraction-run provenance (source hash, parser/rules version, actor, timestamps, counts, warnings, partial/failure state and idempotency key).
+3. Persist element-level quantity evidence against the exact model version and extraction run.
+4. Implement the trusted server-side processor; reject browser-supplied quantities as authoritative.
+5. Run authenticated positive/negative RLS and private-storage tests.
+6. Add saved mapping proposals and reviewer/approver audit data.
+7. Add model-to-schedule and model-to-progress persistence, then link approved material needs to procurement/cost views.
+8. Test real IFC2x3/IFC4/IFC4.3 and BCF fixtures, browser memory and large-model performance.
+
+## Wave 3 — VEA
+
+- VEA is a single authenticated, organisation-scoped, read-only assistant.
+- Strict Deno validation, including `vea-chat`, passed in CI run #416 on commit `a737e2d`.
+- Specialist orchestration remains paused.
+- Still required: authenticated runtime tests for project visibility, financial summaries, tasks, risks, source attribution, prompt/data isolation and read-only behaviour. Resolve the previously recorded UAT-01 retrieval issue before specialist reactivation.
+
+## Wave 4 — External integrations
+
+- Reuse the existing integration manager and connection UI.
+- Test each configured integration in safe/test mode with controlled credentials and explicit failure handling.
+- Complete pilot-critical email, document, accounting and payment paths only where a provider account and configuration exist.
+- WhatsApp/SMS or other customer messaging must not be enabled for real recipients until sender identity, consent, templates and approval controls are verified.
+- n8n remains deferred and is not a release dependency.
+
+## Wave 5 — Release gates
+
+1. Full CI: Deno checks, mapping safety tests, ESLint, application TypeScript, production build and dependency audits.
+2. Preview: successful deployment of the latest code commit; Vercel build rate-limit failures are not accepted as deployment evidence.
+3. Authenticated UAT: core workflow scenarios for each internal role.
+4. Security: organisation/project isolation, RLS, storage, external-client denied-by-default and immutable source revisions.
+5. Data integrity: financial totals, BOQ calculations, procurement status and inventory transaction reconciliation.
+6. Regression: no breakage to previously accepted workflows.
+7. Performance: dashboard, data loading, viewer cold/warm load and model processing.
+8. Production readiness: reconcile Development/Production Supabase project refs and migration histories before a migration or deployment is considered.
+
+## Wave 6 — Pilot and commercial release
+
+- Confirm a small number of real construction pilot organisations and named role users.
+- Run the pilot charter, data preparation, onboarding and support playbook.
+- Demonstrate one real end-to-end project journey using customer-authorised records.
+- Capture feedback, defects, adoption and support effort.
+- Finalise pricing/packaging, legal/privacy documents and release decision.
+
+## Current external dependencies
+
+- Production Supabase URL/project reference is masked in the available Vercel environment response and has not been independently confirmed.
+- BIM schema is a review-only proposal; no BIM tables or bucket have been installed.
+- No trusted extraction worker is deployed.
+- Latest new Vercel Preview attempt was rate-limited; the earlier READY Preview does not contain all later code.
+- Authenticated role accounts and representative IFC/BCF fixtures are required for runtime acceptance.
+
+## Change record
+
+- No new repository, branch, Supabase project or Vercel project was created.
+- No migration, Edge Function deployment, PR merge or Production deployment was performed.
+- Draft PR #40 remains open and unmerged.
+- Client sharing remains disabled until external access acceptance.
