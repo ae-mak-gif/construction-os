@@ -50,7 +50,7 @@ Use representative, legally usable test fixtures: a small architectural IFC, a s
 | BIM-C08 | Create a design issue and discussion comment from a selected model element | Issue, element GlobalId, model version, author, status and comment history remain linked to the correct project. |
 | BIM-C09 | Inspect procurement impact | Model-derived requirements are proposed against existing procurement records; no duplicate procurement ledger is created. |
 | BIM-C10 | Inspect cost impact | Existing BuildFlow cost-control records remain the financial source of truth. |
-| BIM-C11 | Exchange a BCF issue package | Issue topics, viewpoints and comments round-trip without losing model/version references. (Deferred to the BCF increment.) |
+| BIM-C11 | Import BCF 2.1 and BCF 3.0 packages and export BCF 3.0 | Topics, GUIDs, viewpoints, selected IFC GlobalIds, comments and source author metadata round-trip without cross-project leakage or duplicate records. |
 
 ## Gate D — Pilot acceptance
 
