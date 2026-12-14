@@ -2,19 +2,19 @@
 
 **Principle:** BIM provides model-derived context to existing BuildFlow workflows. It does not create duplicate project, BOQ, procurement, finance or schedule ledgers.
 
-| BuildFlow capability | Existing source of truth | BIM extension | MVP acceptance |
+| BuildFlow capability | Existing source of truth | BIM extension | MVP acceptance | Delivery status |
 |---|---|---|---|
-| Organisation and access | Existing organisation membership, roles and RLS | BIM-specific permission keys and project-scoped policies | Gate A |
-| Projects | projects | Attach model register and disciplines to project | Gate A |
-| Documents | project_documents and existing private document storage | Link source IFC, derived Fragments, BCF and revision metadata; retain a separate private BIM bucket | Gate A/B |
-| BOQ and estimating | boq_items and existing estimate records | Element-to-BOQ mappings, extracted quantities and review status | Gate C |
-| Cost control | project_budgets, project_costs and existing finance records | Compare approved model-derived quantities with existing budget/cost records | Gate C |
-| Procurement | purchase_requests, purchase_orders, purchase_order_items and inventory records | Suggest materials/quantities and connect to existing procurement transactions | Gate C |
-| Schedule | schedule_activities and dependencies | Link model elements to activities and planned dates | Gate C |
-| Site progress | site_diaries and project_updates | Record model-linked physical progress with source and date | Gate C |
-| Risk and quality | risks, quality_issues, inspections and RFIs | Link issues and observations to model/version and element GlobalIds | Later MVP increment |
-| VEA | Existing executive orchestrator and specialist workflows | Read-only model, commercial and delivery analysis | Gate D |
-| Client portal | Existing client portal and explicit sharing rules | Later, explicitly shared model views only; no internal BIM permissions inherited | Separate security gate |
+| Organisation and access | Existing organisation membership, roles and RLS | BIM-specific permission keys and project-scoped policies | Gate A | SQL proposal prepared; dev migration and positive/negative RLS tests pending |
+| Projects | projects | Attach model register and disciplines to project | Gate A | Workspace and project-scoped register implemented in code; DB migration pending |
+| Documents | project_documents and existing private document storage | Link source IFC, derived Fragments, BCF and revision metadata; retain a separate private BIM bucket | Gate A/B | IFC upload/version UI and private derivative workflow implemented in code; storage policy not applied |
+| BOQ and estimating | boq_items and existing estimate records | Element-to-BOQ mappings, extracted quantities and review status | Gate C | Not yet implemented; next commercial integration package |
+| Cost control | project_budgets, project_costs and existing finance records | Compare approved model-derived quantities with existing budget/cost records | Gate C | Not yet implemented; depends on approved quantities and existing cost links |
+| Procurement | purchase_requests, purchase_orders, purchase_order_items and inventory records | Suggest materials/quantities and connect to existing procurement transactions | Gate C | Not yet implemented; follows BOQ/quantity mapping |
+| Schedule | schedule_activities and dependencies | Link model elements to activities and planned dates | Gate C | Not yet implemented |
+| Site progress | site_diaries and project_updates | Record model-linked physical progress with source and date | Gate C | Not yet implemented |
+| Risk and quality | risks, quality_issues, inspections and RFIs | Link issues and observations to model/version and element GlobalIds | Later MVP increment | BIM design issue register, status tracking and comments implemented in code; integration to existing quality/RFI ledgers pending |
+| VEA | Existing executive orchestrator and specialist workflows | Read-only model, commercial and delivery analysis | Gate D | Not yet implemented; follows trusted element/quantity extraction and cross-module links |
+| Client portal | Existing client portal and explicit sharing rules | Later, explicitly shared model views only; no internal BIM permissions inherited | Separate security gate | Deferred until internal BIM access tests pass |
 
 ## Data ownership rules
 
@@ -36,3 +36,20 @@
 - Fifth: procurement/cost impact analysis.
 - Sixth: BCF/IDS and VEA intelligence.
 - Later: client model sharing, advanced clash detection, 4D simulation and digital-twin functions.
+
+
+## Current implementation status — 14 December 2026
+
+- PR #39: BIM workspace, project-scoped model register, review-only schema proposal, integration register and acceptance tests.
+- PR #40: That Open Engine viewer prototype, IFC-to-Fragments conversion, private derivative path, model revision history, element property inspection, model-linked issue register/comments and native BCF import/export prototype.
+- Vercel Preview build: passed for the viewer/BCF branch; real browser rendering and BCF round-trip tests remain outstanding.
+- Supabase: no BIM migration, table, policy or storage bucket has been applied. The active BuildFlow Main project has no separate development branch yet.
+
+## Immediate next implementation gates
+
+1. Establish an authorised development database without incurring an unapproved recurring charge.
+2. Convert the reviewed schema proposal into a timestamped migration and apply it only to development.
+3. Run authenticated role/tenant isolation and private storage tests.
+4. Upload representative IFC2x3, IFC4 and IFC4.3 files; validate conversion, model selection, property inspection, derivative persistence and revision viewing.
+5. Validate BCF 2.1/3.0 import and BCF 3.0 export against external sample packages.
+6. Build trusted component/quantity extraction, then connect reviewed quantities to existing BOQ records.
