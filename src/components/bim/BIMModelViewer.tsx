@@ -12,9 +12,11 @@ type BIMModelViewerProps = {
   sourceUrl?: string;
   fragmentUrl?: string;
   onFragmentsReady?: (buffer: FragmentsBuffer) => Promise<void>;
+  onConversionStart?: () => Promise<void>;
+  onProcessingError?: (message: string) => Promise<void>;
 };
 
-export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsReady }: BIMModelViewerProps) {
+export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsReady, onConversionStart, onProcessingError }: BIMModelViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const readyCallbackRef = useRef(onFragmentsReady);
   const [status, setStatus] = useState('Preparing viewer…');
@@ -77,6 +79,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
           if (!response.ok) throw new Error('The original IFC file could not be downloaded.');
           const buffer = new Uint8Array(await response.arrayBuffer());
           if (disposed) return;
+          await onConversionStart?.();
           setStatus('Converting IFC geometry to Fragments…');
           const model = await loader.load(buffer, true, modelId);
           if (disposed) return;
@@ -125,7 +128,9 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
         canvas.addEventListener('click', clickHandler);
       } catch (initialiseError) {
         if (!disposed) {
-          setError(initialiseError instanceof Error ? initialiseError.message : 'The BIM viewer could not load this model.');
+          const message = initialiseError instanceof Error ? initialiseError.message : 'The BIM viewer could not load this model.';
+          setError(message);
+          if (sourceUrl && onProcessingError) await onProcessingError(message);
           setStatus('Viewer could not load the model.');
         }
       }
@@ -138,7 +143,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
       components?.dispose();
       container.replaceChildren();
     };
-  }, [modelName, sourceUrl, fragmentUrl]);
+  }, [modelName, sourceUrl, fragmentUrl, onConversionStart, onProcessingError]);
 
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
