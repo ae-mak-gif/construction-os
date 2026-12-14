@@ -103,3 +103,40 @@ This record tracks execution against the six delivery waves. Existing modules an
 - Project inventory allocation now counts net issues (issues less recorded returns) and excludes receipts into stock, preventing received stock from being misreported as issued to a project.
 - CI run #427 passed on commit `1cba0032f6e4cd84e12ccaa18659a8c411025424`: BIM-to-BOQ automated tests, Deno checks, ESLint, TypeScript, Vite production build and both dependency-security gates.
 - Authenticated browser UAT is still required for receipt, issue, insufficient-stock rejection, correct project allocation and role permissions.
+
+
+## Parallel execution update — 14 December 2026
+
+### Lane A — BIM processing trust boundary
+
+- Removed browser-side Fragments derivative upload and browser writes to processing status.
+- The viewer now signs and reads only the immutable IFC source. Geometry conversion and quantity preview remain session-local; they are not saved as trusted project data.
+- Hardened the review-only BIM schema proposal: authenticated users cannot update processing status, processing errors, processed timestamps or derivative paths; derivative storage writes are service-worker-only.
+- Tightened BIM-to-BOQ proposal policies: authenticated users can create/review suggestions, but cannot set `approved_by` or directly transition a mapping to approved.
+- Added a dedicated `approve_bim_boq_link` RPC design that checks authenticated user permission, project access and current mapping state, and writes only the mapping decision—not BOQ quantities or rates.
+
+### Lane B — BIM to schedule coordination
+
+- Added `src/lib/bim/scheduleMapping.ts`, a conservative description-based suggestion engine.
+- Added `BIMScheduleLinkPreview` in the BIM workspace, scoped to schedule activities belonging to the selected model's project.
+- Added automated tests for matching, unrelated descriptions, no-match cases and source-record immutability.
+- Added a CI step for the schedule-link safety tests.
+- The preview does not save schedule links or change programme dates, dependencies, status or progress.
+
+### Lane C — VEA executive context
+
+- VEA now includes purchase-order line items in its executive context, resolving them through purchase orders visible to the authenticated caller and the caller's authorised project IDs.
+- VEA now includes project calendar events in the compact context.
+- If no authorised projects are returned, purchase-order line items are fail-closed to an empty set rather than querying organisation-wide rows.
+- The VEA remains read-only, single-assistant and specialist orchestration remains paused.
+
+### Additional remaining work
+
+1. Implement and fixture-test the trusted IFC processor. The processor must hash the original source, verify parser/rules versions, write extraction manifests and measurements with service-role privileges, and never accept browser-supplied measurements as authoritative.
+2. Complete the extraction request queue worker and retry/idempotency handling.
+3. Add authenticated runtime tests for the new BIM approval RPC and schedule-link permissions.
+4. Complete persisted BIM-to-schedule and progress links after schema approval and migration.
+5. Add VEA authenticated runtime test coverage for project isolation, procurement line-item scoping, calendar context, missing-data language and read-only behaviour.
+6. Complete integrated end-to-end acceptance across Finance, Projects, Site and Procurement roles.
+
+**Current verification boundary:** the latest source commit is undergoing CI after these changes. The previous successful CI run #429 validates the prior implementation only; it does not validate the new local-only BIM viewer, schedule-link preview or VEA context changes. No migration, Edge Function deployment, PR merge or Production deployment has been performed.
