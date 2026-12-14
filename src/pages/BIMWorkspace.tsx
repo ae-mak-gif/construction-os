@@ -24,7 +24,7 @@ export function BIMWorkspace() {
   const [file, setFile] = useState<File | null>(null);
   const [revisionFile, setRevisionFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
-  const [schemaReady, setSchemaReady] = useState(true);
+  const [schemaReady, setSchemaReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
