@@ -31,7 +31,7 @@ async function groq(apiKey: string, messages: Array<{role:string;content:string}
 }
 const PROJECT_SCOPED_TABLES = new Set([
   "tasks","risks","schedule_activities","site_diaries","calendar_events",
-  "project_budgets","expenses","invoices","payments","purchase_requests",
+  "project_budgets","project_costs","finance_transactions","expenses","invoices","payments","purchase_requests",
   "purchase_orders","boq_items","project_updates","equipment_assignments",
   "quality_issues","inventory_transactions",
 ]);
@@ -68,6 +68,8 @@ const RECORD_FIELDS: Record<string, string[]> = {
   calendar_events: ["title","event_type","start_at","end_at","location"],
   project_updates: ["title","progress_percent","content"],
   project_budgets: ["description","budget_amount","committed_amount","actual_amount","forecast_amount"],
+  project_costs: ["cost_type","description","amount","cost_date","reference_type","reference_id"],
+  finance_transactions: ["transaction_type","amount","transaction_date","reference_type","reference_id","description"],
   expenses: ["expense_number","category","amount","expense_date","payment_status"],
   invoices: ["invoice_number","status","due_date","total_amount"],
   payments: ["payment_reference","amount","payment_date","status"],
