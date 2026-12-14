@@ -127,8 +127,7 @@ export async function extractBIMQuantityPreview(
     attributesDefault: true,
     relations: {
       IsDefinedBy: { attributes: true, relations: true },
-      HasAssociations: { attributes: true, relations: true },
-      ContainedInStructure: { attributes: true, relations: true },
+      DefinesOccurrence: { attributes: false, relations: false },
     },
     relationsDefault: { attributes: false, relations: false },
   };
