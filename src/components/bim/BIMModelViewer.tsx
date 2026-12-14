@@ -4,6 +4,7 @@ import type { BCFTopics, Viewpoints, World } from '@thatopen/components';
 import * as FRAGS from '@thatopen/fragments';
 import * as THREE from 'three';
 import fragmentsWorkerUrl from '@thatopen/fragments/worker?url';
+import { extractBIMQuantityPreview, type BIMQuantitySummary } from '@/lib/bim/ifcQuantities';
 
 type SelectedItem = Record<string, unknown>;
 type FragmentsBuffer = ArrayBuffer | Uint8Array;
@@ -19,13 +20,15 @@ type BIMModelViewerProps = {
   onElementSelected?: (item: SelectedItem | null) => void;
   authorEmail?: string;
   onBcfReady?: (runtime: BIMBCFRuntime | null) => void;
+  onModelSummary?: (summary: BIMQuantitySummary | null) => void;
 };
 
-export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsReady, onConversionStart, onProcessingError, onElementSelected, authorEmail, onBcfReady }: BIMModelViewerProps) {
+export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsReady, onConversionStart, onProcessingError, onElementSelected, authorEmail, onBcfReady, onModelSummary }: BIMModelViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const readyCallbackRef = useRef(onFragmentsReady);
   const elementCallbackRef = useRef(onElementSelected);
   const bcfCallbackRef = useRef(onBcfReady);
+  const summaryCallbackRef = useRef(onModelSummary);
   const [status, setStatus] = useState('Preparing viewer…');
   const [error, setError] = useState('');
   const [selectedItem, setSelectedItem] = useState<SelectedItem | null>(null);
@@ -34,6 +37,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
   useEffect(() => { readyCallbackRef.current = onFragmentsReady; }, [onFragmentsReady]);
   useEffect(() => { elementCallbackRef.current = onElementSelected; }, [onElementSelected]);
   useEffect(() => { bcfCallbackRef.current = onBcfReady; }, [onBcfReady]);
+  useEffect(() => { summaryCallbackRef.current = onModelSummary; }, [onModelSummary]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -43,6 +47,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
     let components: OBC.Components | null = null;
     let clickHandler: ((event: MouseEvent) => void) | null = null;
     let canvas: HTMLCanvasElement | null = null;
+    let loadedModel: FRAGS.FragmentsModel | null = null;
 
     const initialise = async () => {
       try {
@@ -92,6 +97,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
           const buffer = await response.arrayBuffer();
           if (disposed) return;
           await fragments.core.load(buffer, { modelId });
+          loadedModel = [...fragments.list.values()].find((candidate) => candidate.modelId === modelId) ?? null;
         } else if (sourceUrl) {
           setStatus('Preparing IFC conversion…');
           const loader = components.get(OBC.IfcLoader);
@@ -103,6 +109,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
           await onConversionStart?.();
           setStatus('Converting IFC geometry to Fragments…');
           const model = await loader.load(buffer, true, modelId);
+          loadedModel = model;
           if (disposed) return;
           const fragmentsBuffer = await model.getBuffer(false);
           if (readyCallbackRef.current) {
@@ -117,6 +124,17 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
         if (disposed) return;
         await fragments.core.update(true);
         setIsReady(true);
+        setStatus('Model loaded. Reading a bounded preview of IFC quantities…');
+        if (loadedModel) {
+          try {
+            const summary = await extractBIMQuantityPreview(loadedModel, (scanned, total) => {
+              if (!disposed) setStatus('Reading IFC quantities: ' + scanned.toLocaleString() + ' of ' + total.toLocaleString() + ' elements…');
+            });
+            if (!disposed) summaryCallbackRef.current?.(summary);
+          } catch (quantityError) {
+            if (!disposed) setError(quantityError instanceof Error ? 'The 3D model is ready, but its quantity preview could not be extracted: ' + quantityError.message : 'The 3D model is ready, but its quantity preview could not be extracted.');
+          }
+        }
         setStatus('Model loaded. Select an element to inspect its information.');
         canvas = world.renderer.three.domElement;
         clickHandler = async (event: MouseEvent) => {
@@ -166,6 +184,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
       disposed = true;
       if (canvas && clickHandler) canvas.removeEventListener('click', clickHandler);
       bcfCallbackRef.current?.(null);
+      summaryCallbackRef.current?.(null);
       components?.dispose();
       container.replaceChildren();
     };
