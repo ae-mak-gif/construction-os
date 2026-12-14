@@ -144,7 +144,7 @@ Every BIM-linked record must retain the following context where applicable:
 2. A foreign key or link must not permit a record from another organisation or project to be attached.
 3. Browser-side validation is for usability; RLS, constraints and server-side checks enforce access.
 4. No service-role key is shipped to the browser.
-5. Original IFC files and stored revision derivatives are immutable to ordinary authenticated users.
+5. Original IFC files and stored revision derivatives are immutable to ordinary authenticated users. Only the original uploader can complete/fail the initial source upload; any authorised BIM uploader in the same project may process a derivative.
 6. Model access uses private storage and short-lived signed URLs.
 7. External client access is separate and explicitly granted; no default model sharing.
 8. VEA is read-only and reports the exact source records/revisions used.
