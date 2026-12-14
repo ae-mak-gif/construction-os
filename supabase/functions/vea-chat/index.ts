@@ -33,7 +33,18 @@ async function readRows(client: any, table: string, organizationId: string, proj
   const hasProjectId = !["equipment", "inventory_items", "purchase_order_items", "suppliers", "staff"].includes(table);
   const selectedFields = Array.from(new Set(["id", "organization_id", ...(hasProjectId ? ["project_id"] : []), ...(RECORD_FIELDS[table] ?? ["name", "title", "status"])]));
   let query = client.from(table).select(selectedFields.join(",")).eq("organization_id", organizationId).limit(90);
-  if (projectIds.length && ["tasks","risks","schedule_activities","site_diaries","calendar_events","project_budgets","expenses","invoices","payments","purchase_requests","purchase_orders","boq_items","project_updates","equipment_assignments","quality_issues","inventory_transactions"].includes(table)) {
+
+  // Purchase-order lines do not carry project_id. Resolve them through the
+  // caller-visible purchase orders so VEA never mixes another project's lines
+  // into the selected organisation/project context.
+  if (table === "purchase_order_items" && projectIds.length) {
+    const { data: orders, error: orderError } = await client.from("purchase_orders")
+      .select("id").eq("organization_id", organizationId).in("project_id", projectIds).limit(90);
+    if (orderError) return { available: false, reason: "not returned by the caller's current permissions", records: [] };
+    const orderIds = (orders ?? []).map((order: any) => order.id).filter((id: unknown): id is string => typeof id === "string");
+    if (!orderIds.length) return { available: true, records: [] };
+    query = query.in("purchase_order_id", orderIds);
+  } else if (projectIds.length && ["tasks","risks","schedule_activities","site_diaries","calendar_events","project_budgets","expenses","invoices","payments","purchase_requests","purchase_orders","boq_items","project_updates","equipment_assignments","quality_issues","inventory_transactions"].includes(table)) {
     query = query.in("project_id", projectIds);
   }
   const { data, error } = await query;
@@ -54,7 +65,7 @@ const RECORD_FIELDS: Record<string, string[]> = {
   boq_items: ["item_code","description","quantity","unit","unit_rate","total_amount","status"],
   purchase_requests: ["request_number","description","status","required_date","estimated_amount"],
   purchase_orders: ["po_number","status","expected_delivery_date","total_amount"],
-  purchase_order_items: ["description","quantity","unit","unit_price","total_price"],
+  purchase_order_items: ["purchase_order_id","boq_item_id","description","quantity","unit","unit_price","total_price"],
   suppliers: ["name","supplier_code","status","payment_terms"],
   inventory_items: ["name","category","quantity_on_hand","reorder_level","unit_cost","status"],
   inventory_transactions: ["transaction_type","quantity","unit_cost","created_at"],
@@ -151,7 +162,7 @@ Deno.serve(async (request: Request) => {
     live_records: {},
     coverage_note: "Only records returned by authenticated organisation-scoped queries are included. Missing or empty data is not proof that no activity exists. No specialist-agent analysis has been run.",
   };
-  const contextTables = ["tasks","risks","schedule_activities","site_diaries","project_budgets","expenses","invoices","payments","purchase_requests","purchase_orders","boq_items","project_updates","equipment","equipment_assignments","staff","inventory_items","inventory_transactions","suppliers","quality_issues"];
+  const contextTables = ["tasks","risks","schedule_activities","site_diaries","calendar_events","project_budgets","expenses","invoices","payments","purchase_requests","purchase_orders","purchase_order_items","boq_items","project_updates","equipment","equipment_assignments","staff","inventory_items","inventory_transactions","suppliers","quality_issues"];
   for (const table of contextTables) {
     const source: any = extra[table];
     mainContext.live_records[table] = {
