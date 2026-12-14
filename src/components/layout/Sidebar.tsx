@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   Layers3,
+  Box,
   Users,
   UserCheck,
   FolderKanban,
@@ -39,6 +40,7 @@ export type PageKey =
   | 'cost-control'
   | 'project-registers'
   | 'project-documents'
+  | 'bim-workspace'
   | 'ops-boq'
   | 'ops-procurement'
   | 'ops-suppliers'
@@ -89,6 +91,11 @@ const navGroups: NavGroup[] = [
     label: 'Projects',
     icon: <FolderKanban size={18} />,
     items: [{ key: 'projects', label: 'All Projects', icon: <FolderKanban size={18} /> }],
+  },
+  {
+    label: 'Digital Construction',
+    icon: <Layers3 size={18} />,
+    items: [{ key: 'bim-workspace', label: 'BIM Workspace', icon: <Box size={18} /> }],
   },
   {
     label: 'Operations',
