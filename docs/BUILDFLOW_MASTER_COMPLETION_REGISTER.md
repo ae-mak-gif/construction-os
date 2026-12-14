@@ -195,3 +195,14 @@ At the start and end of each working day, and whenever the user asks for a progr
 - New acceptance cases BIM-C12–BIM-C18 cover rejection of browser-forged trusted data, provenance manifests, idempotency, cross-scope rejection, unit safety, no commercial side effects and revision re-review.
 - The 33 previously recorded strict Deno diagnostics in the paused VEA specialist-orchestration path remain separate from the current BuildFlow CI pass; do not re-enable specialist agents until that workstream is repaired and tested.
 - Next implementation sequence: trusted worker/schema contract after migration safety gates; then persisted extraction, human-reviewed BOQ mapping, schedule/progress links, cost/procurement visibility and read-only VEA insights. No live migration or Production change is authorised by this update.
+
+
+## VEA validation hardening — 14 December 2026
+
+- Removed unreachable, paused specialist orchestration code from the active `vea-chat` Edge Function. The supported runtime remains a single authenticated, read-only executive assistant; Project, Finance and Operations specialist agents remain paused until separately reimplemented and accepted.
+- Corrected the stale executive-context reference found by strict Deno validation.
+- Added `vea-chat/index.ts` to the existing CI Deno check command so the previously unvalidated Edge Function is now typechecked on every PR validation.
+- GitHub Actions CI run #416 passed all jobs: Deno checks (including VEA), ESLint, app TypeScript, Vite production build, production dependency audit and full-tree moderate-and-above audit.
+- Run #415 correctly caught the stale reference and failed before lint/build; the follow-up correction passed in run #416.
+- Vercel rate-limited the branch deployment request. The last successful frontend Preview remains READY on `96f264c`; the Edge Function-only changes are not part of that frontend deployment and were not deployed to Supabase.
+- Authenticated live VEA acceptance remains outstanding. No database migration, Supabase function deployment, PR merge or Production deployment was performed.
