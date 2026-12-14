@@ -51,3 +51,13 @@ Unavailable tables and empty tables must remain distinguishable.
 ## Release gate
 
 The code-level Deno check is necessary but not sufficient. VEA cannot be signed off until these scenarios pass against a Development deployment using real authenticated role sessions and at least two organisations with deliberately different project access. No Production deployment is implied by this plan.
+
+
+## Additional financial and project-scope checks
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| VEA-R17 | Read project costs and finance transactions | Records include project attribution and are scoped to the caller's authorised project IDs. |
+| VEA-R18 | Summarise expenses, invoices, payments, project costs and finance transactions together | VEA does not sum overlapping source ledgers. It distinguishes source records and only reconciles totals where unique references prove records are non-overlapping. |
+| VEA-R19 | Caller has no authorised project IDs | All project-scoped tables, including project costs, finance transactions, inventory transactions and purchase-order lines, return empty sets rather than organisation-wide records. |
+| VEA-R20 | Inspect purchase-order line context | Each line retains its purchase-order ID and BOQ item ID so it can be traced to the authorised project order. |
