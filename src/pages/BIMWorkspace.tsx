@@ -1,0 +1,142 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { AlertCircle, Box, FileBox, Info, Layers3, RefreshCw, Upload } from 'lucide-react';
+import { Card, CardBody, CardHeader } from '@/components/ui/Card';
+import { useAuth } from '@/context/AuthContext';
+import { useBuildFlowData } from '@/context/BuildFlowDataContext';
+import { supabase } from '@/lib/supabase';
+
+type Model = { id: string; project_id: string; model_name: string; discipline: string; status: string; current_version_id: string | null; source_application: string | null };
+type Version = { id: string; model_id: string; version_number: string; original_filename: string; file_size_bytes: number; status: string; processing_status: string };
+const maxFileBytes = 50 * 1024 * 1024;
+const sizeLabel = (bytes: number) => bytes < 1048576 ? Math.round(bytes / 1024) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB';
+
+export function BIMWorkspace() {
+  const { membership, user } = useAuth();
+  const { records } = useBuildFlowData();
+  const projects = useMemo(() => records.projects ?? [], [records.projects]);
+  const [models, setModels] = useState<Model[]>([]);
+  const [versions, setVersions] = useState<Version[]>([]);
+  const [projectId, setProjectId] = useState('');
+  const [modelName, setModelName] = useState('');
+  const [discipline, setDiscipline] = useState('architectural');
+  const [sourceApplication, setSourceApplication] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [schemaReady, setSchemaReady] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [selectedModelId, setSelectedModelId] = useState('');
+
+  const refresh = useCallback(async () => {
+    if (!membership?.organization_id) { setModels([]); setVersions([]); setLoading(false); return; }
+    setLoading(true);
+    const [m, v] = await Promise.all([
+      supabase.from('bim_models').select('id,project_id,model_name,discipline,status,current_version_id,source_application').eq('organization_id', membership.organization_id).order('created_at', { ascending: false }),
+      supabase.from('bim_model_versions').select('id,model_id,version_number,original_filename,file_size_bytes,status,processing_status').eq('organization_id', membership.organization_id).order('created_at', { ascending: false }),
+    ]);
+    if (m.error || v.error) {
+      const message = m.error?.message ?? v.error?.message ?? 'BIM records could not be loaded.';
+      const missing = /bim_models|bim_model_versions|does not exist|schema cache/i.test(message);
+      setSchemaReady(false);
+      setError(missing ? 'The BIM database foundation is prepared in the development branch but has not yet been installed. Upload is disabled until the reviewed schema and private storage bucket are authorised and applied.' : message);
+      setModels([]); setVersions([]);
+    } else {
+      setSchemaReady(true); setError('');
+      setModels((m.data ?? []) as Model[]); setVersions((v.data ?? []) as Version[]);
+    }
+    setLoading(false);
+  }, [membership?.organization_id]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setError(''); setNotice('');
+    if (!membership?.organization_id || !user?.id || !projectId || !modelName.trim() || !file) { setError('Complete the project, model name and IFC file fields.'); return; }
+    if (!file.name.toLowerCase().endsWith('.ifc') || file.size <= 0 || file.size > maxFileBytes) { setError('Choose a non-empty .ifc file no larger than 50 MB.'); return; }
+    setSaving(true);
+    try {
+      const { data: model, error: modelError } = await supabase.from('bim_models').insert({
+        organization_id: membership.organization_id, project_id: projectId, model_name: modelName.trim(),
+        discipline, source_application: sourceApplication.trim() || 'IFC exchange file', status: 'active', created_by: user.id,
+      }).select('id').single();
+      if (modelError || !model) throw new Error(modelError?.message ?? 'Could not register the model.');
+      const { data: version, error: versionError } = await supabase.from('bim_model_versions').insert({
+        organization_id: membership.organization_id, project_id: projectId, model_id: model.id,
+        version_number: '1', original_filename: file.name,
+        storage_path: membership.organization_id + '/' + projectId + '/' + model.id + '/pending/source.ifc',
+        mime_type: file.type || 'application/octet-stream', file_size_bytes: file.size,
+        status: 'uploading', processing_status: 'not_started', uploaded_by: user.id,
+      }).select('id').single();
+      if (versionError || !version) throw new Error(versionError?.message ?? 'Could not create the model version.');
+      const path = membership.organization_id + '/' + projectId + '/' + model.id + '/' + version.id + '/source.ifc';
+      const { error: pathError } = await supabase.from('bim_model_versions').update({ storage_path: path }).eq('id', version.id);
+      if (pathError) throw new Error(pathError.message);
+      const { error: uploadError } = await supabase.storage.from('bim-models').upload(path, file, { upsert: false, contentType: file.type || 'application/octet-stream' });
+      if (uploadError) {
+        await supabase.from('bim_model_versions').update({ status: 'upload_failed' }).eq('id', version.id);
+        throw new Error(uploadError.message);
+      }
+      const { error: updateVersionError } = await supabase.from('bim_model_versions').update({ status: 'uploaded', processing_status: 'not_started' }).eq('id', version.id);
+      if (updateVersionError) throw new Error(updateVersionError.message);
+      const { error: updateModelError } = await supabase.from('bim_models').update({ current_version_id: version.id }).eq('id', model.id);
+      if (updateModelError) throw new Error(updateModelError.message);
+      setModelName(''); setSourceApplication(''); setFile(null); setProjectId('');
+      setNotice('IFC source file uploaded and registered. The original file is preserved; model conversion and 3D viewing are the next processing increment.');
+      setSelectedModelId(model.id);
+      await refresh();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'The model could not be uploaded.'); await refresh(); }
+    finally { setSaving(false); }
+  };
+
+  const projectName = (id: string) => String(projects.find((project) => project.id === id)?.name ?? 'Project');
+  const selected = models.find((model) => model.id === selectedModelId);
+  const selectedVersions = versions.filter((version) => version.model_id === selectedModelId);
+  const totalBytes = versions.reduce((sum, version) => sum + Number(version.file_size_bytes || 0), 0);
+
+  return <div className="space-y-6">
+    <div className="rounded-2xl bg-gradient-to-r from-navy-900 to-navy-800 p-6 text-white">
+      <div className="flex items-center gap-2 text-brand-300 text-xs font-semibold uppercase tracking-wider"><Layers3 size={15} /> Digital construction</div>
+      <h2 className="mt-3 text-2xl font-bold">BIM workspace</h2>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-navy-200">Connect open IFC building models to BuildFlow projects, BOQs, cost control, procurement, schedules and site progress. BuildFlow complements specialist BIM authoring software; it does not replace it.</p>
+    </div>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <Stat label="Registered models" value={String(models.length)} icon={<Box size={19} />} />
+      <Stat label="Model revisions" value={String(versions.length)} icon={<FileBox size={19} />} />
+      <Stat label="Source storage" value={sizeLabel(totalBytes)} icon={<Layers3 size={19} />} />
+    </div>
+    {error && <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><AlertCircle size={18} /><p>{error}</p></div>}
+    {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+      <Card><CardHeader title="Project model register" subtitle="Organisation-scoped model records and revisions." action={<button type="button" onClick={() => void refresh()} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs"><RefreshCw size={14} /> Refresh</button>} /><CardBody className="p-0">
+        {loading ? <p className="p-8 text-center text-sm text-gray-500">Loading BIM register…</p> : models.length === 0 ? <div className="p-8 text-center"><Box size={30} className="mx-auto text-gray-300" /><p className="mt-3 text-sm font-semibold text-gray-700">No BIM models registered</p><p className="mt-1 text-xs text-gray-500">The first IFC model can be registered when the BIM schema is enabled.</p></div> :
+          <div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead className="bg-gray-50 text-xs uppercase text-gray-500"><tr><th className="px-4 py-3">Model</th><th className="px-4 py-3">Project</th><th className="px-4 py-3">Discipline</th><th className="px-4 py-3">Revision</th></tr></thead><tbody className="divide-y divide-gray-100">{models.map((model) => {
+            const latest = versions.find((version) => version.id === model.current_version_id) ?? versions.find((version) => version.model_id === model.id);
+            return <tr key={model.id} className={selectedModelId === model.id ? 'bg-blue-50' : ''}><td className="px-4 py-3"><button type="button" onClick={() => setSelectedModelId(model.id)} className="font-medium text-gray-800 hover:text-brand-700">{model.model_name}</button></td><td className="px-4 py-3 text-gray-600">{projectName(model.project_id)}</td><td className="px-4 py-3 capitalize text-gray-600">{model.discipline}</td><td className="px-4 py-3 text-gray-600">{latest?.version_number ?? '—'}</td></tr>;
+          })}</tbody></table></div>}
+      </CardBody></Card>
+      <Card><CardHeader title="Register an IFC model" subtitle="Initial upload limit: 50 MB per file." /><CardBody>
+        <form onSubmit={(event) => void submit(event)} className="space-y-4">
+          <Field label="Project"><select value={projectId} onChange={(event) => setProjectId(event.target.value)} disabled={!schemaReady || saving} required className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm"><option value="">Select a project</option>{projects.map((project) => <option key={project.id} value={project.id}>{String(project.name)}</option>)}</select></Field>
+          <Field label="Model name"><input value={modelName} onChange={(event) => setModelName(event.target.value)} disabled={!schemaReady || saving} required className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" placeholder="Main building – coordinated model" /></Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><Field label="Discipline"><select value={discipline} onChange={(event) => setDiscipline(event.target.value)} disabled={!schemaReady || saving} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm"><option value="architectural">Architectural</option><option value="structural">Structural</option><option value="mechanical">Mechanical</option><option value="electrical">Electrical</option><option value="plumbing">Plumbing</option><option value="civil">Civil / infrastructure</option><option value="federated">Federated</option><option value="other">Other</option></select></Field><Field label="Authoring application"><input value={sourceApplication} onChange={(event) => setSourceApplication(event.target.value)} disabled={!schemaReady || saving} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm" placeholder="Revit, Archicad, Tekla…" /></Field></div>
+          <Field label="IFC source file"><input type="file" accept=".ifc" disabled={!schemaReady || saving} onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-gray-700" />{file && <p className="mt-2 text-xs text-gray-500">{file.name} · {sizeLabel(file.size)}</p>}</Field>
+          <div className="flex items-start gap-2 rounded-lg bg-blue-50 p-3 text-xs leading-5 text-blue-800"><Info size={15} className="mt-0.5 shrink-0" /><p>IFC only in this first upload increment. IFCZIP and native authoring files are deferred. The browser checks file extension and size; Supabase policies independently enforce tenant and project access.</p></div>
+          <button type="submit" disabled={!schemaReady || saving || !projects.length} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"><Upload size={16} />{saving ? 'Uploading model…' : 'Register and upload IFC'}</button>
+        </form>
+      </CardBody></Card>
+    </div>
+    {selected && <Card><CardHeader title={selected.model_name} subtitle={projectName(selected.project_id)} /><CardBody className="space-y-4">
+      <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">3D model viewer — next implementation increment</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">That Open Engine is the selected viewer. The IFC-to-Fragments conversion and embedded viewer will be enabled after the package, worker and browser-memory tests pass.</p></div>
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Revision history</h4>
+      <div className="divide-y divide-gray-100 rounded-lg border border-gray-100">{selectedVersions.map((version) => <div key={version.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"><div><p className="font-medium text-gray-700">Revision {version.version_number}</p><p className="text-xs text-gray-400">{version.original_filename} · {sizeLabel(Number(version.file_size_bytes))}</p></div><span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">{version.status} · {version.processing_status}</span></div>)}</div>
+    </CardBody></Card>}
+  </div>;
+}
+
+function Stat({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
+  return <Card><CardBody className="flex items-center justify-between"><div><p className="text-xs font-medium uppercase tracking-wide text-gray-400">{label}</p><p className="mt-2 text-2xl font-bold text-gray-800">{value}</p></div><div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700">{icon}</div></CardBody></Card>;
+}
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="block space-y-1.5"><span className="text-xs font-semibold text-gray-600">{label}</span>{children}</label>;
+}

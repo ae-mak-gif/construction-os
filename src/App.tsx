@@ -51,6 +51,7 @@ const ProjectSchedule = lazy(() => import('@/pages/ProjectSchedule').then((modul
 const CostControl = lazy(() => import('@/pages/CostControl').then((module) => ({ default: module.CostControl })));
 const ConstructionRegisters = lazy(() => import('@/pages/ConstructionRegisters').then((module) => ({ default: module.ConstructionRegisters })));
 const ProjectDocuments = lazy(() => import('@/pages/ProjectDocuments').then((module) => ({ default: module.ProjectDocuments })));
+const BIMWorkspace = lazy(() => import('@/pages/BIMWorkspace').then((module) => ({ default: module.BIMWorkspace })));
 
 
 const pageTitles: Record<PageKey, string> = {
@@ -66,6 +67,7 @@ const pageTitles: Record<PageKey, string> = {
   'cost-control': 'Project Cost Control',
   'project-registers': 'Project Registers',
   'project-documents': 'Document Register',
+  'bim-workspace': 'BIM Workspace',
   'ops-boq': 'BOQ & Estimates',
   'ops-procurement': 'Procurement',
   'ops-suppliers': 'Suppliers',
@@ -192,6 +194,7 @@ function AppContent() {
           {page === 'cost-control' && <CostControl />}
           {page === 'project-registers' && <ConstructionRegisters />}
           {page === 'project-documents' && <ProjectDocuments />}
+          {page === 'bim-workspace' && <BIMWorkspace />}
           {page === 'ops-boq' && <BOQEstimates />}
           {page === 'ops-procurement' && <Procurement />}
           {page === 'ops-suppliers' && <Suppliers />}
