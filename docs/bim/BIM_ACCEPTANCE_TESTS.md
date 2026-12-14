@@ -124,3 +124,20 @@ The pilot passes only when the workflow uses real, permission-scoped project rec
 | BIM-C25 | Inspect the BOQ before and after preview generation | The preview creates no database records and does not change BOQ quantity, unit, rate, total or status. |
 
 **Current implementation boundary:** BIM-C19–C25 are implemented as a read-only UI and pure matching utility with automated safety tests. Persistent extraction manifests, element-level provenance, saved mapping proposals and authorised approval remain blocked on the reviewed schema and authenticated database acceptance.
+
+
+## Trusted processing and schedule-link preview — 14 December 2026
+
+| ID | Test | Expected result |
+|---|---|---|
+| BIM-C26 | Open an IFC source in the browser viewer | The source is converted in the current browser session only. No Fragments derivative is uploaded and no processing state is changed by the browser. |
+| BIM-C27 | Inspect the source IFC after browser preview | Original source object and version metadata remain unchanged and immutable. |
+| BIM-C28 | Inspect authenticated database privileges for processing fields | Authenticated users cannot update processing status, processing errors, processed timestamps or derivative storage paths. |
+| BIM-C29 | Inspect authenticated storage write policy | An authenticated user can upload only the original source object for a version they uploaded; derivative writes are reserved for the trusted service worker. |
+| BIM-C30 | Review the BIM-to-schedule panel | Candidate links use only schedule activities belonging to the selected model's project. |
+| BIM-C31 | Compare model and schedule descriptions | The preview ranks conservative textual matches and shows shared terms; unrelated descriptions do not produce a forced link. |
+| BIM-C32 | Inspect schedule after preview generation | No schedule activity dates, status, dependencies or progress values are changed. |
+| BIM-C33 | Inspect schedule candidate records | The preview creates no database records. Persisted links require migration, authenticated RLS tests and an approved user action. |
+| BIM-C34 | Attempt to approve a BIM-to-BOQ link using a normal browser update | Approval is denied; approved_by must be set by a dedicated authority-checked approval RPC. |
+
+**Current boundary:** the browser viewer is deliberately local-only for IFC conversion and quantity previews. A trusted processor still needs implementation, parser fixture tests, extraction provenance persistence and an authenticated service-role deployment. No database migration or Edge Function deployment has been performed.
