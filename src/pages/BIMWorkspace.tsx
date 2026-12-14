@@ -29,6 +29,7 @@ export function BIMWorkspace() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [selectedModelId, setSelectedModelId] = useState('');
+  const [selectedVersionId, setSelectedVersionId] = useState('');
   const [viewerSourceUrl, setViewerSourceUrl] = useState('');
   const [viewerFragmentUrl, setViewerFragmentUrl] = useState('');
 
@@ -86,6 +87,7 @@ export function BIMWorkspace() {
       setModelName(''); setSourceApplication(''); setFile(null); setProjectId('');
       setNotice('IFC source file uploaded and registered. Open the model below to prepare and save its optimised 3D representation.');
       setSelectedModelId(model.id);
+      setSelectedVersionId('');
       await refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'The model could not be uploaded.'); await refresh(); }
     finally { setSaving(false); }
@@ -94,7 +96,7 @@ export function BIMWorkspace() {
   const projectName = (id: string) => String(projects.find((project) => project.id === id)?.name ?? 'Project');
   const selected = models.find((model) => model.id === selectedModelId);
   const selectedVersions = versions.filter((version) => version.model_id === selectedModelId);
-  const selectedVersion = selected ? versions.find((version) => version.id === selected.current_version_id) ?? selectedVersions[0] : undefined;
+  const selectedVersion = selected ? versions.find((version) => version.id === selectedVersionId && version.model_id === selected.id) ?? versions.find((version) => version.id === selected.current_version_id) ?? selectedVersions[0] : undefined;
   const totalBytes = versions.reduce((sum, version) => sum + Number(version.file_size_bytes || 0), 0);
 
   const submitRevision = async (event: FormEvent<HTMLFormElement>) => {
@@ -123,6 +125,7 @@ export function BIMWorkspace() {
       const { error: currentError } = await supabase.from('bim_models').update({ current_version_id: versionId }).eq('id', selected.id);
       if (currentError) throw new Error(currentError.message);
       setRevisionFile(null);
+      setSelectedVersionId(versionId);
       setNotice('Revision ' + nextVersion + ' uploaded. The previous source revision remains preserved in the model history.');
       await refresh();
     } catch (cause) {
@@ -212,7 +215,7 @@ export function BIMWorkspace() {
         {loading ? <p className="p-8 text-center text-sm text-gray-500">Loading BIM register…</p> : models.length === 0 ? <div className="p-8 text-center"><Box size={30} className="mx-auto text-gray-300" /><p className="mt-3 text-sm font-semibold text-gray-700">No BIM models registered</p><p className="mt-1 text-xs text-gray-500">The first IFC model can be registered when the BIM schema is enabled.</p></div> :
           <div className="overflow-x-auto"><table className="min-w-full text-left text-sm"><thead className="bg-gray-50 text-xs uppercase text-gray-500"><tr><th className="px-4 py-3">Model</th><th className="px-4 py-3">Project</th><th className="px-4 py-3">Discipline</th><th className="px-4 py-3">Revision</th></tr></thead><tbody className="divide-y divide-gray-100">{models.map((model) => {
             const latest = versions.find((version) => version.id === model.current_version_id) ?? versions.find((version) => version.model_id === model.id);
-            return <tr key={model.id} className={selectedModelId === model.id ? 'bg-blue-50' : ''}><td className="px-4 py-3"><button type="button" onClick={() => setSelectedModelId(model.id)} className="font-medium text-gray-800 hover:text-brand-700">{model.model_name}</button></td><td className="px-4 py-3 text-gray-600">{projectName(model.project_id)}</td><td className="px-4 py-3 capitalize text-gray-600">{model.discipline}</td><td className="px-4 py-3 text-gray-600">{latest?.version_number ?? '—'}</td></tr>;
+            return <tr key={model.id} className={selectedModelId === model.id ? 'bg-blue-50' : ''}><td className="px-4 py-3"><button type="button" onClick={() => { setSelectedModelId(model.id); setSelectedVersionId(''); }} className="font-medium text-gray-800 hover:text-brand-700">{model.model_name}</button></td><td className="px-4 py-3 text-gray-600">{projectName(model.project_id)}</td><td className="px-4 py-3 capitalize text-gray-600">{model.discipline}</td><td className="px-4 py-3 text-gray-600">{latest?.version_number ?? '—'}</td></tr>;
           })}</tbody></table></div>}
       </CardBody></Card>
       <Card><CardHeader title="Register an IFC model" subtitle="Initial upload limit: 50 MB per file." /><CardBody>
@@ -235,7 +238,7 @@ export function BIMWorkspace() {
         <button type="submit" disabled={!schemaReady || saving || !revisionFile} className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"><Upload size={15} /> Upload revision</button>
       </form>
       <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Revision history</h4>
-      <div className="divide-y divide-gray-100 rounded-lg border border-gray-100">{selectedVersions.map((version) => <div key={version.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"><div><p className="font-medium text-gray-700">Revision {version.version_number}</p><p className="text-xs text-gray-400">{version.original_filename} · {sizeLabel(Number(version.file_size_bytes))}</p></div><span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">{version.status} · {version.processing_status}</span></div>)}</div>
+      <div className="divide-y divide-gray-100 rounded-lg border border-gray-100">{selectedVersions.map((version) => <div key={version.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"><div><p className="font-medium text-gray-700">Revision {version.version_number}{version.id === selected.current_version_id ? ' · Current' : ''}</p><p className="text-xs text-gray-400">{version.original_filename} · {sizeLabel(Number(version.file_size_bytes))}</p></div><div className="flex items-center gap-2"><span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">{version.status} · {version.processing_status}</span><button type="button" onClick={() => setSelectedVersionId(version.id)} className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">View</button></div></div>)}</div>
     </CardBody></Card>}
   </div>;
 }
