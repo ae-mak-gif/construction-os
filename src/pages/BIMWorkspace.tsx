@@ -145,9 +145,6 @@ export function BIMWorkspace() {
 
 
 
-  const orgIdForViewer = membership?.organization_id ?? '';
-  const selectedModelIdForViewer = selected?.id ?? '';
-  const selectedProjectIdForViewer = selected?.project_id ?? '';
   const selectedVersionIdForViewer = selectedVersion?.id ?? '';
   const selectedVersionStoragePath = selectedVersion?.storage_path ?? '';
   const selectedElementGlobalId = selectedElement?.GlobalId ?? selectedElement?.globalId ?? selectedElement?.GlobalID;
