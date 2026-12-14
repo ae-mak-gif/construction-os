@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { AlertCircle, Box, FileBox, Info, Layers3, RefreshCw, Upload } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
-import { BIMModelViewer, type BIMBCFRuntime } from '@/components/bim/BIMModelViewer';
+import type { BIMBCFRuntime } from '@/components/bim/BIMModelViewer';
 import { BIMIssuesPanel } from '@/components/bim/BIMIssuesPanel';
 import { BIMQuantitiesPreview } from '@/components/bim/BIMQuantitiesPreview';
 import type { BIMQuantitySummary } from '@/lib/bim/ifcQuantities';
@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 
 type Model = { id: string; project_id: string; model_name: string; discipline: string; status: string; current_version_id: string | null; source_application: string | null };
 type Version = { id: string; model_id: string; version_number: string; original_filename: string; storage_path: string; preview_storage_path: string | null; file_size_bytes: number; status: string; processing_status: string };
+const BIMModelViewer = lazy(() => import('@/components/bim/BIMModelViewer').then((module) => ({ default: module.BIMModelViewer })));
 const maxFileBytes = 50 * 1024 * 1024;
 const sizeLabel = (bytes: number) => bytes < 1048576 ? Math.round(bytes / 1024) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB';
 
@@ -254,7 +255,7 @@ export function BIMWorkspace() {
     </div>
     {selected && <Card><CardHeader title={selected.model_name} subtitle={projectName(selected.project_id)} /><CardBody className="space-y-4">
       {selectedVersion && (viewerSourceUrl || viewerFragmentUrl)
-        ? <BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} fragmentUrl={viewerFragmentUrl || undefined} onConversionStart={startConversion} onFragmentsReady={saveFragments} onProcessingError={failConversion} onElementSelected={handleElementSelected} authorEmail={user?.email ?? undefined} onBcfReady={handleBcfReady} onModelSummary={setQuantitySummary} />
+        ? <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-500">Loading the BIM viewer engine…</div>}><BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} fragmentUrl={viewerFragmentUrl || undefined} onConversionStart={startConversion} onFragmentsReady={saveFragments} onProcessingError={failConversion} onElementSelected={handleElementSelected} authorEmail={user?.email ?? undefined} onBcfReady={handleBcfReady} onModelSummary={setQuantitySummary} /></Suspense>
         : <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">Preparing secure model viewer…</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">BuildFlow creates a short-lived, project-authorised viewing link for the selected model revision.</p></div>}
       {quantitySummary && <BIMQuantitiesPreview summary={quantitySummary} />}
       {membership?.organization_id && user?.id && selectedVersion && <BIMIssuesPanel
