@@ -94,3 +94,12 @@ This record tracks execution against the six delivery waves. Existing modules an
 - No migration, Edge Function deployment, PR merge or Production deployment was performed.
 - Draft PR #40 remains open and unmerged.
 - Client sharing remains disabled until external access acceptance.
+
+
+### Inventory issue workflow increment — 14 December 2026
+
+- The inventory UI now supports both receipt into stock and issue to a selected project.
+- Project issues use the existing `record_inventory_transaction` RPC with a negative quantity delta. The database function locks the item, checks the caller's `inventory.update` permission, rejects insufficient stock and updates on-hand quantity plus the transaction ledger atomically.
+- Project inventory allocation now counts net issues (issues less recorded returns) and excludes receipts into stock, preventing received stock from being misreported as issued to a project.
+- CI run #427 passed on commit `1cba0032f6e4cd84e12ccaa18659a8c411025424`: BIM-to-BOQ automated tests, Deno checks, ESLint, TypeScript, Vite production build and both dependency-security gates.
+- Authenticated browser UAT is still required for receipt, issue, insufficient-stock rejection, correct project allocation and role permissions.
