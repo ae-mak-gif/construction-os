@@ -36,6 +36,7 @@
 - Private signed model viewing URLs and derivative persistence workflow.
 - Model component selection and IFC property inspection.
 - Bounded browser-side IFC quantity preview (10,000-element cap, batched reads, class counts and sample Qto values); explicitly preview-only with no BOQ/cost/procurement writes.
+- Lazy-load the heavy 3D viewer separately so opening the BIM register does not eagerly download the viewer engine.
 - Model-linked design issue register and comments.
 - BCF 2.1/3.0 import and BCF 3.0 export prototype.
 - BIM schema proposal, integration register, acceptance tests and third-party notices.
