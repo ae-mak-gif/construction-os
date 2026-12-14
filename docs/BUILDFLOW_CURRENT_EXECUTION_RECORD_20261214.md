@@ -39,7 +39,7 @@
 - Model-linked design issue register and comments.
 - BCF 2.1/3.0 import and BCF 3.0 export prototype.
 - BIM schema proposal, integration register, acceptance tests and third-party notices.
-- Vercel Preview builds passed on the previously checked BIM viewer commit; the latest documentation/schema corrections require their own CI/Preview result.
+- Existing BIM branches now have branch-scoped Preview Supabase URL and publishable-key configuration pointing to BuildFlow Main. Latest CI/Preview is being re-run after the quantity preview and configuration updates.
 
 ### Schema proposal corrections completed in code
 
