@@ -69,6 +69,7 @@ The full additive SQL proposal is in docs/bim/BIM_SCHEMA_PROPOSAL.sql. It covers
 - bim_model_versions
 - bim_elements
 - bim_issues
+- bim_issue_comments
 - bim_element_boq_links
 - bim_element_schedule_links
 - bim_progress_records
