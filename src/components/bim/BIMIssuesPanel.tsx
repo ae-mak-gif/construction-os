@@ -15,6 +15,9 @@ type Issue = {
   due_date: string | null;
   created_at: string;
   bcf_topic_guid: string | null;
+  external_author: string | null;
+  external_created_at: string | null;
+  external_assignee: string | null;
 };
 type IssueComment = {
   id: string;
@@ -31,7 +34,8 @@ type BcfCommentLike = { guid?: string; comment?: string; author?: string; date?:
 type BcfViewpointLike = { guid: string; selectionComponents: Set<string> };
 type BcfTopicLike = {
   guid: string; title: string; description?: string; type: string; priority?: string; status: string;
-  dueDate?: string | Date; viewpoints: Set<string>; comments: { values: () => Iterable<BcfCommentLike> };
+  dueDate?: string | Date; creationDate?: string | Date; creationAuthor?: string; assignedTo?: string;
+  viewpoints: Set<string>; comments: { values: () => Iterable<BcfCommentLike> };
 };
 
 type BIMIssuesPanelProps = {
@@ -65,7 +69,7 @@ export function BIMIssuesPanel({ organizationId, projectId, modelId, modelVersio
   const loadIssues = useCallback(async () => {
     setLoading(true);
     const { data, error: queryError } = await supabase.from('bim_issues')
-      .select('id,issue_type,title,description,severity,status,element_global_ids,due_date,created_at,bcf_topic_guid')
+      .select('id,issue_type,title,description,severity,status,element_global_ids,due_date,created_at,bcf_topic_guid,external_author,external_created_at,external_assignee')
       .eq('organization_id', organizationId).eq('project_id', projectId).eq('model_id', modelId)
       .order('created_at', { ascending: false });
     if (queryError) { setError(queryError.message); setIssues([]); }
@@ -154,6 +158,7 @@ export function BIMIssuesPanel({ organizationId, projectId, modelId, modelVersio
           priority: issue.severity === 'critical' ? 'Critical' : issue.severity === 'high' ? 'Major' : issue.severity === 'low' ? 'Minor' : 'Normal',
           status: issue.status === 'in_review' ? 'In Review' : issue.status === 'resolved' ? 'Resolved' : issue.status === 'closed' ? 'Closed' : 'Open',
           stage: 'Construction',
+          assignedTo: issue.external_assignee ?? undefined,
           labels: new Set(['BuildFlow', issue.issue_type]),
         });
         if (issue.element_global_ids?.length) {
@@ -164,9 +169,15 @@ export function BIMIssuesPanel({ organizationId, projectId, modelId, modelVersio
           topic.viewpoints.add(viewpoint.guid);
         }
         const { data: issueComments, error: commentsError } = await supabase.from('bim_issue_comments')
-          .select('comment_text').eq('organization_id', organizationId).eq('project_id', projectId).eq('issue_id', issue.id);
+          .select('comment_text,bcf_comment_guid,external_author,external_created_at').eq('organization_id', organizationId).eq('project_id', projectId).eq('issue_id', issue.id);
         if (commentsError) throw new Error(commentsError.message);
-        for (const comment of issueComments ?? []) topic.createComment(comment.comment_text);
+        for (const comment of issueComments ?? []) {
+          const exportedComment = topic.createComment(comment.comment_text);
+          const mutableComment = exportedComment as unknown as { guid?: string; author?: string; date?: Date };
+          if (comment.bcf_comment_guid) mutableComment.guid = comment.bcf_comment_guid;
+          if (comment.external_author) mutableComment.author = comment.external_author;
+          if (comment.external_created_at) mutableComment.date = new Date(comment.external_created_at);
+        }
         const { error: updateError } = await supabase.from('bim_issues').update({ bcf_topic_guid: topic.guid })
           .eq('id', issue.id).eq('organization_id', organizationId).eq('project_id', projectId);
         if (updateError) throw new Error(updateError.message);
@@ -202,6 +213,7 @@ export function BIMIssuesPanel({ organizationId, projectId, modelId, modelVersio
         const priority = (topic.priority ?? '').toLowerCase();
         const status = topic.status.toLowerCase();
         const dueDate = topic.dueDate ? new Date(topic.dueDate).toISOString().slice(0, 10) : null;
+        const externalCreatedAt = topic.creationDate ? new Date(topic.creationDate).toISOString() : null;
         const payload = {
           organization_id: organizationId, project_id: projectId, model_id: modelId, model_version_id: modelVersionId,
           issue_type: type.includes('clash') ? 'clash' : type.includes('coordination') ? 'coordination' : type.includes('rfi') ? 'rfi' : type.includes('other') ? 'other' : 'design_query',
@@ -209,7 +221,9 @@ export function BIMIssuesPanel({ organizationId, projectId, modelId, modelVersio
           severity: priority.includes('critical') || priority.includes('blocker') ? 'critical' : priority.includes('major') || priority.includes('high') ? 'high' : priority.includes('minor') || priority.includes('low') ? 'low' : 'medium',
           status: status.includes('closed') ? 'closed' : status.includes('resolved') || status.includes('done') ? 'resolved' : status.includes('review') || status.includes('progress') ? 'in_review' : 'open',
           element_global_ids: elementGlobalIds, viewpoint: { bcf_viewpoint_guids: Array.from(viewpointGuids), element_global_ids: elementGlobalIds },
-          bcf_topic_guid: topic.guid, due_date: dueDate, created_by: userId,
+          bcf_topic_guid: topic.guid, due_date: dueDate,
+          external_author: topic.creationAuthor ?? null, external_created_at: externalCreatedAt,
+          external_assignee: topic.assignedTo ?? null,
         };
         const { data: existing, error: lookupError } = await supabase.from('bim_issues').select('id')
           .eq('organization_id', organizationId).eq('project_id', projectId).eq('bcf_topic_guid', topic.guid).maybeSingle();
@@ -219,7 +233,7 @@ export function BIMIssuesPanel({ organizationId, projectId, modelId, modelVersio
           const { error: updateError } = await supabase.from('bim_issues').update(payload).eq('id', existing.id);
           if (updateError) throw new Error(updateError.message);
         } else {
-          const { data: created, error: insertError } = await supabase.from('bim_issues').insert(payload).select('id').single();
+          const { data: created, error: insertError } = await supabase.from('bim_issues').insert({ ...payload, created_by: userId }).select('id').single();
           if (insertError || !created) throw new Error(insertError?.message ?? 'Could not import a BCF topic.');
           issueId = created.id;
         }
