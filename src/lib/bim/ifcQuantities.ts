@@ -143,7 +143,9 @@ export async function extractBIMQuantityPreview(
       const localId = batch[index];
       const record = row as Record<string, unknown>;
       const ifcClass = classById.get(localId) ?? 'IFC element';
-      const globalId = guids[index] ?? textValue(record.GlobalId) ?? '';
+      // Fragments normally supplies GUIDs separately; retain the IFC attribute
+      // as a real fallback when a GUID lookup is missing or incomplete.
+      const globalId = guids[index] || textValue(record.GlobalId);
       const elementName = textValue(record.Name) || ifcClass;
       const quantitySets: Array<{ name: string; values: QuantityValue[] }> = [];
       collectQuantitySets(record, quantitySets);
