@@ -216,7 +216,9 @@ using (private.has_org_permission(organization_id,'bim.manage') and private.can_
 create policy bim_versions_select on public.bim_model_versions for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.can_access_project(project_id));
 create policy bim_versions_insert on public.bim_model_versions for insert to authenticated
-with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()));
+with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id)
+  and uploaded_by = (select auth.uid()) and status = 'uploading'
+  and processing_status = 'not_started' and preview_storage_path is null);
 create policy bim_versions_update on public.bim_model_versions for update to authenticated
 using (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()) and status in ('uploading','uploaded'))
 with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()) and status in ('uploading','uploaded','upload_failed'));
