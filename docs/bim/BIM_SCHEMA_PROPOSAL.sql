@@ -13,7 +13,7 @@ create table if not exists public.bim_models (
   source_application text,
   status text not null default 'active' check (status in ('active','archived')),
   current_version_id uuid,
-  created_by uuid references auth.users(id) on delete set null,
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (id, organization_id, project_id),
@@ -36,7 +36,7 @@ create table if not exists public.bim_model_versions (
   processing_status text not null default 'not_started' check (processing_status in ('not_started','queued','processing','ready','failed')),
   element_count integer,
   processing_error text,
-  uploaded_by uuid references auth.users(id) on delete set null,
+  uploaded_by uuid references auth.users(id) on delete set null default auth.uid(),
   processed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -138,7 +138,7 @@ create table if not exists public.bim_progress_records (
   actual_progress numeric(5,2) not null default 0 check (actual_progress between 0 and 100),
   quantity_installed numeric(18,4),
   notes text,
-  recorded_by uuid references auth.users(id) on delete set null,
+  recorded_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
   unique (element_id, as_of_date),
   foreign key (element_id, organization_id, project_id)
@@ -187,7 +187,7 @@ revoke all on public.bim_models, public.bim_model_versions, public.bim_elements,
 create policy bim_models_select on public.bim_models for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.can_access_project(project_id));
 create policy bim_models_insert on public.bim_models for insert to authenticated
-with check (private.has_org_permission(organization_id,'bim.manage') and private.can_access_project(project_id));
+with check (private.has_org_permission(organization_id,'bim.manage') and private.can_access_project(project_id) and created_by = (select auth.uid()));
 create policy bim_models_update on public.bim_models for update to authenticated
 using (private.has_org_permission(organization_id,'bim.manage') and private.can_access_project(project_id))
 with check (private.has_org_permission(organization_id,'bim.manage') and private.can_access_project(project_id));
@@ -199,8 +199,8 @@ using (private.has_org_permission(organization_id,'bim.view') and private.can_ac
 create policy bim_versions_insert on public.bim_model_versions for insert to authenticated
 with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()));
 create policy bim_versions_update on public.bim_model_versions for update to authenticated
-using (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()))
-with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()));
+using (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()) and status = 'uploading')
+with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()) and status in ('uploading','uploaded','upload_failed'));
 
 create policy bim_elements_select on public.bim_elements for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.can_access_project(project_id));
@@ -208,13 +208,14 @@ using (private.has_org_permission(organization_id,'bim.view') and private.can_ac
 create policy bim_issues_select on public.bim_issues for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.can_access_project(project_id));
 create policy bim_issues_insert on public.bim_issues for insert to authenticated
-with check (private.has_org_permission(organization_id,'bim.coordinate') and private.can_access_project(project_id));
+with check (private.has_org_permission(organization_id,'bim.coordinate') and private.can_access_project(project_id) and created_by = (select auth.uid()));
 create policy bim_issues_update on public.bim_issues for update to authenticated
 using (private.has_org_permission(organization_id,'bim.coordinate') and private.can_access_project(project_id))
 with check (private.has_org_permission(organization_id,'bim.coordinate') and private.can_access_project(project_id));
 
 create policy bim_boq_links_select on public.bim_element_boq_links for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.has_org_permission(organization_id,'boq.view') and private.can_access_project(project_id)
+  and created_by = (select auth.uid()) and (approved_by is null or approved_by = (select auth.uid()))
   and exists (select 1 from public.boq_items b where b.id = boq_item_id and b.organization_id = organization_id and b.project_id = project_id));
 create policy bim_boq_links_insert on public.bim_element_boq_links for insert to authenticated
 with check (private.has_org_permission(organization_id,'bim.commercial') and private.has_org_permission(organization_id,'boq.view') and private.can_access_project(project_id)
@@ -226,6 +227,7 @@ with check (private.has_org_permission(organization_id,'bim.commercial') and pri
 
 create policy bim_schedule_links_select on public.bim_element_schedule_links for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.has_org_permission(organization_id,'schedule.view') and private.can_access_project(project_id)
+  and created_by = (select auth.uid())
   and exists (select 1 from public.schedule_activities a where a.id = schedule_activity_id and a.organization_id = organization_id and a.project_id = project_id));
 create policy bim_schedule_links_insert on public.bim_element_schedule_links for insert to authenticated
 with check (private.has_org_permission(organization_id,'bim.manage') and private.has_org_permission(organization_id,'schedule.view') and private.can_access_project(project_id)
