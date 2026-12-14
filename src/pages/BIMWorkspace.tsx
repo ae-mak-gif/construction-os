@@ -38,7 +38,7 @@ export function BIMWorkspace() {
     if (m.error || v.error) {
       const message = m.error?.message ?? v.error?.message ?? 'BIM records could not be loaded.';
       const missing = /bim_models|bim_model_versions|does not exist|schema cache/i.test(message);
-      setSchemaReady(!missing);
+      setSchemaReady(false);
       setError(missing ? 'The BIM database foundation is prepared in the development branch but has not yet been installed. Upload is disabled until the reviewed schema and private storage bucket are authorised and applied.' : message);
       setModels([]); setVersions([]);
     } else {
@@ -77,12 +77,13 @@ export function BIMWorkspace() {
         await supabase.from('bim_model_versions').update({ status: 'upload_failed' }).eq('id', version.id);
         throw new Error(uploadError.message);
       }
-      const { error: updateVersionError } = await supabase.from('bim_model_versions').update({ status: 'uploaded', processing_status: 'queued' }).eq('id', version.id);
+      const { error: updateVersionError } = await supabase.from('bim_model_versions').update({ status: 'uploaded', processing_status: 'not_started' }).eq('id', version.id);
       if (updateVersionError) throw new Error(updateVersionError.message);
       const { error: updateModelError } = await supabase.from('bim_models').update({ current_version_id: version.id }).eq('id', model.id);
       if (updateModelError) throw new Error(updateModelError.message);
       setModelName(''); setSourceApplication(''); setFile(null); setProjectId('');
       setNotice('IFC source file uploaded and registered. The original file is preserved; model conversion and 3D viewing are the next processing increment.');
+      setSelectedModelId(model.id);
       await refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'The model could not be uploaded.'); await refresh(); }
     finally { setSaving(false); }
