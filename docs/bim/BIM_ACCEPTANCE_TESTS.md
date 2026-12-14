@@ -92,3 +92,5 @@ The pilot passes only when the workflow uses real, permission-scoped project rec
 
 | BIM-A20 | User A uploads an IFC model; authorised User B with bim.view and bim.upload opens it and generates the reusable Fragments derivative | User B can process and save the derivative within the same project; the original uploader and source-file metadata remain immutable. |
 | BIM-A21 | User C has bim.view but not bim.upload and opens a source IFC without a saved derivative | User C can still view the source in the browser; derivative persistence is denied and the UI reports that the reusable copy could not be saved. |
+
+| BIM-A22 | A second authorised BIM uploader attempts to mark another user's initial upload as upload_failed | The database rejects the state change; only the original uploader can complete or fail the initial source upload. |
