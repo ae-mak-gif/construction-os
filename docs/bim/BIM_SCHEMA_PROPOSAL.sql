@@ -179,7 +179,7 @@ select r.organization_id, r.id, p.permission_key,
   end
 from public.roles r
 cross join (values ('bim.view'),('bim.manage'),('bim.upload'),('bim.coordinate'),('bim.commercial'),('bim.progress')) as p(permission_key)
-on conflict (organization_id, role_id, permission_key)
+on conflict (role_id, permission_key)
 do update set allowed = excluded.allowed, updated_at = now();
 
 alter table public.bim_models enable row level security;
