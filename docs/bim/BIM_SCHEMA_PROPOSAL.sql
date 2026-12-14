@@ -87,7 +87,7 @@ create table if not exists public.bim_issues (
   bcf_topic_guid text,
   assigned_to uuid references auth.users(id) on delete set null,
   due_date date,
-  created_by uuid references auth.users(id) on delete set null,
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
   resolved_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -107,7 +107,7 @@ create table if not exists public.bim_element_boq_links (
   quantity_basis text,
   mapped_quantity numeric(18,4),
   notes text,
-  created_by uuid references auth.users(id) on delete set null,
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
   approved_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -122,7 +122,7 @@ create table if not exists public.bim_element_schedule_links (
   element_id uuid not null,
   schedule_activity_id uuid not null references public.schedule_activities(id) on delete restrict,
   relationship_type text not null default 'constructs' check (relationship_type in ('constructs','installs','inspects','other')),
-  created_by uuid references auth.users(id) on delete set null,
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
   foreign key (element_id, organization_id, project_id)
     references public.bim_elements(id, organization_id, project_id) on delete cascade
@@ -215,10 +215,10 @@ with check (private.has_org_permission(organization_id,'bim.coordinate') and pri
 
 create policy bim_boq_links_select on public.bim_element_boq_links for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.has_org_permission(organization_id,'boq.view') and private.can_access_project(project_id)
-  and created_by = (select auth.uid()) and (approved_by is null or approved_by = (select auth.uid()))
   and exists (select 1 from public.boq_items b where b.id = boq_item_id and b.organization_id = organization_id and b.project_id = project_id));
 create policy bim_boq_links_insert on public.bim_element_boq_links for insert to authenticated
 with check (private.has_org_permission(organization_id,'bim.commercial') and private.has_org_permission(organization_id,'boq.view') and private.can_access_project(project_id)
+  and created_by = (select auth.uid()) and (approved_by is null or approved_by = (select auth.uid()))
   and exists (select 1 from public.boq_items b where b.id = boq_item_id and b.organization_id = organization_id and b.project_id = project_id));
 create policy bim_boq_links_update on public.bim_element_boq_links for update to authenticated
 using (private.has_org_permission(organization_id,'bim.commercial') and private.has_org_permission(organization_id,'boq.view') and private.can_access_project(project_id))
@@ -231,6 +231,7 @@ using (private.has_org_permission(organization_id,'bim.view') and private.has_or
   and exists (select 1 from public.schedule_activities a where a.id = schedule_activity_id and a.organization_id = organization_id and a.project_id = project_id));
 create policy bim_schedule_links_insert on public.bim_element_schedule_links for insert to authenticated
 with check (private.has_org_permission(organization_id,'bim.manage') and private.has_org_permission(organization_id,'schedule.view') and private.can_access_project(project_id)
+  and created_by = (select auth.uid())
   and exists (select 1 from public.schedule_activities a where a.id = schedule_activity_id and a.organization_id = organization_id and a.project_id = project_id));
 
 create policy bim_progress_select on public.bim_progress_records for select to authenticated
