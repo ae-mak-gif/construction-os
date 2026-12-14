@@ -149,8 +149,6 @@ export function BIMWorkspace() {
   const selectedProjectIdForViewer = selected?.project_id ?? '';
   const selectedVersionIdForViewer = selectedVersion?.id ?? '';
   const selectedVersionStoragePath = selectedVersion?.storage_path ?? '';
-  const selectedVersionPreviewPath = selectedVersion?.preview_storage_path ?? null;
-  const selectedVersionProcessingStatus = selectedVersion?.processing_status ?? '';
   const selectedElementGlobalId = selectedElement?.GlobalId ?? selectedElement?.globalId ?? selectedElement?.GlobalID;
   const selectedElementName = selectedElement?.Name ?? selectedElement?.name;
   const selectedElementForIssues = selectedElementGlobalId ? { globalId: String(selectedElementGlobalId), name: selectedElementName ? String(selectedElementName) : undefined } : null;
@@ -165,8 +163,9 @@ export function BIMWorkspace() {
       if (!selectedVersionIdForViewer || !selectedVersionStoragePath) {
         setViewerSourceUrl(''); setViewerFragmentUrl(''); return;
       }
-      const useFragments = selectedVersionProcessingStatus === 'ready' && !!selectedVersionPreviewPath;
-      const path = useFragments ? selectedVersionPreviewPath! : selectedVersionStoragePath;
+      // Only the immutable IFC source is used until a trusted server-side processor
+      // can attest the derivative and its extraction provenance.
+      const path = selectedVersionStoragePath;
       const { data, error: signedUrlError } = await supabase.storage.from('bim-models').createSignedUrl(path, 3600);
       if (cancelled) return;
       if (signedUrlError || !data?.signedUrl) {
@@ -174,53 +173,12 @@ export function BIMWorkspace() {
         setError(signedUrlError?.message ?? 'A secure model viewing link could not be created.');
         return;
       }
-      setViewerSourceUrl(useFragments ? '' : data.signedUrl);
-      setViewerFragmentUrl(useFragments ? data.signedUrl : '');
+      setViewerSourceUrl(data.signedUrl);
+      setViewerFragmentUrl('');
     };
     void loadSecureModelUrl();
     return () => { cancelled = true; };
-  }, [selectedVersionIdForViewer, selectedVersionStoragePath, selectedVersionPreviewPath, selectedVersionProcessingStatus]);
-
-  const startConversion = useCallback(async () => {
-    if (!orgIdForViewer || !selectedProjectIdForViewer || !selectedModelIdForViewer || !selectedVersionIdForViewer) return;
-    const path = orgIdForViewer + '/' + selectedProjectIdForViewer + '/' + selectedModelIdForViewer + '/' + selectedVersionIdForViewer + '/model.frag';
-    const { error: updateError } = await supabase.from('bim_model_versions')
-      .update({ preview_storage_path: path, processing_status: 'processing', processing_error: null })
-      .eq('id', selectedVersionIdForViewer);
-    if (updateError) throw new Error(updateError.message);
-  }, [orgIdForViewer, selectedProjectIdForViewer, selectedModelIdForViewer, selectedVersionIdForViewer]);
-
-  const saveFragments = useCallback(async (buffer: ArrayBuffer | Uint8Array) => {
-    if (!orgIdForViewer || !selectedProjectIdForViewer || !selectedModelIdForViewer || !selectedVersionIdForViewer) return;
-    const path = orgIdForViewer + '/' + selectedProjectIdForViewer + '/' + selectedModelIdForViewer + '/' + selectedVersionIdForViewer + '/model.frag';
-    try {
-      const payload = buffer instanceof Uint8Array
-        ? buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer
-        : buffer;
-      const blob = new Blob([payload], { type: 'application/octet-stream' });
-      const { error: uploadError } = await supabase.storage.from('bim-models').upload(path, blob, { upsert: false, contentType: 'application/octet-stream' });
-      if (uploadError) {
-        const { data: existing } = await supabase.storage.from('bim-models').createSignedUrl(path, 60);
-        if (!existing?.signedUrl) throw new Error(uploadError.message);
-      }
-      const { error: readyError } = await supabase.from('bim_model_versions')
-        .update({ processing_status: 'ready', processed_at: new Date().toISOString(), processing_error: null })
-        .eq('id', selectedVersionIdForViewer);
-      if (readyError) throw new Error(readyError.message);
-      setNotice('Optimised Fragments model saved. Future sessions will load the processed model instead of converting the IFC again.');
-      await refresh();
-    } catch (saveError) {
-      const message = saveError instanceof Error ? saveError.message : 'The optimised model could not be saved.';
-      await supabase.from('bim_model_versions').update({ processing_status: 'failed', processing_error: message }).eq('id', selectedVersionIdForViewer);
-      throw saveError;
-    }
-  }, [orgIdForViewer, selectedProjectIdForViewer, selectedModelIdForViewer, selectedVersionIdForViewer, refresh]);
-
-  const failConversion = useCallback(async (message: string) => {
-    if (!selectedVersionIdForViewer) return;
-    await supabase.from('bim_model_versions').update({ processing_status: 'failed', processing_error: message }).eq('id', selectedVersionIdForViewer);
-    await refresh();
-  }, [selectedVersionIdForViewer, refresh]);
+  }, [selectedVersionIdForViewer, selectedVersionStoragePath]);
 
   return <div className="space-y-6">
     <div className="rounded-2xl bg-gradient-to-r from-navy-900 to-navy-800 p-6 text-white">
@@ -256,8 +214,8 @@ export function BIMWorkspace() {
     </div>
     {selected && <Card><CardHeader title={selected.model_name} subtitle={projectName(selected.project_id)} /><CardBody className="space-y-4">
       {selectedVersion && (viewerSourceUrl || viewerFragmentUrl)
-        ? <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-500">Loading the BIM viewer engine…</div>}><BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} fragmentUrl={viewerFragmentUrl || undefined} onConversionStart={startConversion} onFragmentsReady={saveFragments} onProcessingError={failConversion} onElementSelected={handleElementSelected} authorEmail={user?.email ?? undefined} onBcfReady={handleBcfReady} onModelSummary={setQuantitySummary} /></Suspense>
-        : <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">Preparing secure model viewer…</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">BuildFlow creates a short-lived, project-authorised viewing link for the selected model revision.</p></div>}
+        ? <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-500">Loading the BIM viewer engine…</div>}><BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} fragmentUrl={viewerFragmentUrl || undefined} onElementSelected={handleElementSelected} authorEmail={user?.email ?? undefined} onBcfReady={handleBcfReady} onModelSummary={setQuantitySummary} /></Suspense>
+        : <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">Preparing secure model viewer…</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">BuildFlow creates a short-lived, project-authorised viewing link. IFC conversion and quantity previews run locally in this browser session; no browser-generated derivative or quantity is saved as trusted project data.</p></div>}
       {quantitySummary && <BIMQuantitiesPreview summary={quantitySummary} />}
       {quantitySummary && <BIMBOQMappingPreview summary={quantitySummary} boqItems={(records.boq_items ?? []).filter((item) => item.project_id === selected.project_id)} />}
       {membership?.organization_id && user?.id && selectedVersion && <BIMIssuesPanel
