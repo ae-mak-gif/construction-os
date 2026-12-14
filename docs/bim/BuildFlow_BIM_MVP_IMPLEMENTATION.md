@@ -180,4 +180,4 @@ Acceptance must measure:
 - IFC conversion time, Fragments reuse time and browser memory.
 - Quantity preview scan time at 1,000, 5,000 and 10,000 elements.
 
-The first build before this split reported a 5.29 MB BIMWorkspace chunk (about 874 KB gzip) and a 1.31 MB worker asset. The next Preview build must confirm that the page and viewer chunks are separated; the worker and model-processing cost remain to be measured on representative devices.
+The Vercel Preview build after the split confirmed the separation: BIMWorkspace is 39.54 KB (10.37 KB gzip), while BIMModelViewer is 5.25 MB (864.29 KB gzip); the Fragments worker remains 1.31 MB. The workspace chunk fell from 5.29 MB to 39.54 KB (about 99.3% smaller). The heavy viewer and worker are now requested only when a model is opened. First-model transfer, browser memory and conversion time still require representative-device testing.
