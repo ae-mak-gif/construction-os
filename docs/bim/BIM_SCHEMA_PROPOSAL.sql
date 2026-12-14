@@ -39,6 +39,7 @@ create table if not exists public.bim_model_versions (
   uploaded_by uuid references auth.users(id) on delete set null,
   processed_at timestamptz,
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
   unique (id, organization_id, project_id),
   unique (model_id, version_number),
   foreign key (model_id, organization_id, project_id) references public.bim_models(id, organization_id, project_id) on delete cascade
@@ -237,6 +238,30 @@ with check (private.has_org_permission(organization_id,'bim.progress') and priva
 create policy bim_progress_update on public.bim_progress_records for update to authenticated
 using (private.has_org_permission(organization_id,'bim.progress') and private.can_access_project(project_id))
 with check (private.has_org_permission(organization_id,'bim.progress') and private.can_access_project(project_id));
+
+create trigger bim_models_set_updated_at before update on public.bim_models
+for each row execute function public.set_updated_at();
+create trigger bim_versions_set_updated_at before update on public.bim_model_versions
+for each row execute function public.set_updated_at();
+create trigger bim_issues_set_updated_at before update on public.bim_issues
+for each row execute function public.set_updated_at();
+create trigger bim_boq_links_set_updated_at before update on public.bim_element_boq_links
+for each row execute function public.set_updated_at();
+
+create trigger bim_models_business_audit after insert or update or delete on public.bim_models
+for each row execute function private.capture_business_audit_event();
+create trigger bim_versions_business_audit after insert or update or delete on public.bim_model_versions
+for each row execute function private.capture_business_audit_event();
+create trigger bim_elements_business_audit after insert or update or delete on public.bim_elements
+for each row execute function private.capture_business_audit_event();
+create trigger bim_issues_business_audit after insert or update or delete on public.bim_issues
+for each row execute function private.capture_business_audit_event();
+create trigger bim_boq_links_business_audit after insert or update or delete on public.bim_element_boq_links
+for each row execute function private.capture_business_audit_event();
+create trigger bim_schedule_links_business_audit after insert or update or delete on public.bim_element_schedule_links
+for each row execute function private.capture_business_audit_event();
+create trigger bim_progress_business_audit after insert or update or delete on public.bim_progress_records
+for each row execute function private.capture_business_audit_event();
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('bim-models','bim-models',false,52428800,array['application/octet-stream','application/x-step','text/plain','model/ifc','application/ifc'])
