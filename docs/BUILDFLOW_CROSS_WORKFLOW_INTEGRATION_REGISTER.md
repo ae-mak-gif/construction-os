@@ -193,3 +193,13 @@ This register is a coordination aid, not a replacement for the canonical eight-c
 - Added BIM-C12–BIM-C18 acceptance cases for trusted worker provenance, forged browser payload rejection, idempotency, tenant/project/version integrity, unit compatibility, BOQ no-side-effects and revision review.
 - The earlier 33 strict Deno diagnostics in the paused `vea-chat` specialist orchestration remain a separate VEA debt; the current CI job does not include that paused path. Keep the three-specialist VEA scope read-only and paused until corrected.
 - Next: after endpoint isolation and migration-history gates, generate/apply the reviewed Development migration, test RLS/storage, implement trusted extraction persistence, then human-reviewed BOQ mapping, schedule/progress and cost/procurement visibility. Do not let BIM block unrelated workflow acceptance.
+
+
+## VEA CI coverage and specialist pause — 14 December 2026
+
+- Removed the unreachable paused specialist orchestration implementation from `vea-chat`; the live design remains single-assistant, authenticated and read-only until Project, Finance and Operations are reintroduced through a separately tested implementation.
+- Fixed the stale reference revealed by strict Deno typechecking and added `vea-chat/index.ts` to the existing CI Deno check step.
+- CI run #416 passed: Edge Function Deno checks including VEA, lint, app TypeScript, production Vite build, production audit and full-tree moderate-and-above dependency audit.
+- The prior diagnostic run #415 caught the stale reference; the correction is verified by run #416.
+- Vercel build rate limiting prevented a new Preview for the Edge Function-only change. Last frontend Preview remains READY on `96f264c`; no Supabase function deployment was performed.
+- Next VEA gate is authenticated runtime testing from a signed-in BuildFlow session, followed by a separate three-specialist design/implementation when the user authorises reactivation. No migration, PR merge or Production deployment.
