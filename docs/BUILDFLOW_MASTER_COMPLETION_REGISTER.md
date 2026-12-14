@@ -30,6 +30,15 @@ A status of VALIDATE is not the same as missing implementation. A successful CI 
 9. Do not repeat completed foundation work unless a verified workflow impact or absolute release need is found.
 10. Provider credentials must be entered by the user directly into the relevant provider/BuildFlow settings, never pasted into chat or source control.
 
+## Live coordination records
+
+- Current execution snapshot: docs/BUILDFLOW_CURRENT_EXECUTION_RECORD_20261214.md
+- Cross-workflow integration register: docs/BUILDFLOW_CROSS_WORKFLOW_INTEGRATION_REGISTER.md
+- BIM integration and acceptance: docs/bim/BIM_INTEGRATION_REGISTER.md and docs/bim/BIM_ACCEPTANCE_TESTS.md
+- Canonical sequence: docs/BUILDFLOW_EIGHT_CHECKPOINT_ROADMAP.md
+
+These records coordinate the active parallel workstreams. The eight-checkpoint roadmap remains the governing acceptance sequence.
+
 ## Checkpoint register
 
 | Checkpoint | Scope | Status | Remaining work / exit evidence |
