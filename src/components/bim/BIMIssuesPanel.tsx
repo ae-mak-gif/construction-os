@@ -163,7 +163,7 @@ export function BIMIssuesPanel({ organizationId, projectId, modelId, modelVersio
         if (issue.element_global_ids?.length) {
           const viewpoint = viewpoints.create();
           viewpoint.world = world;
-          viewpoint.selectionComponents.add(...issue.element_global_ids);
+          for (const globalId of issue.element_global_ids) viewpoint.selectionComponents.add(globalId);
           await viewpoint.updateCamera();
           topic.viewpoints.add(viewpoint.guid);
         }
