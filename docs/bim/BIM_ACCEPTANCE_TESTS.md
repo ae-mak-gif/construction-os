@@ -1,0 +1,76 @@
+# BuildFlow BIM — MVP acceptance tests
+
+These are release acceptance criteria, not a statement that the tests have already passed. Execute each gate in the authorised development environment with controlled test accounts and IFC fixtures. Never use real client models for cross-tenant tests.
+
+## Gate A — Foundation, permissions and storage
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| BIM-A01 | Admin and Organisation Admin open the BIM workspace | Only models in their active organisation and accessible projects are visible. |
+| BIM-A02 | Project Manager opens the BIM workspace | Can view, register and upload models only for accessible projects. |
+| BIM-A03 | Site Manager opens the BIM workspace | Can view models and use approved coordination/progress capabilities; cannot administer model records or upload unless separately granted. |
+| BIM-A04 | Finance User opens the BIM workspace | Can view models and approved commercial links; cannot upload or alter design issues. |
+| BIM-A05 | External client account calls BIM tables directly | Denied by default; no internal organisation membership is inferred. |
+| BIM-A06 | User from Organisation A requests Organisation B model ID | RLS returns no record and storage download is denied. |
+| BIM-A07 | User has organisation membership but no project membership where project membership is enforced | Project access is denied unless an authorised project-manager permission applies. |
+| BIM-A08 | Upload a file outside the allowed path structure | Storage policy rejects the operation. |
+| BIM-A09 | Upload IFC over the configured size limit | Application and storage reject it; no public object is created. |
+| BIM-A10 | Attempt anonymous or public bucket access | Denied; BIM bucket remains private. |
+| BIM-A11 | Inspect existing project-documents bucket and policies | No change to existing document access or client sharing behaviour. |
+| BIM-A12 | Insert/update/delete a human-authored BIM record | Existing business audit event function records the operation, actor, target and project reference. |
+
+## Gate B — IFC viewer and model information
+
+Use representative, legally usable test fixtures: a small architectural IFC, a structural IFC, an MEP IFC and one federated model. Record file size, schema version, conversion time, browser memory and load time.
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| BIM-B01 | Upload supported IFC4.3 fixture | Original source is preserved and model version is registered. |
+| BIM-B02 | Upload supported IFC4 and IFC2x3 fixtures | Compatibility outcome is recorded; unsupported entities are reported rather than silently discarded. |
+| BIM-B03 | Convert IFC to Fragments | Processing status progresses through queued, processing and ready; errors are visible and retryable. |
+| BIM-B04 | Reopen a processed model | Viewer loads the stored Fragments derivative without repeating IFC conversion. |
+| BIM-B05 | Select a wall, door, beam and MEP component | Correct IFC GlobalId, IFC class and available properties are displayed. |
+| BIM-B06 | Navigate storeys and component hierarchy | Component selection is consistent with the loaded model. |
+| BIM-B07 | Hide/isolate components and reset view | Visual state changes correctly and can be reset. |
+| BIM-B08 | Open two discipline models together | Federated display is stable; model identity and source revisions remain distinguishable. |
+| BIM-B09 | Open a large model on a mid-range laptop | Performance remains within the agreed benchmark; no unbounded memory growth or browser crash. |
+| BIM-B10 | Close model/workspace | WebGL resources, workers and model buffers are disposed. |
+
+## Gate C — Connected construction workflow
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| BIM-C01 | Extract quantities from model elements | Quantity, unit, source element and model revision are traceable. |
+| BIM-C02 | Suggest model-to-BOQ matches | Suggestions are labelled as unapproved; no BOQ commercial value is changed automatically. |
+| BIM-C03 | Quantity surveyor reviews and approves a mapping | Approval actor/time and measurement basis are retained; existing BOQ remains the commercial record. |
+| BIM-C04 | Compare model quantity with BOQ quantity | Difference and percentage variance are calculated with units and rounding rules shown. |
+| BIM-C05 | Link elements to schedule activities | Links point to existing activities in the same organisation and project. |
+| BIM-C06 | Record planned and actual physical progress | Progress is dated, attributed and linked to the relevant model element and project. |
+| BIM-C07 | Change model revision | Previous revision remains available; changed components are identified before downstream records are updated. |
+| BIM-C08 | Create a design issue and export/import BCF | Issue, viewpoint, element references and status remain linked to the correct model/version. |
+| BIM-C09 | Inspect procurement impact | Model-derived requirements are proposed against existing procurement records; no duplicate procurement ledger is created. |
+| BIM-C10 | Inspect cost impact | Existing BuildFlow cost-control records remain the financial source of truth. |
+
+## Gate D — Pilot acceptance
+
+A pilot user who has not built the feature must be able to:
+1. Open a real project with the correct role.
+2. Upload a supported IFC file.
+3. View the model and inspect selected components.
+4. Review extracted quantities.
+5. Map at least one model quantity to an existing BOQ item and approve it.
+6. Link model elements to programme activities.
+7. Record physical progress and see a planned-versus-actual variance.
+8. Identify the model revision and source of every reported figure.
+9. Confirm that another organisation cannot access the model.
+
+The pilot passes only when the workflow uses real, permission-scoped project records rather than demonstration-only data and when the user can explain how the figures were derived.
+
+## Non-negotiable controls
+
+- Original IFC files are immutable; revisions create new version records.
+- Model quantities are not automatically treated as contractual or payable BOQ quantities.
+- No automatic changes to approved BOQ, budget, procurement or schedule records.
+- VEA remains read-only for this release; human approval is required for consequential actions.
+- Unsupported IFC entities and processing errors are visible.
+- Every business record is scoped by organisation and project.
