@@ -7,16 +7,12 @@ import fragmentsWorkerUrl from '@thatopen/fragments/worker?url';
 import { extractBIMQuantityPreview, type BIMQuantitySummary } from '@/lib/bim/ifcQuantities';
 
 type SelectedItem = Record<string, unknown>;
-type FragmentsBuffer = ArrayBuffer | Uint8Array;
 export type BIMBCFRuntime = { bcfTopics: BCFTopics; viewpoints: Viewpoints; world: World };
 
 type BIMModelViewerProps = {
   modelName: string;
   sourceUrl?: string;
   fragmentUrl?: string;
-  onFragmentsReady?: (buffer: FragmentsBuffer) => Promise<void>;
-  onConversionStart?: () => Promise<void>;
-  onProcessingError?: (message: string) => Promise<void>;
   onElementSelected?: (item: SelectedItem | null) => void;
   authorEmail?: string;
   onBcfReady?: (runtime: BIMBCFRuntime | null) => void;
@@ -25,7 +21,6 @@ type BIMModelViewerProps = {
 
 export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsReady, onConversionStart, onProcessingError, onElementSelected, authorEmail, onBcfReady, onModelSummary }: BIMModelViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const readyCallbackRef = useRef(onFragmentsReady);
   const elementCallbackRef = useRef(onElementSelected);
   const bcfCallbackRef = useRef(onBcfReady);
   const summaryCallbackRef = useRef(onModelSummary);
@@ -34,7 +29,6 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
   const [selectedItem, setSelectedItem] = useState<SelectedItem | null>(null);
   const [isReady, setIsReady] = useState(false);
 
-  useEffect(() => { readyCallbackRef.current = onFragmentsReady; }, [onFragmentsReady]);
   useEffect(() => { elementCallbackRef.current = onElementSelected; }, [onElementSelected]);
   useEffect(() => { bcfCallbackRef.current = onBcfReady; }, [onBcfReady]);
   useEffect(() => { summaryCallbackRef.current = onModelSummary; }, [onModelSummary]);
@@ -115,15 +109,6 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
           const model = await loader.load(buffer, true, modelId);
           loadedModel = model;
           if (disposed) return;
-          const fragmentsBuffer = await model.getBuffer(false);
-          if (readyCallbackRef.current) {
-            setStatus('Saving optimised model for future sessions…');
-            try {
-              await readyCallbackRef.current(fragmentsBuffer);
-            } catch (saveError) {
-              setError(saveError instanceof Error ? 'The model is viewable, but its optimised copy could not be saved: ' + saveError.message : 'The optimised model could not be saved.');
-            }
-          }
         }
         if (disposed) return;
         await fragments.core.update(true);
@@ -175,9 +160,6 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
         if (!disposed) {
           const message = initialiseError instanceof Error ? initialiseError.message : 'The BIM viewer could not load this model.';
           setError(message);
-          if (sourceUrl && onProcessingError) {
-            try { await onProcessingError(message); } catch { /* preserve the original viewer error */ }
-          }
           setStatus('Viewer could not load the model.');
         }
       }
@@ -192,7 +174,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
       components?.dispose();
       container.replaceChildren();
     };
-  }, [modelName, sourceUrl, fragmentUrl, onConversionStart, onProcessingError, authorEmail]);
+  }, [modelName, sourceUrl, fragmentUrl, authorEmail]);
 
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
