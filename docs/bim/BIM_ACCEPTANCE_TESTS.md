@@ -78,3 +78,13 @@ The pilot passes only when the workflow uses real, permission-scoped project rec
 - VEA remains read-only for this release; human approval is required for consequential actions.
 - Unsupported IFC entities and processing errors are visible.
 - Every business record is scoped by organisation and project.
+
+
+## Quantity preview acceptance — added 14 December 2026
+
+| ID | Test | Expected result |
+|---|---|---|
+| BIM-A16 | Load an IFC revision containing Qto property sets and inspect the quantity preview | Element counts, IFC classes, GlobalIds, quantity-set names, values and available units are displayed against the selected model revision. |
+| BIM-A17 | Load a model with more than 10,000 geometry-bearing elements | The browser scans no more than the configured preview limit, reports the total and scanned counts, and clearly labels the result as partial. |
+| BIM-A18 | Inspect the quantity preview and compare the BOQ, budget, procurement and cost records before/after | Preview performs no database writes and does not change BOQ quantities, rates, costs, procurement or inventory. |
+| BIM-A19 | Load an IFC with no exported quantity sets | The viewer remains usable and clearly reports that no supported quantity sets were found; geometry is not presented as a measured BOQ quantity. |
