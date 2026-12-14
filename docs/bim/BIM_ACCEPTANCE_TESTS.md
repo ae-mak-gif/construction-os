@@ -96,3 +96,16 @@ The pilot passes only when the workflow uses real, permission-scoped project rec
 | BIM-A22 | A second authorised BIM uploader attempts to mark another user's initial upload as upload_failed | The database rejects the state change; only the original uploader can complete or fail the initial source upload. |
 
 | BIM-A23 | Open the BIM workspace without opening a model, then open a model | The workspace/register loads without eagerly downloading the heavy 3D engine; the viewer engine is loaded only when a model is opened. |
+
+
+## Trusted extraction and BOQ mapping acceptance — added 14 December 2026
+
+| ID | Test | Expected result |
+|---|---|---|
+| BIM-C12 | Submit a browser-preview quantity payload as if it were trusted extraction output | Server rejects it as a trusted extraction; browser data remains preview-only. |
+| BIM-C13 | Process a source IFC through the trusted worker | Manifest records source SHA-256, model/version, organisation/project, parser and rules versions, actor/requester, timestamps, counts, warnings and completion/partial status. |
+| BIM-C14 | Retry an identical extraction request | Processing is idempotent for the same model version, source hash and parser/rules versions; no duplicate element/quantity rows are created. |
+| BIM-C15 | Attempt to write an element or extraction run across organisations, projects or model versions | Database/server-side checks reject the mismatch. |
+| BIM-C16 | Extract a quantity with no resolvable unit or incompatible measurement dimension | Raw evidence is retained and visibly flagged; it is not eligible for a unit comparison or BOQ mapping approval. |
+| BIM-C17 | Approve a suggested BIM-to-BOQ mapping | Approval records reviewer, time, extraction run, source revision and measurement basis; it does not silently update `boq_items`, budget, cost or procurement. |
+| BIM-C18 | A new IFC revision changes a mapped element quantity | Existing mapping approval and prior extraction remain immutable; affected mapping is flagged for review. |
