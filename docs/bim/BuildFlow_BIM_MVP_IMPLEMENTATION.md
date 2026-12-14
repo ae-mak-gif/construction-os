@@ -89,7 +89,7 @@ The first upload increment accepts IFC files only, capped at 50 MB, and records 
 
 The application validates file extension and size for usability. Supabase RLS and private storage policies independently enforce authorisation and project scope.
 
-The embedded viewer prototype is now connected to the model register. It supports IFC-to-Fragments conversion, reuse of a stored Fragments derivative, element ray-picking/highlighting, a basic IFC property inspector, immutable revision upload/history and model-linked design issue registration with comments. It is not yet accepted for release until browser tests with representative IFC files, model-size benchmarks and tenant-isolation checks pass. BCF import/export remains a subsequent coordination increment.
+The embedded viewer prototype is now connected to the model register. It supports IFC-to-Fragments conversion, reuse of a stored Fragments derivative, element ray-picking/highlighting, a basic IFC property inspector, immutable revision upload/history and model-linked design issue registration with comments. It is not yet accepted for release until browser tests with representative IFC files, model-size benchmarks and tenant-isolation checks pass. The native BCFTopics component provides BCF 2.1/3.0 import and BCF 3.0 export, with BuildFlow issue GUIDs, comments, author metadata and model-element viewpoints mapped into the issue register. Acceptance still requires round-trip testing against external BIM applications.
 
 ## 6. Permission design
 
@@ -134,7 +134,7 @@ Sequential dependencies:
 5. Complete viewer package compatibility, browser rendering and model-size tests.
 6. Add element extraction and persist structured component properties/quantities through a trusted processing path.
 7. Connect quantities, BOQ, schedule and progress.
-8. Add BCF/IDS and VEA analysis.
+8. Complete BCF round-trip validation, add IDS information requirements, then VEA analysis.
 
 No Production migration, merge or deployment is included in this workstream without separate explicit approval.
 
