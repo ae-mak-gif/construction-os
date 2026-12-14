@@ -35,6 +35,7 @@
 - That Open Engine viewer prototype with IFC-to-Fragments conversion.
 - Private signed model viewing URLs and derivative persistence workflow.
 - Model component selection and IFC property inspection.
+- Bounded browser-side IFC quantity preview (10,000-element cap, batched reads, class counts and sample Qto values); explicitly preview-only with no BOQ/cost/procurement writes.
 - Model-linked design issue register and comments.
 - BCF 2.1/3.0 import and BCF 3.0 export prototype.
 - BIM schema proposal, integration register, acceptance tests and third-party notices.
@@ -58,7 +59,7 @@
 - Authenticated role, tenant-isolation and storage positive/negative tests have not run.
 - Real IFC2x3, IFC4 and IFC4.3 rendering and performance tests have not run.
 - BCF import/export round-trip tests against external sample packages have not run.
-- Trusted component/quantity extraction is not implemented/accepted.
+- Trusted full component/quantity extraction and persistence are not yet accepted; the browser preview is implemented but does not write BIM element records.
 - Human-reviewed model-to-BOQ mapping is not implemented/accepted.
 - Model-to-schedule, model-linked site progress, procurement/cost connections and VEA BIM analysis remain follow-on work.
 
