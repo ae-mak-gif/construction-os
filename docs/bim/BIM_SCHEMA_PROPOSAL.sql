@@ -237,8 +237,8 @@ grant insert on public.bim_models, public.bim_model_versions, public.bim_issues,
 grant update (current_version_id) on public.bim_models to authenticated;
 grant update (status, processing_status, preview_storage_path, processing_error, processed_at)
   on public.bim_model_versions to authenticated;
-grant update (title, description, severity, status, bcf_topic_guid, due_date,
-  external_author, external_created_at, external_assignee)
+grant update (issue_type, title, description, severity, status, element_global_ids, viewpoint,
+  bcf_topic_guid, due_date, external_author, external_created_at, external_assignee)
   on public.bim_issues to authenticated;
 grant update (mapping_status, quantity_basis, mapped_quantity, notes, approved_by)
   on public.bim_element_boq_links to authenticated;
