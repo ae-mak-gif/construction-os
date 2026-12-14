@@ -1,6 +1,6 @@
 # BuildFlow — Eight-Checkpoint Roadmap and Parallel Execution Register
 
-**Status date:** 20 November 2026  
+**Status date:** 14 December 2026  
 **Working product name:** BuildFlow (internal name; do not rename project assets without approval)  
 **Repository:** `ae-mak-gif/construction-os`  
 **Development branch:** `buildflow/eight-checkpoint-parallel-workstreams`  
@@ -83,7 +83,7 @@ Acceptance evidence:
 - Correct approval boundaries, audit events, stock/cost reconciliation and client visibility.
 
 ### 4. Digital construction, BIM and connected project information
-**Status: NOT STARTED — capability discovery and architecture are required before implementation.**
+**Status: IN PROGRESS — strategy, workspace, IFC viewer and BCF prototype are implemented in code; secure schema installation and connected workflow acceptance remain.**
 
 Scope:
 - Drawing/document registers, revisions, versioning and traceability.
@@ -181,14 +181,14 @@ Acceptance evidence:
 
 ## Parallel workstream operating model
 
-Workstreams may proceed concurrently with isolated branches, clear ownership and agreed interfaces:
+Workstreams may proceed concurrently within the existing BuildFlow repository, current main development/integration baseline and already-open workstream branches. Do not create a new Supabase project, Vercel project or development branch unless the user explicitly requests it. Use existing branches and pull-request dependency chains with clear ownership and agreed interfaces:
 
 | Workstream | Primary checkpoint(s) | Current priority / dependency |
 |---|---|---|
 | A. Foundation, auth, tenant security and migrations | 1 | Critical path; migration reconciliation and endpoint proof first |
 | B. Business module completeness | 2 | Continue module/control inventory and targeted fixes against existing schema |
 | C. Construction workflow integration | 3 | Complete procurement, finance, variation and project/site browser journeys |
-| D. BIM and connected information | 4 | Discovery, sample formats and architecture; no speculative schema yet |
+| D. BIM and connected information | 4 | IFC workspace/viewer and BCF prototype implemented in code; correct and validate schema, then complete real-model tests and BOQ/schedule/progress integration |
 | E. Integrations, n8n, VEA and intelligence | 5 | Internal Development-only n8n design; VEA rate-limit retest |
 | F. Field operations and connected resources | 6 | Mobile/offline, evidence, labour/equipment and supply-chain discovery |
 | G. QA, release readiness and commercial preparation | 7 | UAT evidence, restore drill, security and entitlements |
@@ -196,7 +196,7 @@ Workstreams may proceed concurrently with isolated branches, clear ownership and
 
 ### Coordination rules
 
-- Use short-lived feature branches based on the approved development baseline; isolate changes by module/workstream.
+- Continue within the existing BuildFlow project and established main development workflow. Reuse the existing BIM branch/PR chain for BIM changes; do not create another branch merely to separate BIM. Keep changes isolated by file/module and preserve the existing PR dependency chain.
 - Shared database contracts, permissions, event names and API payloads must be documented before parallel implementations depend on them.
 - Only Workstream A coordinates schema/migration changes until the migration ledger is reconciled. Other workstreams may prepare proposed migrations but must not apply them.
 - Avoid simultaneous edits to the same files or tables. Integrate through reviewed pull requests and run regression tests after each merge.
@@ -209,9 +209,18 @@ Workstreams may proceed concurrently with isolated branches, clear ownership and
 2. In parallel, complete Checkpoint 2 module inventory and fix the highest-impact broken/inactive controls without changing shared schema.
 3. Complete Checkpoint 3 browser journeys for procurement, finance, variations, project delivery and external client scope.
 4. Re-run the six-project VEA test on Development and record each specialist, synthesis, rate-limit and audit outcome.
-5. Start Checkpoint 4 and 6 discovery work without introducing speculative tables or paid dependencies.
+5. Continue Checkpoint 4 BIM implementation in parallel with Checkpoints 2, 3, 5 and 7; complete the migration/security dependency before enabling real model upload. Continue Checkpoint 6 discovery without introducing speculative tables or paid dependencies.
 6. Prepare the internal n8n Community Edition workflow specifications; do not connect Production or customer credentials.
 7. Build the Checkpoint 7 UAT, backup/restore and commercial-readiness evidence pack.
 8. Keep Checkpoint 8 at preparation only until the previous checkpoints have passed sequential acceptance.
 
 **Next status update must report all eight checkpoints, completed/verified evidence, blockers, active parallel workstreams, changed commit/Preview and Production safety status.**
+
+
+## Delivery directive update — 14 December 2026
+
+- The user has directed that BuildFlow and BIM remain within the existing BuildFlow project and main development workflow. Do not create a new Supabase project, Vercel project or BIM-specific development branch.
+- Continue BIM on the existing `feature/buildflow-bim-viewer` branch and Draft PR #40, stacked on the existing BIM foundation PR #39. This branch already descends from the current `integration/first-market-mvp-workflows` baseline.
+- The only Supabase backend is BuildFlow Main (`amqknbijdjpcapwkeyyh`). No BIM tables currently exist. The BIM schema proposal is being corrected and remains unapplied.
+- Before applying a BIM migration to the sole backend, verify that Vercel Production is not configured to use the same database. Keep the existing database and project data protected.
+- BIM remains Checkpoint 4. Implementation can proceed in parallel; acceptance and release gates remain sequential.
