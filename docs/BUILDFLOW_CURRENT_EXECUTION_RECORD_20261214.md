@@ -1,0 +1,141 @@
+# BuildFlow current execution record — 14 December 2026
+
+## 1. Governing direction
+
+- BuildFlow's eight-checkpoint roadmap remains the source of truth.
+- Active parallel implementation workstream: Checkpoint 4 — Digital construction, BIM and connected project information.
+- Overall release-readiness work continues across Checkpoints 2, 3, 5 and 7. Implementation may be parallel; checkpoint acceptance remains sequential.
+- Continue in the existing BuildFlow repository, existing Vercel project and sole Supabase project. Do not create another database, project or development branch.
+- Continue BIM on the existing feature/buildflow-bim-viewer branch and Draft PR #40, stacked on BIM foundation PR #39. This branch already descends from the existing integration/first-market-mvp-workflows baseline.
+- Keep n8n deferred. Do not merge Draft PRs, apply Production migrations or deploy Production without the applicable separate release approval.
+
+## 2. Existing platform state
+
+| Component | Current state |
+|---|---|
+| GitHub repository | ae-mak-gif/construction-os |
+| Main integration baseline | integration/first-market-mvp-workflows |
+| Existing BIM branch | feature/buildflow-bim-viewer |
+| BIM foundation | Draft PR #39 |
+| BIM viewer and coordination | Draft PR #40 |
+| Vercel | Existing construction-os project; no new project created |
+| Supabase | Sole BuildFlow Main project amqknbijdjpcapwkeyyh, eu-west-2 |
+| Database migration ledger | 70 entries verified |
+| BIM database objects | 0 BIM tables currently present |
+| Supabase security advisor | Leaked-password protection warning remains; no new BIM security issue has been applied to the database |
+| Production safety | No Production deployment or BIM migration performed; Production-to-Supabase endpoint isolation remains unproven |
+
+## 3. BIM implementation status
+
+### Implemented in code
+
+- BIM workspace navigation and application route.
+- Organisation/project-scoped model register and revision history.
+- IFC-only source upload flow with a 50 MB initial file cap.
+- That Open Engine viewer prototype with IFC-to-Fragments conversion.
+- Private signed model viewing URLs and derivative persistence workflow.
+- Model component selection and IFC property inspection.
+- Model-linked design issue register and comments.
+- BCF 2.1/3.0 import and BCF 3.0 export prototype.
+- BIM schema proposal, integration register, acceptance tests and third-party notices.
+- Vercel Preview builds passed on the previously checked BIM viewer commit; the latest documentation/schema corrections require their own CI/Preview result.
+
+### Schema proposal corrections completed in code
+
+- Register BIM permission keys in private.permission_catalog before inserting role defaults into private.role_permissions.
+- Preserve existing permission overrides by using conflict-do-nothing for initial BIM permission defaults.
+- Add column-level update grants to protect immutable organisation, project, model, source-file and uploader fields.
+- Enforce model/version identity with composite foreign keys, including the current-version pointer.
+- Enforce BOQ and schedule links to records in the same organisation and project.
+- Remove creator-only filtering from schedule-link reads so all authorised project users can see shared links.
+- Remove authenticated storage deletion policy so source IFC and saved revision derivatives are immutable to ordinary users.
+- Include BCF metadata fields in the permitted issue-update columns.
+- Add acceptance tests for cross-user schedule-link visibility, immutable model files and cross-model revision rejection.
+
+### Not yet accepted
+
+- BIM schema migration and private storage bucket are not installed.
+- Authenticated role, tenant-isolation and storage positive/negative tests have not run.
+- Real IFC2x3, IFC4 and IFC4.3 rendering and performance tests have not run.
+- BCF import/export round-trip tests against external sample packages have not run.
+- Trusted component/quantity extraction is not implemented/accepted.
+- Human-reviewed model-to-BOQ mapping is not implemented/accepted.
+- Model-to-schedule, model-linked site progress, procurement/cost connections and VEA BIM analysis remain follow-on work.
+
+## 4. Cross-workflow coordination
+
+The new register is docs/BUILDFLOW_CROSS_WORKFLOW_INTEGRATION_REGISTER.md.
+
+Non-negotiable ownership:
+- Projects own project identity and access.
+- BOQ owns commercial quantities, units, rates and amounts.
+- Schedule owns activities, dates, dependencies and baselines.
+- Procurement owns requests, orders, receipts and suppliers.
+- Inventory owns stock and movements.
+- Finance/cost control owns budgets, commitments, actuals, invoices and payments.
+- Site reporting owns site diaries, inspections and field evidence.
+- BIM owns model metadata, source revisions, element references, viewpoints and extracted measurement provenance.
+- VEA consumes authorised data read-only; it does not approve or write source records.
+- Client portal remains separately permissioned; no BIM model sharing by default.
+
+## 5. Existing BuildFlow workflow status
+
+| Workstream | Current evidence/status | Next action |
+|---|---|---|
+| First market MVP integration — PR #35 | Draft integration candidate assembled | Latest CI/Preview and one focused end-to-end browser acceptance pass |
+| Client portal sharing — PR #36 | Approved additive migrations applied to BuildFlow Main; document and financial sharing switches remain OFF | Authenticated external-client allowed/denied tests |
+| Pilot operations/commercial pack — PR #37 | Draft onboarding, UAT, support and pricing documentation | Preserve separate pilot charter; complete release gates before launch |
+| Communications — PR #38 | Draft permission hardening and safe Resend test path | Authenticated tests; do not enable customer email sending before domain verification |
+| BIM foundation — PR #39 | Draft workspace and secure schema proposal | Database history and endpoint-isolation gate |
+| BIM viewer — PR #40 | Draft viewer, revisions, issues and BCF prototype | Real IFC/BCF tests and secure database installation |
+| VEA | Three-priority-specialist, read-only architecture remains governing scope | Fresh authenticated Projects, Finance and Operations acceptance remains outstanding |
+| External integrations | Secure registry exists; provider account setup remains user-assisted | Complete only the adapters whose provider accounts and permissions are ready |
+| n8n | Deliberately deferred | Do not add dependency to the MVP critical path |
+
+## 6. Database and migration safety
+
+The only Supabase backend is BuildFlow Main. It currently contains the existing business data and migration history; it is not a disposable BIM test database.
+
+The BIM schema proposal remains review-only. Before applying it:
+1. Prove that Vercel Production cannot write to this same Supabase project.
+2. Reconcile the existing migration ledger with repository migration sources; do not replay or rewrite migration history.
+3. Generate a timestamped migration using the Supabase CLI.
+4. Review dependencies, foreign keys, grants, RLS, storage policies and rollback implications.
+5. Apply only to the authorised Development target after the target is proven safe.
+6. Run authenticated positive/negative role, tenant, project and storage tests.
+
+No database migration or Production deployment has been performed as part of this update.
+
+## 7. Next execution sequence
+
+### Parallel work
+
+- Continue viewer and BCF hardening on the existing BIM branch.
+- Prepare trusted IFC component/quantity extraction and provenance rules.
+- Prepare the model-to-BOQ review workflow against existing boq_items.
+- Prepare schedule/progress linking against existing schedule_activities and site_diaries.
+- Maintain cross-module regression scenarios for CRM, projects, BOQ, procurement, inventory, finance, site reporting, client portal and VEA.
+
+### Sequential dependencies
+
+1. Confirm database environment isolation and reconcile migration history.
+2. Generate and review the proper BIM migration.
+3. Apply to the authorised Development target.
+4. Run role, tenant, project and private-storage tests.
+5. Test real IFC/BCF fixtures and browser performance.
+6. Implement trusted component/quantity extraction.
+7. Implement human-reviewed BOQ mapping.
+8. Connect schedule, site progress, procurement and cost records.
+9. Add read-only VEA BIM insights.
+10. Complete the integrated market-MVP acceptance and pilot gates.
+
+## 8. Release boundary
+
+- No new Supabase or Vercel project.
+- No new BIM development branch.
+- No migration applied in this update.
+- No Draft PR merged.
+- No Production deployment.
+- External-client sharing remains OFF.
+- Original IFC and revision files remain intended to be immutable.
+- Unknown or untested capabilities are not described as accepted or market-ready.
