@@ -130,7 +130,9 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
         if (!disposed) {
           const message = initialiseError instanceof Error ? initialiseError.message : 'The BIM viewer could not load this model.';
           setError(message);
-          if (sourceUrl && onProcessingError) await onProcessingError(message);
+          if (sourceUrl && onProcessingError) {
+            try { await onProcessingError(message); } catch { /* preserve the original viewer error */ }
+          }
           setStatus('Viewer could not load the model.');
         }
       }
