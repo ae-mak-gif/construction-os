@@ -41,6 +41,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test BIM-to-BOQ matching safety
+        run: node --experimental-strip-types --test tests/bim-boq-mapping.test.mjs
+
       - name: Typecheck changed Supabase Edge Functions
         run: deno check --no-lock --node-modules-dir=auto supabase/functions/integration-manager/index.ts supabase/functions/google-oauth/index.ts supabase/functions/send-communication/index.ts supabase/functions/vea-chat/index.ts
 
