@@ -73,7 +73,7 @@ const RECORD_FIELDS: Record<string, string[]> = {
   payments: ["payment_reference","amount","payment_date","status"],
   boq_items: ["item_code","description","quantity","unit","unit_rate","total_amount","status"],
   purchase_requests: ["request_number","description","status","required_date","estimated_amount"],
-  purchase_orders: ["po_number","status","expected_delivery_date","total_amount"],
+  purchase_orders: ["po_number","purchase_request_id","supplier_id","status","expected_delivery_date","total_amount"],
   purchase_order_items: ["purchase_order_id","boq_item_id","description","quantity","unit","unit_price","total_price"],
   suppliers: ["name","supplier_code","status","payment_terms"],
   inventory_items: ["name","category","quantity_on_hand","reorder_level","unit_cost","status"],
@@ -86,6 +86,7 @@ const RECORD_FIELDS: Record<string, string[]> = {
 function compactRecord(row: any, table: string) {
   const compact: Record<string, unknown> = {};
   if (row?.id) compact.id = row.id;
+  if (row?.project_id) compact.project_id = row.project_id;
   for (const key of RECORD_FIELDS[table] ?? ["name","title","status"]) {
     const value = row?.[key];
     if (value === undefined || value === null) continue;
