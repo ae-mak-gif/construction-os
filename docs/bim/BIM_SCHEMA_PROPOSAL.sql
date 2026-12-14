@@ -191,9 +191,13 @@ alter table public.bim_element_boq_links enable row level security;
 alter table public.bim_element_schedule_links enable row level security;
 alter table public.bim_progress_records enable row level security;
 
-grant select, insert, update, delete on public.bim_models, public.bim_model_versions,
+grant select, insert, update, delete on public.bim_models,
   public.bim_issues, public.bim_issue_comments, public.bim_element_boq_links, public.bim_element_schedule_links,
   public.bim_progress_records to authenticated;
+grant select, insert on public.bim_model_versions to authenticated;
+revoke update on public.bim_model_versions from authenticated;
+grant update (status, processing_status, preview_storage_path, element_count, ifc_schema, processing_error, processed_at)
+  on public.bim_model_versions to authenticated;
 grant select on public.bim_elements to authenticated;
 revoke all on public.bim_models, public.bim_model_versions, public.bim_elements,
   public.bim_issues, public.bim_issue_comments, public.bim_element_boq_links, public.bim_element_schedule_links,
@@ -214,7 +218,7 @@ using (private.has_org_permission(organization_id,'bim.view') and private.can_ac
 create policy bim_versions_insert on public.bim_model_versions for insert to authenticated
 with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()));
 create policy bim_versions_update on public.bim_model_versions for update to authenticated
-using (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()) and status = 'uploading')
+using (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()) and status in ('uploading','uploaded'))
 with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()) and status in ('uploading','uploaded','upload_failed'));
 
 create policy bim_elements_select on public.bim_elements for select to authenticated
@@ -312,7 +316,9 @@ with check (bucket_id = 'bim-models' and array_length(storage.foldername(name),1
       and v.project_id = ((storage.foldername(name))[2])::uuid
       and v.model_id = ((storage.foldername(name))[3])::uuid
       and v.id = ((storage.foldername(name))[4])::uuid
-      and v.storage_path = name and v.uploaded_by = (select auth.uid()) and v.status = 'uploading'));
+      and v.uploaded_by = (select auth.uid())
+      and ((v.storage_path = name and v.status = 'uploading')
+        or (v.preview_storage_path = name and v.status = 'uploaded' and v.processing_status = 'processing')));
 
 create policy bim_models_storage_delete on storage.objects for delete to authenticated
 using (bucket_id = 'bim-models' and array_length(storage.foldername(name),1) = 4
