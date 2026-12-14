@@ -48,10 +48,9 @@ type BIMIssuesPanelProps = {
   bcfTopics: BCFTopics | null;
   viewpoints: Viewpoints | null;
   world: World | null;
-  authorEmail: string;
 };
 
-export function BIMIssuesPanel({ organizationId, projectId, modelId, modelVersionId, userId, selectedElement, bcfTopics, viewpoints, world, authorEmail }: BIMIssuesPanelProps) {
+export function BIMIssuesPanel({ organizationId, projectId, modelId, modelVersionId, userId, selectedElement, bcfTopics, viewpoints, world }: BIMIssuesPanelProps) {
   const [issues, setIssues] = useState<Issue[]>([]);
   const [comments, setComments] = useState<IssueComment[]>([]);
   const [selectedIssueId, setSelectedIssueId] = useState('');
