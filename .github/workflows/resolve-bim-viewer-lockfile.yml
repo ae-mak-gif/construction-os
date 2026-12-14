@@ -1,0 +1,48 @@
+name: Resolve BIM viewer dependency lockfile
+
+on:
+  push:
+    branches:
+      - feature/buildflow-bim-viewer
+    paths:
+      - package.json
+      - .github/workflows/resolve-bim-viewer-lockfile.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bim-viewer-lockfile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  resolve-lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Resolve exact dependency graph without running package scripts
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Commit updated lockfile to this feature branch
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "package-lock.json is already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: resolve BIM viewer lockfile [skip ci]"
+          git push origin HEAD
