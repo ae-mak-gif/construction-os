@@ -22,6 +22,7 @@ export function BIMWorkspace() {
   const [discipline, setDiscipline] = useState('architectural');
   const [sourceApplication, setSourceApplication] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [revisionFile, setRevisionFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [schemaReady, setSchemaReady] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -95,6 +96,42 @@ export function BIMWorkspace() {
   const selectedVersions = versions.filter((version) => version.model_id === selectedModelId);
   const selectedVersion = selected ? versions.find((version) => version.id === selected.current_version_id) ?? selectedVersions[0] : undefined;
   const totalBytes = versions.reduce((sum, version) => sum + Number(version.file_size_bytes || 0), 0);
+
+  const submitRevision = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setError(''); setNotice('');
+    if (!membership?.organization_id || !user?.id || !selected || !revisionFile) { setError('Choose an IFC file for the selected model revision.'); return; }
+    if (!revisionFile.name.toLowerCase().endsWith('.ifc') || revisionFile.size <= 0 || revisionFile.size > maxFileBytes) { setError('Choose a non-empty .ifc file no larger than 50 MB.'); return; }
+    setSaving(true);
+    const nextVersion = String(selectedVersions.reduce((max, version) => Math.max(max, Number(version.version_number) || 0), 0) + 1);
+    const versionId = crypto.randomUUID();
+    const path = membership.organization_id + '/' + selected.project_id + '/' + selected.id + '/' + versionId + '/source.ifc';
+    try {
+      const { error: versionError } = await supabase.from('bim_model_versions').insert({
+        id: versionId, organization_id: membership.organization_id, project_id: selected.project_id,
+        model_id: selected.id, version_number: nextVersion, original_filename: revisionFile.name,
+        storage_path: path, mime_type: revisionFile.type || 'application/octet-stream',
+        file_size_bytes: revisionFile.size, status: 'uploading', processing_status: 'not_started', uploaded_by: user.id,
+      });
+      if (versionError) throw new Error(versionError.message);
+      const { error: uploadError } = await supabase.storage.from('bim-models').upload(path, revisionFile, { upsert: false, contentType: revisionFile.type || 'application/octet-stream' });
+      if (uploadError) {
+        await supabase.from('bim_model_versions').update({ status: 'upload_failed' }).eq('id', versionId);
+        throw new Error(uploadError.message);
+      }
+      const { error: readyError } = await supabase.from('bim_model_versions').update({ status: 'uploaded' }).eq('id', versionId);
+      if (readyError) throw new Error(readyError.message);
+      const { error: currentError } = await supabase.from('bim_models').update({ current_version_id: versionId }).eq('id', selected.id);
+      if (currentError) throw new Error(currentError.message);
+      setRevisionFile(null);
+      setNotice('Revision ' + nextVersion + ' uploaded. The previous source revision remains preserved in the model history.');
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The model revision could not be uploaded.');
+      await refresh();
+    } finally { setSaving(false); }
+  };
+
+
 
   useEffect(() => {
     let cancelled = false;
@@ -193,6 +230,10 @@ export function BIMWorkspace() {
       {selectedVersion && (viewerSourceUrl || viewerFragmentUrl)
         ? <BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} fragmentUrl={viewerFragmentUrl || undefined} onConversionStart={startConversion} onFragmentsReady={saveFragments} onProcessingError={failConversion} />
         : <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">Preparing secure model viewer…</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">BuildFlow creates a short-lived, project-authorised viewing link for the selected model revision.</p></div>}
+      <form onSubmit={(event) => void submitRevision(event)} className="grid grid-cols-1 items-end gap-3 rounded-xl border border-gray-200 p-4 md:grid-cols-[minmax(0,1fr)_auto]">
+        <Field label="Upload a new IFC revision"><input type="file" accept=".ifc" disabled={!schemaReady || saving} onChange={(event) => setRevisionFile(event.target.files?.[0] ?? null)} className="block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-gray-700" />{revisionFile && <span className="text-xs text-gray-500">{revisionFile.name} · {sizeLabel(revisionFile.size)}</span>}</Field>
+        <button type="submit" disabled={!schemaReady || saving || !revisionFile} className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"><Upload size={15} /> Upload revision</button>
+      </form>
       <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Revision history</h4>
       <div className="divide-y divide-gray-100 rounded-lg border border-gray-100">{selectedVersions.map((version) => <div key={version.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"><div><p className="font-medium text-gray-700">Revision {version.version_number}</p><p className="text-xs text-gray-400">{version.original_filename} · {sizeLabel(Number(version.file_size_bytes))}</p></div><span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">{version.status} · {version.processing_status}</span></div>)}</div>
     </CardBody></Card>}
