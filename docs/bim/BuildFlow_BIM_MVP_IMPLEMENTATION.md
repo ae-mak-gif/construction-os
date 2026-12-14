@@ -28,19 +28,20 @@ No model upload is enabled until the additive schema and private storage bucket 
 
 ### Viewer
 
-Preferred: **That Open Engine** (packages: @thatopen/components, @thatopen/fragments, three, and web-ifc where required). The upstream project describes the engine as MIT-licensed and suitable for commercial embedding. The engine provides IFC loading, Fragments conversion, 3D viewing and model interaction.
+Preferred and now integrated in the viewer prototype: **That Open Engine**. Pinned dependencies are @thatopen/components 3.6.1, @thatopen/fragments 3.6.2, three 0.187.0 and web-ifc 0.0.81; @types/three 0.187.0 is a development dependency. The viewer uses the core components and fragments packages; components-front and point-cloud support are intentionally excluded from the first release.
 
 Documentation:
 - https://docs.thatopen.com/Tutorials/Components/Core/IfcLoader
+- https://docs.thatopen.com/Tutorials/Components/Front/Highlighter
 - https://docs.thatopen.com/Tutorials/Components/Core/FragmentsManager
 - https://docs.thatopen.com/components/getting-started
 - https://thatopen.com/bim-software-open-source/engine/
 
 ### Processing pattern
 
-Do not re-parse large IFC files on every viewer session. Convert an IFC source once to the engine's Fragments format, store the derived .frag file alongside the immutable original IFC, and load the optimised derivative on subsequent views. The conversion job must be asynchronous and report queued/processing/ready/failed states.
+Do not re-parse large IFC files on every viewer session. The current MVP prototype converts the IFC to the engine's Fragments format in the authenticated browser, stores the derived .frag file in the same private BIM bucket, and loads that derivative on subsequent views. The original IFC remains preserved and immutable. Processing status and errors are recorded on the model version. The Fragments worker is bundled with the application and the web-ifc WASM path is configured by the engine package.
 
-For the first prototype, evaluate browser-side conversion with small representative IFC files. Before production, benchmark a server-side/background conversion path for larger files and decide whether conversion runs in a controlled worker or an authorised client session. Never send service-role credentials to the browser.
+Browser-side conversion is an intentional first-release compromise, not the final large-model architecture. Benchmark representative models, browser memory and conversion time under the 50 MB source-file cap. If pilot models exceed safe browser limits, move conversion to a controlled background worker. Never send service-role credentials to the browser.
 
 ### Exchange standards
 
@@ -88,7 +89,7 @@ The first upload increment accepts IFC files only, capped at 50 MB, and records 
 
 The application validates file extension and size for usability. Supabase RLS and private storage policies independently enforce authorisation and project scope.
 
-The viewer is a separate next increment; the register must never claim a model is viewable until the conversion and viewer path has passed browser tests.
+The embedded viewer prototype is now connected to the model register. It supports IFC-to-Fragments conversion, reuse of a stored Fragments derivative, element ray-picking/highlighting and a basic IFC property inspector. It is not yet accepted for release until browser tests with representative IFC files, model-size benchmarks and tenant-isolation checks pass.
 
 ## 6. Permission design
 
@@ -130,9 +131,18 @@ Sequential dependencies:
 2. Apply only to the authorised development environment after confirming isolation and backup.
 3. Verify RLS and private storage policies.
 4. Enable upload/register workflow.
-5. Add viewer dependencies with a regenerated npm lockfile.
-6. Implement and test IFC-to-Fragments conversion and browser viewer.
+5. Complete viewer package compatibility, browser rendering and model-size tests.
+6. Add element extraction and persist structured component properties/quantities through a trusted processing path.
 7. Connect quantities, BOQ, schedule and progress.
 8. Add BCF/IDS and VEA analysis.
 
 No Production migration, merge or deployment is included in this workstream without separate explicit approval.
+
+
+## 9. Viewer prototype status
+
+The viewer prototype is implemented in src/components/bim/BIMModelViewer.tsx and connected to the project BIM workspace. It bundles the Fragments worker through the Vite asset pipeline, uses the engine's automatic web-ifc WASM configuration, loads source IFC files, creates and stores a reusable Fragments derivative, and provides click-based element inspection. The workspace supports model registration, immutable IFC revision uploads and selecting historical revisions.
+
+Pinned runtime packages: @thatopen/components 3.6.1 (MIT), @thatopen/fragments 3.6.2 (MIT), three 0.187.0 (MIT), web-ifc 0.0.81 (MPL-2.0). The web-ifc licence notice must be included in distributed notices. The 3.6.x release line contains the upstream WebGL/WebGPU namespace fix; point-cloud support remains excluded, so components-front/potree-core are not installed.
+
+The first Vercel Preview build and browser rendering test are still required before treating the viewer as accepted. A successful TypeScript/build check alone does not prove that a representative IFC model renders correctly.
