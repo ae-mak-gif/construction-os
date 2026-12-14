@@ -152,3 +152,14 @@ No database migration or Production deployment has been performed as part of thi
 - Vercel Preview for branch commit `eda86cd85e0cc3f66e21ded666dd5df78561c06d` is READY at `https://construction-ny94maeqm-aemakazhe-9121s-projects.vercel.app`. Lint, TypeScript and Vite production build completed. Non-blocking warnings: a 5.25 MB BIM viewer chunk, Vercel/npm `cache-dir` configuration notice and upstream Node punycode deprecation.
 - The successful CI run does not typecheck the paused `vea-chat` specialist-orchestration path; its previously recorded 33 strict Deno diagnostics remain a separate tracked task before specialist agents are re-enabled.
 - The new extraction/BOQ document is a design contract, not a deployed worker or persisted feature. No BIM migration, database write, PR merge or Production deployment occurred.
+
+
+## VEA type-check repair and full CI result — 14 December 2026, 11:10 +02:00
+
+- The paused three-specialist implementation was unreachable after an unconditional single-assistant response return. Removed the dead specialist orchestration block and its unused context helpers/constants; the active VEA path remains one authenticated, organisation-scoped, read-only executive assistant. Specialist agents remain paused by design.
+- The first strict Deno run exposed one stale reference to the removed specialist context (`sourceContext.summary`). Corrected it to use the authenticated `context.summary` supplied by the verified VEA context function.
+- Expanded the existing CI workflow to run `deno check --no-lock --node-modules-dir=auto` against `supabase/functions/vea-chat/index.ts` alongside the existing three checked Edge Functions. This prevents this function from being silently excluded from strict type validation again.
+- GitHub Actions CI run #416 passed on commit `a737e2d622ce526025fb8d1e4d99b89bcad566b1`: Edge Function Deno checks (including VEA), ESLint, application TypeScript, Vite production build, production dependency audit and full-tree moderate/high/critical audit.
+- CI run #415 was the diagnostic run: dependency-security passed; expanded Deno validation caught the stale reference and correctly stopped later jobs. The follow-up commit fixed it and run #416 passed end to end.
+- The Vercel deployment service returned a build-rate-limit failure for the code-only branch update. The latest prior frontend Preview remains READY at commit `96f264cc`; it does not deploy the changed Supabase Edge Function. The Edge Function was not deployed to Supabase in this run.
+- No migration, database change, Supabase function deployment, PR merge or Production deployment occurred. The next authenticated VEA runtime acceptance remains user-session dependent.
