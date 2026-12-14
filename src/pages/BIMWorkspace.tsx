@@ -263,7 +263,6 @@ export function BIMWorkspace() {
         bcfTopics={bcfRuntime?.bcfTopics ?? null}
         viewpoints={bcfRuntime?.viewpoints ?? null}
         world={bcfRuntime?.world ?? null}
-        authorEmail={user?.email ?? 'BuildFlow user'}
       />}
       <form onSubmit={(event) => void submitRevision(event)} className="grid grid-cols-1 items-end gap-3 rounded-xl border border-gray-200 p-4 md:grid-cols-[minmax(0,1fr)_auto]">
         <Field label="Upload a new IFC revision"><input type="file" accept=".ifc" disabled={!schemaReady || saving} onChange={(event) => setRevisionFile(event.target.files?.[0] ?? null)} className="block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-gray-700" />{revisionFile && <span className="text-xs text-gray-500">{revisionFile.name} · {sizeLabel(revisionFile.size)}</span>}</Field>
