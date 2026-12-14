@@ -104,6 +104,9 @@ create table if not exists public.bim_issue_comments (
   project_id uuid not null,
   issue_id uuid not null,
   comment_text text not null check (length(trim(comment_text)) > 0),
+  bcf_comment_guid text,
+  external_author text,
+  external_created_at timestamptz,
   created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
   foreign key (issue_id, organization_id, project_id)
@@ -162,7 +165,9 @@ create index if not exists bim_models_org_project_idx on public.bim_models(organ
 create index if not exists bim_versions_model_created_idx on public.bim_model_versions(model_id, created_at desc);
 create index if not exists bim_elements_version_class_idx on public.bim_elements(model_version_id, ifc_class);
 create index if not exists bim_issues_project_status_idx on public.bim_issues(organization_id, project_id, status);
+create unique index if not exists bim_issues_bcf_topic_uidx on public.bim_issues(organization_id, project_id, bcf_topic_guid) where bcf_topic_guid is not null;
 create index if not exists bim_issue_comments_issue_created_idx on public.bim_issue_comments(issue_id, created_at);
+create unique index if not exists bim_issue_comments_bcf_uidx on public.bim_issue_comments(issue_id, bcf_comment_guid) where bcf_comment_guid is not null;
 create index if not exists bim_boq_links_project_item_idx on public.bim_element_boq_links(organization_id, project_id, boq_item_id);
 create index if not exists bim_schedule_links_project_activity_idx on public.bim_element_schedule_links(organization_id, project_id, schedule_activity_id);
 create index if not exists bim_progress_project_date_idx on public.bim_progress_records(organization_id, project_id, as_of_date desc);
