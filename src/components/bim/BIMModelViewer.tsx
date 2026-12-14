@@ -1,0 +1,158 @@
+import { useEffect, useRef, useState } from 'react';
+import * as OBC from '@thatopen/components';
+import * as FRAGS from '@thatopen/fragments';
+import * as THREE from 'three';
+import fragmentsWorkerUrl from '@thatopen/fragments/worker?url';
+
+type SelectedItem = Record<string, unknown>;
+type FragmentsBuffer = ArrayBuffer | Uint8Array;
+
+type BIMModelViewerProps = {
+  modelName: string;
+  sourceUrl?: string;
+  fragmentUrl?: string;
+  onFragmentsReady?: (buffer: FragmentsBuffer) => Promise<void>;
+};
+
+export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsReady }: BIMModelViewerProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const readyCallbackRef = useRef(onFragmentsReady);
+  const [status, setStatus] = useState('Preparing viewer…');
+  const [error, setError] = useState('');
+  const [selectedItem, setSelectedItem] = useState<SelectedItem | null>(null);
+  const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => { readyCallbackRef.current = onFragmentsReady; }, [onFragmentsReady]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || (!sourceUrl && !fragmentUrl)) return;
+
+    let disposed = false;
+    let components: OBC.Components | null = null;
+    let clickHandler: ((event: MouseEvent) => void) | null = null;
+    let canvas: HTMLCanvasElement | null = null;
+
+    const initialise = async () => {
+      try {
+        setError('');
+        setSelectedItem(null);
+        setIsReady(false);
+        setStatus('Initialising 3D scene…');
+
+        components = new OBC.Components();
+        const worlds = components.get(OBC.Worlds);
+        const world = worlds.create<OBC.SimpleScene, OBC.OrthoPerspectiveCamera, OBC.SimpleRenderer>();
+        world.scene = new OBC.SimpleScene(components);
+        world.scene.setup();
+        world.scene.three.background = new THREE.Color('#f8fafc');
+        world.renderer = new OBC.SimpleRenderer(components, container);
+        world.camera = new OBC.OrthoPerspectiveCamera(components);
+        await world.camera.controls.setLookAt(68, 23, -8.5, 21.5, -5.5, 23);
+        components.init();
+        components.get(OBC.Grids).create(world);
+
+        const fragments = components.get(OBC.FragmentsManager);
+        fragments.init(fragmentsWorkerUrl);
+        world.camera.controls.addEventListener('update', () => fragments.core.update());
+        fragments.list.onItemSet.add(({ value: model }) => {
+          model.useCamera(world.camera.three);
+          world.scene.three.add(model.object);
+          fragments.core.update(true);
+        });
+
+        const modelId = 'buildflow-' + modelName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        if (fragmentUrl) {
+          setStatus('Loading optimised model…');
+          const response = await fetch(fragmentUrl);
+          if (!response.ok) throw new Error('The processed model file could not be downloaded.');
+          const buffer = await response.arrayBuffer();
+          if (disposed) return;
+          await fragments.core.load(buffer, { modelId });
+        } else if (sourceUrl) {
+          setStatus('Preparing IFC conversion…');
+          const loader = components.get(OBC.IfcLoader);
+          await loader.setup({ autoSetWasm: true });
+          const response = await fetch(sourceUrl);
+          if (!response.ok) throw new Error('The original IFC file could not be downloaded.');
+          const buffer = new Uint8Array(await response.arrayBuffer());
+          if (disposed) return;
+          setStatus('Converting IFC geometry to Fragments…');
+          const model = await loader.load(buffer, true, modelId);
+          if (disposed) return;
+          const fragmentsBuffer = await model.getBuffer(false);
+          if (readyCallbackRef.current) {
+            setStatus('Saving optimised model for future sessions…');
+            try {
+              await readyCallbackRef.current(fragmentsBuffer);
+            } catch (saveError) {
+              setError(saveError instanceof Error ? 'The model is viewable, but its optimised copy could not be saved: ' + saveError.message : 'The optimised model could not be saved.');
+            }
+          }
+        }
+        if (disposed) return;
+        await fragments.core.update(true);
+        setIsReady(true);
+        setStatus('Model loaded. Select an element to inspect its information.');
+        canvas = world.renderer.three.domElement;
+        clickHandler = async (event: MouseEvent) => {
+          const [model] = fragments.list.values();
+          if (!model) return;
+          try {
+            const result = await model.raycast({
+              camera: world.camera.three,
+              mouse: new THREE.Vector2(event.clientX, event.clientY),
+              dom: canvas!,
+            });
+            if (!result || result.localId === undefined) {
+              setSelectedItem(null);
+              return;
+            }
+            const [item] = await model.getItemsData([result.localId]);
+            if (disposed) return;
+            setSelectedItem((item ?? null) as SelectedItem | null);
+            await fragments.highlight({
+              color: new THREE.Color('#0f766e'),
+              renderedFaces: FRAGS.RenderedFaces.ONE,
+              opacity: 1,
+              transparent: false,
+            }, { [model.modelId]: new Set([result.localId]) });
+            await fragments.core.update(true);
+          } catch (selectionError) {
+            setError(selectionError instanceof Error ? selectionError.message : 'Could not inspect the selected model element.');
+          }
+        };
+        canvas.addEventListener('click', clickHandler);
+      } catch (initialiseError) {
+        if (!disposed) {
+          setError(initialiseError instanceof Error ? initialiseError.message : 'The BIM viewer could not load this model.');
+          setStatus('Viewer could not load the model.');
+        }
+      }
+    };
+
+    void initialise();
+    return () => {
+      disposed = true;
+      if (canvas && clickHandler) canvas.removeEventListener('click', clickHandler);
+      components?.dispose();
+      container.replaceChildren();
+    };
+  }, [modelName, sourceUrl, fragmentUrl]);
+
+  return <div className="space-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-gray-500">{status}</p>
+      {isReady && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">3D model ready</span>}
+    </div>
+    {error && <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{error}</div>}
+    <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_280px]">
+      <div ref={containerRef} className="relative h-[520px] min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-slate-50" />
+      <aside className="min-h-[180px] rounded-xl border border-gray-200 bg-white p-4">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Selected element</h4>
+        {selectedItem ? <pre className="mt-3 max-h-[470px] overflow-auto whitespace-pre-wrap break-words text-[11px] leading-5 text-gray-700">{JSON.stringify(selectedItem, null, 2)}</pre>
+          : <p className="mt-3 text-xs leading-5 text-gray-500">Click a wall, door, beam or other model element to inspect its available IFC properties.</p>}
+      </aside>
+    </div>
+  </div>;
+}
