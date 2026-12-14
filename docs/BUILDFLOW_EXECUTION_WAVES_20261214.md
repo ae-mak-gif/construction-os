@@ -140,3 +140,15 @@ This record tracks execution against the six delivery waves. Existing modules an
 6. Complete integrated end-to-end acceptance across Finance, Projects, Site and Procurement roles.
 
 **Current verification boundary:** the latest source commit is undergoing CI after these changes. The previous successful CI run #429 validates the prior implementation only; it does not validate the new local-only BIM viewer, schedule-link preview or VEA context changes. No migration, Edge Function deployment, PR merge or Production deployment has been performed.
+
+
+## Integrated execution verification — 14 December 2026
+
+- Corrected the BIM workspace to require the immutable IFC source URL before opening the viewer. Unverified browser-generated derivatives are no longer loaded or written.
+- The uploader retains permission to complete only the initial source upload status transition; authenticated users cannot change extraction/processing status, errors, processed timestamps or derivative paths.
+- The VEA context now includes project costs and finance transactions, preserves project IDs on records, and explicitly warns the model not to double-count overlapping finance sources.
+- All project-scoped supplementary reads fail closed when the authenticated context returns no authorised project IDs. Purchase-order line items are resolved only through the caller-visible purchase orders for those project IDs.
+- CI run #451 passed on commit `d02974d329a98f51e404a395c99e988b9d0f363c`: BIM-to-BOQ tests, BIM-to-schedule tests, Deno Edge Function checks, ESLint, application TypeScript, Vite production build, production dependency audit and moderate-and-above full dependency audit.
+- Run details: https://github.com/ae-mak-gif/construction-os/actions/runs/49281974876
+
+**Still not complete:** the trusted IFC parser/worker, runtime role/tenant tests, persisted BIM schedule and progress links, actual authenticated VEA tests, and end-to-end role UAT. CI success is not a database, Preview, Production or pilot sign-off.
