@@ -146,3 +146,24 @@ The viewer prototype is implemented in src/components/bim/BIMModelViewer.tsx and
 Pinned runtime packages: @thatopen/components 3.6.1 (MIT), @thatopen/fragments 3.6.2 (MIT), three 0.187.0 (MIT), web-ifc 0.0.81 (MPL-2.0). The web-ifc licence notice must be included in distributed notices. The 3.6.x release line contains the upstream WebGL/WebGPU namespace fix; point-cloud support remains excluded, so components-front/potree-core are not installed.
 
 The first Vercel Preview build and browser rendering test are still required before treating the viewer as accepted. A successful TypeScript/build check alone does not prove that a representative IFC model renders correctly.
+
+
+## 9. Browser-side IFC quantity preview — 14 December 2026
+
+The viewer now performs a bounded read-only quantity preview from the loaded Fragments model:
+
+- Geometry-bearing IFC elements are read in batches of 200.
+- The preview scans at most 10,000 elements per browser session and reports both total and scanned counts.
+- It reads IFC GlobalIds, categories and imported property/quantity relations, including Qto sets where present.
+- The UI shows class counts and sample quantity names/values/units.
+- The result is a preview only. It is not persisted to BIM element records and cannot update BOQ, budget, procurement, inventory or costs.
+- If the model contains geometry but no exported quantity sets, the UI reports that condition instead of estimating quantities from geometry.
+- The preview is useful for confirming whether a design team's IFC export contains usable quantity data before enabling the commercial mapping workflow.
+
+### Remaining extraction work
+
+1. Confirm behaviour with representative IFC2x3, IFC4 and IFC4.3 models, including quantity sets and missing/inconsistent units.
+2. Add unit normalisation and measurement-basis validation.
+3. Design a trusted persistence path with explicit extraction provenance and model-version linkage.
+4. Persist elements/quantities only after the database migration and authenticated role tests.
+5. Present quantity suggestions for human review; never update approved BOQ values automatically.
