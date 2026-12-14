@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import { AlertCircle, Box, FileBox, Info, Layers3, RefreshCw, Upload } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { BIMModelViewer } from '@/components/bim/BIMModelViewer';
+import { BIMIssuesPanel } from '@/components/bim/BIMIssuesPanel';
 import { useAuth } from '@/context/AuthContext';
 import { useBuildFlowData } from '@/context/BuildFlowDataContext';
 import { supabase } from '@/lib/supabase';
@@ -32,6 +33,7 @@ export function BIMWorkspace() {
   const [selectedVersionId, setSelectedVersionId] = useState('');
   const [viewerSourceUrl, setViewerSourceUrl] = useState('');
   const [viewerFragmentUrl, setViewerFragmentUrl] = useState('');
+  const [selectedElement, setSelectedElement] = useState<Record<string, unknown> | null>(null);
 
   const refresh = useCallback(async () => {
     if (!membership?.organization_id) { setModels([]); setVersions([]); setLoading(false); return; }
@@ -143,6 +145,12 @@ export function BIMWorkspace() {
   const selectedVersionStoragePath = selectedVersion?.storage_path ?? '';
   const selectedVersionPreviewPath = selectedVersion?.preview_storage_path ?? null;
   const selectedVersionProcessingStatus = selectedVersion?.processing_status ?? '';
+  const selectedElementGlobalId = selectedElement?.GlobalId ?? selectedElement?.globalId ?? selectedElement?.GlobalID;
+  const selectedElementName = selectedElement?.Name ?? selectedElement?.name;
+  const selectedElementForIssues = selectedElementGlobalId ? { globalId: String(selectedElementGlobalId), name: selectedElementName ? String(selectedElementName) : undefined } : null;
+  const handleElementSelected = useCallback((item: Record<string, unknown> | null) => setSelectedElement(item), []);
+
+  useEffect(() => { setSelectedElement(null); }, [selectedVersionIdForViewer]);
 
   useEffect(() => {
     let cancelled = false;
@@ -241,8 +249,16 @@ export function BIMWorkspace() {
     </div>
     {selected && <Card><CardHeader title={selected.model_name} subtitle={projectName(selected.project_id)} /><CardBody className="space-y-4">
       {selectedVersion && (viewerSourceUrl || viewerFragmentUrl)
-        ? <BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} fragmentUrl={viewerFragmentUrl || undefined} onConversionStart={startConversion} onFragmentsReady={saveFragments} onProcessingError={failConversion} />
+        ? <BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} fragmentUrl={viewerFragmentUrl || undefined} onConversionStart={startConversion} onFragmentsReady={saveFragments} onProcessingError={failConversion} onElementSelected={handleElementSelected} />
         : <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">Preparing secure model viewer…</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">BuildFlow creates a short-lived, project-authorised viewing link for the selected model revision.</p></div>}
+      {membership?.organization_id && user?.id && selectedVersion && <BIMIssuesPanel
+        organizationId={membership.organization_id}
+        projectId={selected.project_id}
+        modelId={selected.id}
+        modelVersionId={selectedVersion.id}
+        userId={user.id}
+        selectedElement={selectedElementForIssues}
+      />}
       <form onSubmit={(event) => void submitRevision(event)} className="grid grid-cols-1 items-end gap-3 rounded-xl border border-gray-200 p-4 md:grid-cols-[minmax(0,1fr)_auto]">
         <Field label="Upload a new IFC revision"><input type="file" accept=".ifc" disabled={!schemaReady || saving} onChange={(event) => setRevisionFile(event.target.files?.[0] ?? null)} className="block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-gray-700" />{revisionFile && <span className="text-xs text-gray-500">{revisionFile.name} · {sizeLabel(revisionFile.size)}</span>}</Field>
         <button type="submit" disabled={!schemaReady || saving || !revisionFile} className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"><Upload size={15} /> Upload revision</button>
