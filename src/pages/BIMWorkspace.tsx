@@ -209,7 +209,7 @@ export function BIMWorkspace() {
       </CardBody></Card>
     </div>
     {selected && <Card><CardHeader title={selected.model_name} subtitle={projectName(selected.project_id)} /><CardBody className="space-y-4">
-      {selectedVersion && (viewerSourceUrl || viewerFragmentUrl)
+      {selectedVersion && viewerSourceUrl
         ? <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-500">Loading the BIM viewer engine…</div>}><BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} onElementSelected={handleElementSelected} authorEmail={user?.email ?? undefined} onBcfReady={handleBcfReady} onModelSummary={setQuantitySummary} /></Suspense>
         : <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">Preparing secure model viewer…</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">BuildFlow creates a short-lived, project-authorised viewing link. IFC conversion and quantity previews run locally in this browser session; no browser-generated derivative or quantity is saved as trusted project data.</p></div>}
       {quantitySummary && <BIMQuantitiesPreview summary={quantitySummary} />}
