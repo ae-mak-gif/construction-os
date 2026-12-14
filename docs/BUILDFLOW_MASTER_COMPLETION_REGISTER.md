@@ -1,9 +1,10 @@
 # BuildFlow Master Completion Register
 
 **Version:** 1.0  
-**Baseline date:** 9 December 2026  
-**Working checkpoint:** 7 of 8 — MVP integration and release readiness  
-**Next milestone:** controlled construction pilot acceptance (Checkpoint 8)
+**Baseline date:** 14 December 2026  
+**Active parallel workstream:** Checkpoint 4 — Digital construction and BIM  
+**Overall release workstream:** Checkpoint 7 — QA, product polish and commercial readiness  
+**Next milestone:** complete the connected MVP candidate and its sequential acceptance gates before controlled pilot (Checkpoint 8)
 
 This is the working control register for BuildFlow delivery. Update statuses only from implementation evidence, user-confirmed workflow results, or recorded acceptance. Do not reopen completed work merely to repeat checks.
 
@@ -33,14 +34,14 @@ A status of VALIDATE is not the same as missing implementation. A successful CI 
 
 | Checkpoint | Scope | Status | Remaining work / exit evidence |
 |---|---|---|---|
-| 1 | Application foundation, security and environments | **DONE*** | Treat as complete. Reopen only for a verified defect or release-blocking impact. |
-| 2 | Organisation, users, projects and access | **VALIDATE** | Complete one authenticated role-based pass for organisation admin, PM, finance, site manager and external client. Verify organisation and project boundaries; do not re-test already user-confirmed login unless it fails. |
-| 3 | Construction operations | **VALIDATE** | Browser-accept project/client/team, programme, task, progress, Site Diary, staff, equipment, workshop, inventory, risk, quality and safety workflows. Record only blockers and material gaps. |
-| 4 | BOQ, procurement, finance and commercial controls | **VALIDATE** | Complete safe test journeys: BOQ → purchase request → approval/PO → partial and final goods receipt; invoice → pending payment → confirmation; variation submission → approval/rejection. Verify balances, stock, contract amount and reports reconcile. No real transactions. |
-| 5 | VEA and management intelligence | **VALIDATE** | Authenticated live Projects, Finance and Operations tests; verify answers against visible records, conversation persistence, run/audit evidence and read-only boundaries. Keep the three-specialist scope; do not restore six agents. |
-| 6 | External integrations and connected workflows | **FINISH** | Architecture and secure connection foundations exist. Complete provider account setup, controlled connection tests and the remaining adapters/webhooks. User plans to handle provider account connections tomorrow. |
-| 7 | MVP integration and release readiness | **FINISH** | Finish integrated authenticated UAT; external-client access tests; backup/restore evidence; leaked-password-protection decision; dependency-ordered PR review; separate release-owner approval; one controlled Production release and post-release verification. |
-| 8 | Controlled construction pilot | **FINISH** | Recruit/select 2–3 suitable contractors; name sponsor and operational contacts; prepare one low-risk project per organisation; role onboarding; support/issue log; baseline and success measures; obtain pilot-owner go/no-go. No invitations or live sharing before Checkpoint 7 gates pass. |
+| 1 | Application foundation, security and environments | **DONE*** | Treat as complete. Reopen only for a verified defect or release-blocking impact. Preserve the current Dev/Preview/Production isolation and migration controls. |
+| 2 | Functional completion of business modules | **VALIDATE** | Complete the focused authenticated role-based module pass. Retest only verified blockers and material cross-module effects; preserve previously confirmed work. |
+| 3 | Integrated end-to-end construction workflows | **VALIDATE** | Complete CRM → project → BOQ/budget → programme → procurement/receiving → inventory/resources → site execution → finance/variations → reports/client updates. No real transactions for testing. |
+| 4 | Digital construction, BIM and connected project information | **FINISH** | BIM workspace, IFC viewer/revision prototype and BCF coordination are in code. Complete schema security/migration, real IFC/BCF tests, component/quantity extraction, human-reviewed BOQ mapping, schedule/progress links and cost/procurement connections. BIM is active in parallel; acceptance remains sequential. |
+| 5 | Integrations, VEA and construction intelligence | **VALIDATE** | Complete authenticated Projects, Finance and Operations VEA tests; finish provider adapters and integration workflows. Keep VEA read-only and retain the three-specialist scope. |
+| 6 | Advanced field operations and connected resources | **LATER / DISCOVERY** | Continue targeted discovery for mobile/offline, geotagged evidence, labour, equipment telematics and supply-chain data. Do not block the first market MVP on advanced capabilities. |
+| 7 | QA, product polish and commercial readiness | **FINISH** | Finish integrated authenticated UAT, tenant/client boundaries, backup/restore, security decision, dependency-ordered PR review, pricing/entitlements, support and release gates. |
+| 8 | Controlled pilot and market validation | **FINISH** | Prepare 2–3 pilot contractors/companies, one suitable project each, role onboarding, support, baseline measures and go/no-go. No pilot launch before earlier gates pass. |
 
 *Checkpoint 1 is treated as completed under the existing delivery decisions. This is not a fresh certification.
 
@@ -61,6 +62,23 @@ A status of VALIDATE is not the same as missing implementation. A successful CI 
 | A09 | Backup and restore/recovery drill | FINISH | Complete through the authorised Supabase backup/restore process; record restore evidence, not just backup existence. |
 | A10 | Leaked-password-protection warning | FINISH | Administrator decision and evidence before broader external access. Do not change auth settings without the necessary approval. |
 | A11 | PR dependency and release sequence | FINISH | Review PR #35 integration candidate and PR #36 stacked client portal; verify latest CI/Preview and UAT; obtain release approval before merge/deploy. |
+
+
+
+### Checkpoint 4 — Digital construction, BIM and connected project information
+
+| ID | Work item | Status | Dependency / acceptance evidence |
+|---|---|---|---|
+| BIM01 | BIM workspace, project model register and revision metadata | IMPLEMENTED IN CODE / VALIDATE | Draft PR #39/#40; Preview build passed; database installation and authenticated role tests pending. |
+| BIM02 | IFC source upload and immutable revision history | IMPLEMENTED IN CODE / VALIDATE | IFC-only, 50 MB first increment; source upload, private bucket and revision integrity must pass after migration. |
+| BIM03 | Embedded That Open Engine viewer and Fragments conversion | IMPLEMENTED IN CODE / VALIDATE | Preview build passed; real IFC2x3/IFC4/IFC4.3 rendering, memory and performance tests pending. |
+| BIM04 | Component selection, GlobalId and property inspection | IMPLEMENTED IN CODE / VALIDATE | Verify against real models and supported IFC property sets. |
+| BIM05 | Model-linked issues, comments and BCF 2.1/3.0 exchange | IMPLEMENTED IN CODE / VALIDATE | Real BCF round-trip tests, GUID deduplication and viewpoint validation pending. |
+| BIM06 | Trusted component and quantity extraction | FINISH | Extract quantities with units, measurement basis, model revision and element provenance. |
+| BIM07 | Human-reviewed BIM-to-BOQ mapping | FINISH | Suggestions must not alter approved BOQ values until an authorised human approves; reuse existing `boq_items`. |
+| BIM08 | Model-to-schedule and model-linked site progress | FINISH | Link elements to existing `schedule_activities`; record dated planned/actual progress and evidence without creating duplicate programme/site ledgers. |
+| BIM09 | Cost and procurement impact connections | FINISH | Reuse existing budgets, project costs, purchase requests, purchase orders and inventory; no automatic financial or procurement commitments. |
+| BIM10 | VEA read-only BIM intelligence | LATER / DEPENDENT | Begin after trusted extraction and connected workflow evidence; every figure must cite its model revision and source record. |
 
 ### B. Integrations — scheduled for user-assisted setup
 
@@ -103,7 +121,7 @@ A status of VALIDATE is not the same as missing implementation. A successful CI 
 | E01 | Mobile usability of critical site workflows | VALIDATE | Validate on a real phone; fix only material task-blocking problems. |
 | E02 | Low-connectivity and interrupted-upload behaviour | VALIDATE | Assess draft preservation, retry and recovery; prioritise only failures affecting core site work. |
 | E03 | Essential notifications/reminders | VALIDATE | Verify critical approvals, overdue tasks and exceptions; defer broad notification catalogue. |
-| E04 | Advanced BIM/model coordination | LATER | Post-MVP capability. |
+| E04 | Advanced BIM beyond the first marketable release | LATER | Automated clash detection at scale, full 4D simulation, advanced IDS rule libraries, point clouds and digital-twin capabilities remain post-MVP. The initial IFC viewer, model register, BCF coordination and first model-to-BOQ/progress links are now Checkpoint 4 MVP work. |
 | E05 | Predictive AI/risk forecasting | LATER | Post-MVP, after reliable data and baseline reporting. |
 | E06 | Advanced supply-chain intelligence | LATER | Post-MVP. |
 | E07 | Advanced portfolio/resource forecasting | LATER | Post-MVP. |
