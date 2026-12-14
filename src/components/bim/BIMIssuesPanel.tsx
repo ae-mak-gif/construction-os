@@ -198,7 +198,7 @@ export function BIMIssuesPanel({ organizationId, projectId, modelId, modelVersio
     if (!file || !bcfTopics || !world) return;
     setSaving(true); setError(''); setNotice('');
     try {
-      const imported = await bcfTopics.load(new Uint8Array(await file.arrayBuffer()), world);
+      const imported = await bcfTopics.load(new Uint8Array(await file.arrayBuffer()));
       const importedTopics = imported.topics as unknown as BcfTopicLike[];
       const importedViewpoints = imported.viewpoints as unknown as BcfViewpointLike[];
       let firstImportedIssueId = '';
