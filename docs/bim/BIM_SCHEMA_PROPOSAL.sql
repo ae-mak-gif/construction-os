@@ -262,8 +262,8 @@ with check (private.has_org_permission(organization_id,'bim.upload') and private
   and uploaded_by = (select auth.uid()) and status = 'uploading'
   and processing_status = 'not_started' and preview_storage_path is null);
 create policy bim_versions_update on public.bim_model_versions for update to authenticated
-using (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()) and status in ('uploading','uploaded'))
-with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and uploaded_by = (select auth.uid()) and status in ('uploading','uploaded','upload_failed'));
+using (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and status in ('uploading','uploaded'))
+with check (private.has_org_permission(organization_id,'bim.upload') and private.can_access_project(project_id) and status in ('uploading','uploaded','upload_failed'));
 
 create policy bim_elements_select on public.bim_elements for select to authenticated
 using (private.has_org_permission(organization_id,'bim.view') and private.can_access_project(project_id));
@@ -359,8 +359,7 @@ with check (bucket_id = 'bim-models' and array_length(storage.foldername(name),1
       and v.project_id = ((storage.foldername(name))[2])::uuid
       and v.model_id = ((storage.foldername(name))[3])::uuid
       and v.id = ((storage.foldername(name))[4])::uuid
-      and v.uploaded_by = (select auth.uid())
-      and ((v.storage_path = name and v.status = 'uploading')
+      and ((v.storage_path = name and v.uploaded_by = (select auth.uid()) and v.status = 'uploading')
         or (v.preview_storage_path = name and v.status = 'uploaded' and v.processing_status = 'processing')));
 
 -- No authenticated delete policy: original IFC and derived revision artifacts are immutable.
