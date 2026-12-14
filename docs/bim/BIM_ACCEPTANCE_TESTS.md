@@ -18,6 +18,9 @@ These are release acceptance criteria, not a statement that the tests have alrea
 | BIM-A10 | Attempt anonymous or public bucket access | Denied; BIM bucket remains private. |
 | BIM-A11 | Inspect existing project-documents bucket and policies | No change to existing document access or client sharing behaviour. |
 | BIM-A12 | Insert/update/delete a human-authored BIM record | Existing business audit event function records the operation, actor, target and project reference. |
+| BIM-A13 | A second authorised project user reads a schedule link created by another user | The link is visible to all users with the required BIM and schedule permissions for that same project; visibility is not limited to its creator. |
+| BIM-A14 | Attempt to overwrite or delete an uploaded IFC source or stored Fragments derivative | The original source and saved revision artifacts cannot be overwritten or deleted by ordinary authenticated users. |
+| BIM-A15 | Set a model's current revision to a version belonging to another model in the same project | The database rejects the cross-model reference. |
 
 ## Gate B — IFC viewer and model information
 
