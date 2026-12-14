@@ -88,3 +88,7 @@ The pilot passes only when the workflow uses real, permission-scoped project rec
 | BIM-A17 | Load a model with more than 10,000 geometry-bearing elements | The browser scans no more than the configured preview limit, reports the total and scanned counts, and clearly labels the result as partial. |
 | BIM-A18 | Inspect the quantity preview and compare the BOQ, budget, procurement and cost records before/after | Preview performs no database writes and does not change BOQ quantities, rates, costs, procurement or inventory. |
 | BIM-A19 | Load an IFC with no exported quantity sets | The viewer remains usable and clearly reports that no supported quantity sets were found; geometry is not presented as a measured BOQ quantity. |
+
+
+| BIM-A20 | User A uploads an IFC model; authorised User B with bim.view and bim.upload opens it and generates the reusable Fragments derivative | User B can process and save the derivative within the same project; the original uploader and source-file metadata remain immutable. |
+| BIM-A21 | User C has bim.view but not bim.upload and opens a source IFC without a saved derivative | User C can still view the source in the browser; derivative persistence is denied and the UI reports that the reusable copy could not be saved. |
