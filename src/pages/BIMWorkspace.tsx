@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { AlertCircle, Box, FileBox, Info, Layers3, RefreshCw, Upload } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
+import { BIMModelViewer } from '@/components/bim/BIMModelViewer';
 import { useAuth } from '@/context/AuthContext';
 import { useBuildFlowData } from '@/context/BuildFlowDataContext';
 import { supabase } from '@/lib/supabase';
 
 type Model = { id: string; project_id: string; model_name: string; discipline: string; status: string; current_version_id: string | null; source_application: string | null };
-type Version = { id: string; model_id: string; version_number: string; original_filename: string; file_size_bytes: number; status: string; processing_status: string };
+type Version = { id: string; model_id: string; version_number: string; original_filename: string; storage_path: string; preview_storage_path: string | null; file_size_bytes: number; status: string; processing_status: string };
 const maxFileBytes = 50 * 1024 * 1024;
 const sizeLabel = (bytes: number) => bytes < 1048576 ? Math.round(bytes / 1024) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB';
 
@@ -27,13 +28,15 @@ export function BIMWorkspace() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [selectedModelId, setSelectedModelId] = useState('');
+  const [viewerSourceUrl, setViewerSourceUrl] = useState('');
+  const [viewerFragmentUrl, setViewerFragmentUrl] = useState('');
 
   const refresh = useCallback(async () => {
     if (!membership?.organization_id) { setModels([]); setVersions([]); setLoading(false); return; }
     setLoading(true);
     const [m, v] = await Promise.all([
       supabase.from('bim_models').select('id,project_id,model_name,discipline,status,current_version_id,source_application').eq('organization_id', membership.organization_id).order('created_at', { ascending: false }),
-      supabase.from('bim_model_versions').select('id,model_id,version_number,original_filename,file_size_bytes,status,processing_status').eq('organization_id', membership.organization_id).order('created_at', { ascending: false }),
+      supabase.from('bim_model_versions').select('id,model_id,version_number,original_filename,storage_path,preview_storage_path,file_size_bytes,status,processing_status').eq('organization_id', membership.organization_id).order('created_at', { ascending: false }),
     ]);
     if (m.error || v.error) {
       const message = m.error?.message ?? v.error?.message ?? 'BIM records could not be loaded.';
@@ -61,17 +64,15 @@ export function BIMWorkspace() {
         discipline, source_application: sourceApplication.trim() || 'IFC exchange file', status: 'active', created_by: user.id,
       }).select('id').single();
       if (modelError || !model) throw new Error(modelError?.message ?? 'Could not register the model.');
+      const versionId = crypto.randomUUID();
+      const path = membership.organization_id + '/' + projectId + '/' + model.id + '/' + versionId + '/source.ifc';
       const { data: version, error: versionError } = await supabase.from('bim_model_versions').insert({
-        organization_id: membership.organization_id, project_id: projectId, model_id: model.id,
-        version_number: '1', original_filename: file.name,
-        storage_path: membership.organization_id + '/' + projectId + '/' + model.id + '/pending/source.ifc',
+        id: versionId, organization_id: membership.organization_id, project_id: projectId, model_id: model.id,
+        version_number: '1', original_filename: file.name, storage_path: path,
         mime_type: file.type || 'application/octet-stream', file_size_bytes: file.size,
         status: 'uploading', processing_status: 'not_started', uploaded_by: user.id,
       }).select('id').single();
       if (versionError || !version) throw new Error(versionError?.message ?? 'Could not create the model version.');
-      const path = membership.organization_id + '/' + projectId + '/' + model.id + '/' + version.id + '/source.ifc';
-      const { error: pathError } = await supabase.from('bim_model_versions').update({ storage_path: path }).eq('id', version.id);
-      if (pathError) throw new Error(pathError.message);
       const { error: uploadError } = await supabase.storage.from('bim-models').upload(path, file, { upsert: false, contentType: file.type || 'application/octet-stream' });
       if (uploadError) {
         await supabase.from('bim_model_versions').update({ status: 'upload_failed' }).eq('id', version.id);
@@ -82,7 +83,7 @@ export function BIMWorkspace() {
       const { error: updateModelError } = await supabase.from('bim_models').update({ current_version_id: version.id }).eq('id', model.id);
       if (updateModelError) throw new Error(updateModelError.message);
       setModelName(''); setSourceApplication(''); setFile(null); setProjectId('');
-      setNotice('IFC source file uploaded and registered. The original file is preserved; model conversion and 3D viewing are the next processing increment.');
+      setNotice('IFC source file uploaded and registered. Open the model below to prepare and save its optimised 3D representation.');
       setSelectedModelId(model.id);
       await refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'The model could not be uploaded.'); await refresh(); }
@@ -92,7 +93,69 @@ export function BIMWorkspace() {
   const projectName = (id: string) => String(projects.find((project) => project.id === id)?.name ?? 'Project');
   const selected = models.find((model) => model.id === selectedModelId);
   const selectedVersions = versions.filter((version) => version.model_id === selectedModelId);
+  const selectedVersion = selected ? versions.find((version) => version.id === selected.current_version_id) ?? selectedVersions[0] : undefined;
   const totalBytes = versions.reduce((sum, version) => sum + Number(version.file_size_bytes || 0), 0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadSecureModelUrl = async () => {
+      if (!selectedVersion) { setViewerSourceUrl(''); setViewerFragmentUrl(''); return; }
+      const useFragments = selectedVersion.processing_status === 'ready' && !!selectedVersion.preview_storage_path;
+      const path = useFragments ? selectedVersion.preview_storage_path! : selectedVersion.storage_path;
+      const { data, error: signedUrlError } = await supabase.storage.from('bim-models').createSignedUrl(path, 3600);
+      if (cancelled) return;
+      if (signedUrlError || !data?.signedUrl) {
+        setViewerSourceUrl(''); setViewerFragmentUrl('');
+        setError(signedUrlError?.message ?? 'A secure model viewing link could not be created.');
+        return;
+      }
+      setViewerSourceUrl(useFragments ? '' : data.signedUrl);
+      setViewerFragmentUrl(useFragments ? data.signedUrl : '');
+    };
+    void loadSecureModelUrl();
+    return () => { cancelled = true; };
+  }, [selectedVersion?.id, selectedVersion?.storage_path, selectedVersion?.preview_storage_path, selectedVersion?.processing_status]);
+
+  const startConversion = useCallback(async () => {
+    if (!membership?.organization_id || !selected || !selectedVersion) return;
+    const path = membership.organization_id + '/' + selected.project_id + '/' + selected.id + '/' + selectedVersion.id + '/model.frag';
+    const { error: updateError } = await supabase.from('bim_model_versions')
+      .update({ preview_storage_path: path, processing_status: 'processing', processing_error: null })
+      .eq('id', selectedVersion.id);
+    if (updateError) throw new Error(updateError.message);
+  }, [membership?.organization_id, selected?.id, selected?.project_id, selectedVersion?.id]);
+
+  const saveFragments = useCallback(async (buffer: ArrayBuffer | Uint8Array) => {
+    if (!membership?.organization_id || !selected || !selectedVersion) return;
+    const path = membership.organization_id + '/' + selected.project_id + '/' + selected.id + '/' + selectedVersion.id + '/model.frag';
+    try {
+      const payload = buffer instanceof Uint8Array
+        ? buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer
+        : buffer;
+      const blob = new Blob([payload], { type: 'application/octet-stream' });
+      const { error: uploadError } = await supabase.storage.from('bim-models').upload(path, blob, { upsert: false, contentType: 'application/octet-stream' });
+      if (uploadError) {
+        const { data: existing } = await supabase.storage.from('bim-models').createSignedUrl(path, 60);
+        if (!existing?.signedUrl) throw new Error(uploadError.message);
+      }
+      const { error: readyError } = await supabase.from('bim_model_versions')
+        .update({ processing_status: 'ready', processed_at: new Date().toISOString(), processing_error: null })
+        .eq('id', selectedVersion.id);
+      if (readyError) throw new Error(readyError.message);
+      setNotice('Optimised Fragments model saved. Future sessions will load the processed model instead of converting the IFC again.');
+      await refresh();
+    } catch (saveError) {
+      const message = saveError instanceof Error ? saveError.message : 'The optimised model could not be saved.';
+      await supabase.from('bim_model_versions').update({ processing_status: 'failed', processing_error: message }).eq('id', selectedVersion.id);
+      throw saveError;
+    }
+  }, [membership?.organization_id, selected?.id, selected?.project_id, selectedVersion?.id, refresh]);
+
+  const failConversion = useCallback(async (message: string) => {
+    if (!selectedVersion) return;
+    await supabase.from('bim_model_versions').update({ processing_status: 'failed', processing_error: message }).eq('id', selectedVersion.id);
+    await refresh();
+  }, [selectedVersion?.id, refresh]);
 
   return <div className="space-y-6">
     <div className="rounded-2xl bg-gradient-to-r from-navy-900 to-navy-800 p-6 text-white">
@@ -127,7 +190,9 @@ export function BIMWorkspace() {
       </CardBody></Card>
     </div>
     {selected && <Card><CardHeader title={selected.model_name} subtitle={projectName(selected.project_id)} /><CardBody className="space-y-4">
-      <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">3D model viewer — next implementation increment</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">That Open Engine is the selected viewer. The IFC-to-Fragments conversion and embedded viewer will be enabled after the package, worker and browser-memory tests pass.</p></div>
+      {selectedVersion && (viewerSourceUrl || viewerFragmentUrl)
+        ? <BIMModelViewer modelName={selected.model_name} sourceUrl={viewerSourceUrl || undefined} fragmentUrl={viewerFragmentUrl || undefined} onConversionStart={startConversion} onFragmentsReady={saveFragments} onProcessingError={failConversion} />
+        : <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center"><Layers3 size={30} className="mx-auto text-gray-400" /><p className="mt-3 text-sm font-semibold text-gray-700">Preparing secure model viewer…</p><p className="mx-auto mt-1 max-w-xl text-xs leading-5 text-gray-500">BuildFlow creates a short-lived, project-authorised viewing link for the selected model revision.</p></div>}
       <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Revision history</h4>
       <div className="divide-y divide-gray-100 rounded-lg border border-gray-100">{selectedVersions.map((version) => <div key={version.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"><div><p className="font-medium text-gray-700">Revision {version.version_number}</p><p className="text-xs text-gray-400">{version.original_filename} · {sizeLabel(Number(version.file_size_bytes))}</p></div><span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600">{version.status} · {version.processing_status}</span></div>)}</div>
     </CardBody></Card>}
