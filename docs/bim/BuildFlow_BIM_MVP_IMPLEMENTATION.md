@@ -167,3 +167,17 @@ The viewer now performs a bounded read-only quantity preview from the loaded Fra
 3. Design a trusted persistence path with explicit extraction provenance and model-version linkage.
 4. Persist elements/quantities only after the database migration and authenticated role tests.
 5. Present quantity suggestions for human review; never update approved BOQ values automatically.
+
+
+## 10. BIM viewer loading and browser performance
+
+The BIM workspace route is lazy-loaded, and the heavy That Open viewer component is now lazy-loaded separately. Opening the BIM workspace and reviewing the model register should not download the full 3D engine until a user opens a model. The Fragments worker remains a separate asset.
+
+Acceptance must measure:
+- BIM workspace entry without opening a model.
+- First model open and cold-cache engine download.
+- Warm-cache subsequent model open.
+- IFC conversion time, Fragments reuse time and browser memory.
+- Quantity preview scan time at 1,000, 5,000 and 10,000 elements.
+
+The first build before this split reported a 5.29 MB BIMWorkspace chunk (about 874 KB gzip) and a 1.31 MB worker asset. The next Preview build must confirm that the page and viewer chunks are separated; the worker and model-processing cost remain to be measured on representative devices.
