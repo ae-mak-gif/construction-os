@@ -14,17 +14,20 @@ type BIMModelViewerProps = {
   onFragmentsReady?: (buffer: FragmentsBuffer) => Promise<void>;
   onConversionStart?: () => Promise<void>;
   onProcessingError?: (message: string) => Promise<void>;
+  onElementSelected?: (item: SelectedItem | null) => void;
 };
 
-export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsReady, onConversionStart, onProcessingError }: BIMModelViewerProps) {
+export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsReady, onConversionStart, onProcessingError, onElementSelected }: BIMModelViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const readyCallbackRef = useRef(onFragmentsReady);
+  const elementCallbackRef = useRef(onElementSelected);
   const [status, setStatus] = useState('Preparing viewer…');
   const [error, setError] = useState('');
   const [selectedItem, setSelectedItem] = useState<SelectedItem | null>(null);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => { readyCallbackRef.current = onFragmentsReady; }, [onFragmentsReady]);
+  useEffect(() => { elementCallbackRef.current = onElementSelected; }, [onElementSelected]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -109,11 +112,13 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
             });
             if (!result || result.localId === undefined) {
               setSelectedItem(null);
+              elementCallbackRef.current?.(null);
               return;
             }
             const [item] = await model.getItemsData([result.localId]);
             if (disposed) return;
             setSelectedItem((item ?? null) as SelectedItem | null);
+            elementCallbackRef.current?.((item ?? null) as SelectedItem | null);
             await fragments.highlight({
               color: new THREE.Color('#0f766e'),
               renderedFaces: FRAGS.RenderedFaces.ONE,
