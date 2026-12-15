@@ -1,8 +1,8 @@
 # BuildFlow Master Completion Register
 
 **Version:** 1.0  
-**Baseline date:** 14 December 2026  
-**Active parallel workstream:** Checkpoint 4 — Digital construction and BIM  
+**Baseline date:** 15 December 2026  
+**Active parallel workstreams:** Checkpoint 4 — BIM; Checkpoint 2/3/7 — integrated workflow completion and release acceptance  
 **Overall release workstream:** Checkpoint 7 — QA, product polish and commercial readiness  
 **Next milestone:** complete the connected MVP candidate and its sequential acceptance gates before controlled pilot (Checkpoint 8)
 
@@ -70,7 +70,7 @@ These records coordinate the active parallel workstreams. The eight-checkpoint r
 | A08 | VEA live runtime acceptance | VALIDATE | Projects, Finance and Operations; grounded outputs, persistence, audit and read-only proof. |
 | A09 | Backup and restore/recovery drill | FINISH | Complete through the authorised Supabase backup/restore process; record restore evidence, not just backup existence. |
 | A10 | Leaked-password-protection warning | FINISH | Administrator decision and evidence before broader external access. Do not change auth settings without the necessary approval. |
-| A11 | PR dependency and release sequence | FINISH | Review PR #35 integration candidate and PR #36 stacked client portal; verify latest CI/Preview and UAT; obtain release approval before merge/deploy. |
+| A11 | PR dependency and release sequence | FINISH | PR #42 is the unified Draft Preview candidate. CI #454 passed on initial assembly; two follow-on workflow fixes are committed and fresh CI/Preview validation is pending. Keep all PRs unmerged until coherent acceptance and explicit release approval. |
 
 
 
@@ -206,3 +206,14 @@ At the start and end of each working day, and whenever the user asks for a progr
 - Run #415 correctly caught the stale reference and failed before lint/build; the follow-up correction passed in run #416.
 - Vercel rate-limited the branch deployment request. The last successful frontend Preview remains READY on `96f264c`; the Edge Function-only changes are not part of that frontend deployment and were not deployed to Supabase.
 - Authenticated live VEA acceptance remains outstanding. No database migration, Supabase function deployment, PR merge or Production deployment was performed.
+
+
+## Unified MVP Preview execution update — 15 December 2026
+
+- The active candidate is Draft PR #42, branch `integration/unified-market-mvp-preview`. It carries the existing first-market MVP baseline and current BIM viewer implementation.
+- Candidate CI run #454 passed the production dependency audit, full moderate-and-above audit, BIM-to-BOQ safety tests, BIM-to-schedule safety tests, changed Edge Function typecheck, ESLint, TypeScript and production build.
+- Two focused fixes were committed after the initial candidate: Communications now hydrates its live message list when asynchronous records change; Client Portal document and financial requests now discard stale responses after project selection changes and clear data while a new project is loading.
+- Follow-on commits: `9afcd7ab938f5f5030b04850aa6e7abd8acac3dd` and `4bea6021761f9f3633e56bc0d914406108cefcf5`. Fresh CI has not yet been returned by the workflow-run lookup; Vercel Preview deployment `dpl_4z2BS2dMLyb19tMQouMZgBK1V1Dy` was created in QUEUED state.
+- Client portal code and integration permission hardening are present in the candidate source. Both external sharing switches remain OFF; email remains gated on verified organisation-owned sender setup. No customer-facing integration was activated.
+- No merge, Production deployment, migration, storage-policy change or BIM persistence activation was performed.
+- The next acceptance work remains: authenticated internal-role and external-client UAT; full procurement/stock/cost and site diary/progress journeys; finance/variation/report reconciliation; VEA runtime tests; real IFC/BCF fixtures; backup/restore; and release-gate evidence.
