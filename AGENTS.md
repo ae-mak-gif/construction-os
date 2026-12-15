@@ -600,3 +600,54 @@ BuildFlow V1 should be:
 Do not optimize for theoretical completeness.
 
 Optimize for a stable, demonstrable operational system with a clean foundation.
+
+
+---
+
+23. First Market-Ready MVP Delivery Standard — Governing Instruction (1 December 2026)
+
+This section and docs/BUILDFLOW_FIRST_MARKET_READY_MVP_DELIVERY_STANDARD.md supersede the older sequential task ordering in section 20 wherever the two conflict.
+
+Primary objective:
+Deliver a coherent, usable first market-ready BuildFlow MVP for controlled use by real construction businesses. Do not optimise for theoretical completeness. Deliver the essential connected workflows, release responsibly, and pivot based on real customer feedback.
+
+Non-negotiable no-repeat constraint:
+- Do not repeat work already completed.
+- Do not revisit functionality already implemented unless there is concrete evidence it is affected or an absolute security, data-integrity, or release requirement.
+- Do not repeatedly recheck the same foundations.
+- Do not let an individual non-critical shortcoming delay progress on unrelated modules.
+- Treat existing implementation, test results, PR descriptions, and deployment records as the starting point. Reuse them.
+- When a defect is verified, fix the smallest affected area; do not reopen an entire module or repeat its original audit.
+- Record non-blocking shortcomings for a later product iteration.
+
+Parallel-cum-sequential execution:
+- Advance independent workstreams concurrently: project management; finance/BOQ/cost control; procurement; site operations/resources; risk/quality/safety; CRM/client portal/communications; and VEA.
+- Respect genuine dependencies and shared database/interface constraints.
+- If one dependency is delayed, continue unaffected workstreams.
+- Group related changes into coherent implementation batches and a manageable number of PRs.
+- Integrate and consolidate after the independent workstreams have advanced.
+- Run one focused integrated MVP acceptance cycle; fix material failures and defer non-blockers.
+- Prepare a coherent release candidate and controlled first release.
+
+First MVP scope:
+- Organisation access and roles appropriate to a controlled customer deployment.
+- Dashboard and project register.
+- Projects, tasks, assignments, progress and deadlines.
+- Finance: invoices, payments, expenses, budgets and useful project cost visibility.
+- Estimates/BOQ and procurement request-to-order workflow.
+- Site Diary and essential site/resource records for labour, materials, equipment and inventory.
+- Risk, quality and safety issue capture and follow-up.
+- CRM, communications and controlled client project visibility.
+- Read-only VEA portfolio, project, finance and operations intelligence with clear disclosure of missing/inaccessible data.
+
+Defer unless a real customer need makes them MVP-critical:
+- Advanced BIM, sophisticated predictive forecasting, advanced supplier scoring, extensive third-party integrations, and n8n automation.
+- Advanced automated subscription billing and tier lifecycle management may follow a controlled, manually provisioned pilot; do not claim paid-tier automation is available until implemented and verified.
+
+Acceptance and governance:
+- Distinguish code implementation, CI success, Preview readiness, authenticated workflow acceptance, merge, migration, and Production deployment. They are different states.
+- Keep VEA read-only with human approval required for actions.
+- Do not merge PRs, apply unapproved migrations, deploy Production, change Production environment settings, or incur paid upgrades without explicit user authorisation.
+- Do not use the single BuildFlow Main Supabase database for artificial Preview transactions without explicit approval and an agreed safe test method.
+- n8n remains deferred until the core MVP is stable.
+- Preserve the eight-checkpoint roadmap as an overall governance framework, but do not force all work to happen in a single serial queue. Work in parallel within and across checkpoints where dependencies permit.
