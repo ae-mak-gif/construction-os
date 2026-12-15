@@ -1,13 +1,13 @@
 # BuildFlow cross-workflow integration and coordination register
 
-**Status date:** 14 December 2026  
+**Status date:** 15 December 2026  
 **Purpose:** Keep every existing and in-development BuildFlow workflow aligned around one set of project records, permissions, approvals and operational outcomes.
 
 ## 1. Governing delivery decisions
 
 - One BuildFlow product, one existing application repository, one existing Vercel project and one authoritative Supabase project: BuildFlow Main (amqknbijdjpcapwkeyyh).
 - Do not create another customer database, Supabase project, Vercel project or development branch for BIM.
-- Continue BIM on the existing feature/buildflow-bim-viewer branch and Draft PR #40, stacked on BIM foundation PR #39. The branch already contains the current integration/first-market-mvp-workflows baseline.
+- The active unified Preview is branch `integration/unified-market-mvp-preview` / Draft PR #42, based on the current BIM viewer implementation and carrying the first-market MVP baseline. PRs #39/#40 remain the underlying stacked BIM work packages.
 - Use the eight-checkpoint roadmap as the governing sequence. Implementation may run in parallel; acceptance and release gates remain sequential.
 - Keep n8n deferred. It is not a system of record, identity provider or permission authority.
 - No Production migration, merge or deployment without the applicable separate approval and release checks.
@@ -165,12 +165,12 @@ Every BIM-linked record must retain the following context where applicable:
 
 | Workstream | Existing PR / branch | Current status | Next dependency |
 |---|---|---|---|
-| First market MVP integration | PR #35 / integration/first-market-mvp-workflows | Draft; integration candidate assembled | Latest CI/Preview and one focused end-to-end browser acceptance pass |
+| First market MVP integration | PR #35 baseline, assembled in PR #42 / integration/unified-market-mvp-preview | Baseline included in unified Preview; PR #42 Draft | Fresh CI/Preview for follow-on fixes, then authenticated connected workflow acceptance |
 | Client portal approved sharing | PR #36 / feature/client-portal-approved-sharing | Draft; approved additive migrations applied to BuildFlow Main; both share switches OFF | Authenticated external-client allowed/denied tests |
 | Pilot operations and commercial pack | PR #37 / existing pilot documentation branch | Draft; onboarding/UAT/support/pricing materials prepared | Keep pilot charter separate; complete release gates first |
 | Communications and Resend test mode | PR #38 / existing communications branch | Draft; safe domain-free API test path and permission hardening in code | Authenticated tests; do not enable customer sending until sender domain is verified |
 | BIM foundation | PR #39 / feature/buildflow-bim-mvp-foundation | Draft; workspace/register and corrected schema proposal | Migration-history and target-environment gate |
-| BIM viewer and coordination | PR #40 / feature/buildflow-bim-viewer | Draft; viewer, Fragments, revision and BCF prototype in code | Real IFC/BCF browser tests and secure database installation |
+| BIM viewer and coordination | PR #40 implementation, assembled in PR #42 / integration/unified-market-mvp-preview | Draft; viewer, Fragments, revision and BCF prototype in code | Real IFC/BCF browser tests and secure database installation |
 
 This register is a coordination aid, not a replacement for the canonical eight-checkpoint roadmap or the source PRs.
 
@@ -203,3 +203,13 @@ This register is a coordination aid, not a replacement for the canonical eight-c
 - The prior diagnostic run #415 caught the stale reference; the correction is verified by run #416.
 - Vercel build rate limiting prevented a new Preview for the Edge Function-only change. Last frontend Preview remains READY on `96f264c`; no Supabase function deployment was performed.
 - Next VEA gate is authenticated runtime testing from a signed-in BuildFlow session, followed by a separate three-specialist design/implementation when the user authorises reactivation. No migration, PR merge or Production deployment.
+
+
+## Unified Preview and cross-workflow execution update — 15 December 2026
+
+- Draft PR #42 is the single current Preview candidate. It consolidates the first-market MVP baseline with the BIM viewer branch; the earlier branch comparison showed 201 commits ahead and zero behind from the MVP baseline to the BIM viewer head.
+- The client portal and integration hardening source is present in the candidate. Client Portal document and finance data remains explicitly share-flag controlled; external sharing remains OFF until allowed/denied authenticated tests pass.
+- Two follow-on fixes were committed to the candidate: Communications live-message hydration now follows asynchronous record changes; Client Portal document/financial requests are isolated by request ID so late responses cannot replace data for a newly selected project.
+- Initial candidate CI run #454 passed all configured checks. The follow-on Preview deployment is `dpl_4z2BS2dMLyb19tMQouMZgBK1V1Dy` and was QUEUED at the last inspection; fresh CI results were not yet returned.
+- The two code changes are confined to `src/pages/Communications.tsx` and `src/pages/ClientPortal.tsx`; no schema, migration, permission policy, provider credential or Production setting changed.
+- Parallel work may continue on independent test coverage, BIM fixtures and release evidence. Sequential acceptance still requires signed-in role sessions, real IFC/BCF packages, VEA runtime checks and the backup/restore drill.
