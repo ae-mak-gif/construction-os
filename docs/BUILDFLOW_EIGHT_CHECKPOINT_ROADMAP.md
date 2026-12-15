@@ -25,8 +25,8 @@ This document is the canonical engineering execution register for the eight mand
 - The unified candidate is Draft PR #42: https://github.com/ae-mak-gif/construction-os/pull/42.
 - Candidate branch: `integration/unified-market-mvp-preview`, based on the current BIM viewer implementation and carrying the first-market MVP baseline.
 - Candidate commit at initial assembly: `4976d8e9353fcf446a2e9534527cf32ef1446709`. Two follow-on code fixes were committed on 15 December 2026: live Communications hydration (`9afcd7ab938f5f5030b04850aa6e7abd8acac3dd`) and stale client-portal project response isolation (`4bea6021761f9f3633e56bc0d914406108cefcf5`).
-- CI run #454 passed all configured checks on the initial candidate. Fresh CI for the two follow-on commits has not yet appeared in the workflow-run lookup; Vercel created Preview deployment `dpl_4z2BS2dMLyb19tMQouMZgBK1V1Dy`, currently QUEUED.
-- The unified Preview URL before the two fixes was READY: https://construction-ft637iv0p-aemakazhe-9121s-projects.vercel.app. The new deployment URL is https://construction-93emhn478-aemakazhe-9121s-projects.vercel.app and must not be treated as READY until Vercel confirms it.
+- CI run #454 passed on the initial candidate; follow-on CI run #459 passed all checks after the two workflow fixes. The current Preview for head `db45432862c752125018284b144c8411b565481f` is READY: https://construction-rb0wfbe6i-aemakazhe-9121s-projects.vercel.app.
+- The earlier Preview URLs are superseded by the current READY Preview above.
 - Checkpoint 1 remains accepted as the existing delivery baseline. Do not restart foundation audits; reopen only for a verified defect or a release-blocking workflow impact.
 - Client portal document/financial sharing code and Resend/Google integration hardening are present in the candidate source. External sharing switches remain OFF; customer email sending remains gated on an organisation-owned verified sender.
 - BIM source conversion remains browser-session-local. No BIM migration, storage-policy change, Production deployment or PR merge has been performed.
