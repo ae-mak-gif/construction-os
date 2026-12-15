@@ -94,31 +94,26 @@ Acceptance evidence:
 - Documented interoperability limits and supported formats.
 
 ### 5. Integrations, automation, VEA and construction intelligence
-**Status: IN PROGRESS — integration registry and VEA foundations exist; full workflow and intelligence acceptance remains open.**
+**Status: VALIDATE — integration registry and VEA foundations exist; provider workflows and authenticated runtime acceptance remain open.**
 
 Scope:
 - Secure Supabase integrations, n8n workflows, notifications and external supplier/client integrations.
-- VEA executive orchestration and specialist agents.
+- A single authenticated, organisation-scoped, read-only VEA assistant for the current MVP; the three priority specialist capabilities (Projects, Finance and Operations) remain a future controlled step after the single-assistant runtime is accepted.
 - Grounded project risk, cost variance, procurement, schedule/progress and financial/cash-flow insights.
 - Validated forecasting for delay, cost overrun, material shortage, cash flow and anomalies.
 - Accounting integration only after core operational flows are stable.
 
 n8n boundary:
-- The selected orchestration tool is n8n Cloud, with the current instance `buildflow-automation` used for internal Development experimentation only.
-- Keep the Cloud subscription/trial and usage costs under review; do not add paid tiers or external services without a separate cost decision.
-- n8n must not become a competing data store, auth provider or tenant permission authority.
-- Use authenticated, narrowly scoped BuildFlow endpoints/Edge Functions; do not expose Supabase service-role credentials to the browser or put unrestricted database keys into n8n.
-- Keep Development credentials separate; Production credentials and Production activation remain disconnected until separately reviewed and approved.
-- Export workflow definitions to version control with secrets excluded and maintain a documented backup/export process.
-- Do not expose the n8n editor, workflow configuration, API or MCP to BuildFlow customers. Do not white-label or resell n8n. Seek written licensing clarification before any customer-configurable or customer-credential-dependent n8n-backed feature.
-- BuildFlow-native customer-facing automation should use BuildFlow-owned services and permission checks.
+- n8n is deliberately deferred for the current execution wave. Do not spend time reconnecting, rebuilding or activating n8n workflows while the core BuildFlow journeys and provider integrations remain unaccepted.
+- The BuildFlow application and Supabase remain the system of record, identity provider and permission authority.
+- Reconsider orchestration only after the core workflows are stable and a specific automation use case justifies the added operational and licensing burden.
+- Any future automation must use narrowly scoped authenticated BuildFlow endpoints, idempotency, retry/error handling and auditable execution. No Production credentials or customer-facing automation activation without separate approval.
 
-Initial internal workflow candidates:
-1. New project created → internal notification.
-2. Purchase request awaiting approval → authorised approver notification and reminder.
-3. Overdue task or milestone → project escalation.
-4. Daily project briefing → read-only, organisation-scoped summary.
-5. GitHub/Vercel Preview deployment result → development-team notification.
+Initial integration priorities:
+1. Complete the existing Resend test/verification path and retain the verified-domain requirement for customer email.
+2. Complete provider-specific WhatsApp, Google Drive/Calendar and Paynow SMS adapters only where the provider credentials and webhook configuration are available.
+3. Keep Paynow payments disabled until sandbox payments, signed callbacks, idempotency, reconciliation and reversal tests pass.
+4. Keep VEA read-only and validate authenticated Projects, Finance and Operations data coverage before reactivating specialist orchestration.
 
 Acceptance evidence:
 - Each workflow has an owner, trigger, input/output schema, least-privilege credential, idempotency strategy, retry/error path and audit trail.
@@ -127,7 +122,7 @@ Acceptance evidence:
 - Forecasts are evaluated against historical/observed outcomes before being represented as predictive capability.
 
 ### 6. Advanced field operations and connected resources
-**Status: NOT STARTED — define mobile/offline and data-sync architecture before building.**
+**Status: LATER / DISCOVERY — not a blocker for the first supervised MVP.**
 
 Scope:
 - Mobile-first/offline site reporting and reliable synchronisation.
@@ -159,7 +154,7 @@ Acceptance evidence:
 - User/admin guides, known-limitations register, support and incident procedures.
 
 ### 8. Controlled pilot and market launch
-**Status: NOT STARTED — dependent on acceptance of checkpoints 1–7.**
+**Status: PREPARATION ONLY — no external pilot launch until checkpoints 1–7 pass.**
 
 Scope:
 - Controlled pilot with 3–5 construction companies.
@@ -227,3 +222,12 @@ Workstreams may proceed concurrently within the existing BuildFlow repository, c
 - The candidate branch is now two commits ahead of the initial PR #42 commit and zero commits behind it. Fresh CI and the corresponding Vercel Preview are pending.
 - No production merge, deployment, migration, storage-policy change, client-sharing enablement or live integration activation has occurred.
 - Next work proceeds in parallel across independent automated test and documentation tasks, then sequentially through authenticated project, procurement, site, finance, client and VEA acceptance.
+
+
+## Delivery strategy alignment — 15 December 2026
+
+- Checkpoint 1 is treated as the completed existing baseline; do not reopen it for repetitive audits. Only verified defects or release-blocking workflow impacts justify re-entry.
+- n8n is deferred. Do not reconnect or implement n8n workflows during the current execution wave.
+- Checkpoint 6 advanced capabilities remain discovery/later work. Essential mobile usability and interrupted-upload checks remain within Checkpoint 7 release acceptance.
+- VEA remains single-assistant, authenticated and read-only. Projects, Finance and Operations are the priority specialist domains for later validation; specialist orchestration remains paused until the current runtime is accepted.
+- The active unified candidate is Draft PR #42 / `integration/unified-market-mvp-preview`. No merge, Production deployment or unapproved migration is authorised.
