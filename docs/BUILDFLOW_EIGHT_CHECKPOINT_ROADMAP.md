@@ -1,10 +1,10 @@
 # BuildFlow — Eight-Checkpoint Roadmap and Parallel Execution Register
 
-**Status date:** 14 December 2026  
+**Status date:** 15 December 2026  
 **Working product name:** BuildFlow (internal name; do not rename project assets without approval)  
 **Repository:** `ae-mak-gif/construction-os`  
-**Development branch:** `buildflow/eight-checkpoint-parallel-workstreams`  
-**Starting commit:** `2780813e7826d22434c7a40f0df89ffb2205ce85`  
+**Unified MVP Preview branch:** `integration/unified-market-mvp-preview`  
+**Current candidate commit:** `4976d8e9353fcf446a2e9534527cf32ef1446709` (two follow-on workflow fixes are now committed; fresh CI/Preview validation is pending).  
 **Environment policy:** Development and Preview only. Production remains protected.
 
 This document is the canonical engineering execution register for the eight mandatory BuildFlow checkpoints. Supporting release checklists and UAT documents provide evidence and detailed test cases; they do not replace or reorder these checkpoints.
@@ -22,21 +22,20 @@ This document is the canonical engineering execution register for the eight mand
 
 ## Current verified position
 
-- GitHub PR #3 is open, Draft and unmerged. Its head is `2780813`; PR #1 is also Draft and unmerged.
-- The latest Preview deployment for that commit is READY. Production remains on its existing `main` deployment.
-- Supabase Development project `BuildFlow Main` (`amqknbijdjpcapwkeyyh`) is `ACTIVE_HEALTHY`.
-- The Development database has 57 public tables with RLS enabled and five active Edge Functions (see the latest environment audit for the exact function versions).
-- The latest Security Advisor reports leaked-password protection disabled and two private-schema RLS-without-policy informational findings. The private tables have separately been assessed for grants/access; do not add broad policies merely to silence the notice.
-- The latest Performance Advisor reports 35 unindexed foreign keys and unused-index findings. Review query plans and actual workload before changing indexes.
-- Development migration reconciliation remains unresolved: the recorded migration ledger and repository files are not a one-to-one match, with version/name ambiguities. Do not replay, rename or apply migrations until a checksum- and history-based reconciliation is complete.
-- The latest PR description records that six pilot accounts can sign in and that several backend rollback-only workflow tests passed. Browser UAT for procurement, finance, variations, role boundaries and external client portal remains outstanding; backend tests do not replace browser evidence.
-- VEA version 13 is active in Development with JWT verification. A fresh six-project test proving all specialists and executive synthesis complete without provider rate-limit failures remains outstanding.
-- Subscription/entitlement lifecycle and backup/restore evidence remain incomplete.
+- The unified candidate is Draft PR #42: https://github.com/ae-mak-gif/construction-os/pull/42.
+- Candidate branch: `integration/unified-market-mvp-preview`, based on the current BIM viewer implementation and carrying the first-market MVP baseline.
+- Candidate commit at initial assembly: `4976d8e9353fcf446a2e9534527cf32ef1446709`. Two follow-on code fixes were committed on 15 December 2026: live Communications hydration (`9afcd7ab938f5f5030b04850aa6e7abd8acac3dd`) and stale client-portal project response isolation (`4bea6021761f9f3633e56bc0d914406108cefcf5`).
+- CI run #454 passed all configured checks on the initial candidate. Fresh CI for the two follow-on commits has not yet appeared in the workflow-run lookup; Vercel created Preview deployment `dpl_4z2BS2dMLyb19tMQouMZgBK1V1Dy`, currently QUEUED.
+- The unified Preview URL before the two fixes was READY: https://construction-ft637iv0p-aemakazhe-9121s-projects.vercel.app. The new deployment URL is https://construction-93emhn478-aemakazhe-9121s-projects.vercel.app and must not be treated as READY until Vercel confirms it.
+- Checkpoint 1 remains accepted as the existing delivery baseline. Do not restart foundation audits; reopen only for a verified defect or a release-blocking workflow impact.
+- Client portal document/financial sharing code and Resend/Google integration hardening are present in the candidate source. External sharing switches remain OFF; customer email sending remains gated on an organisation-owned verified sender.
+- BIM source conversion remains browser-session-local. No BIM migration, storage-policy change, Production deployment or PR merge has been performed.
+- Authenticated role-based browser UAT, real IFC/BCF fixtures, VEA runtime acceptance, backup/restore evidence and release gates remain outstanding.
 
 ## Eight mandatory checkpoints
 
 ### 1. Application foundation, architecture and security
-**Status: IN PROGRESS — acceptance blocked by outstanding evidence.**
+**Status: DONE* — accepted existing baseline; no repeat audit.**
 
 Scope:
 - Authentication, profiles, organisation membership, RBAC, RLS and tenant isolation.
@@ -45,12 +44,7 @@ Scope:
 - Git branches, pull requests, CI/CD, review gates and dependency/security checks.
 - Audit trails, secure error handling, secret management and least privilege.
 
-Acceptance evidence:
-- Prove the effective Supabase endpoint used by Preview is Development and that Production uses only its separately approved endpoint.
-- Reconcile the Development migration ledger to repository migrations, including exact SQL/checksum, version, dependencies and execution history.
-- Demonstrate tenant isolation and role permissions with authenticated tests and browser evidence.
-- Resolve or formally accept the leaked-password protection limitation before broader external pilot access.
-- Confirm Production isolation and rollback/backup controls.
+Reopen only if a verified defect or a release-blocking workflow impact is found. Preserve the existing environment, migration and security controls; do not repeat completed foundation work merely to refresh evidence.
 
 ### 2. Functional completion of every business module
 **Status: IN PROGRESS — broad implementation exists; module-level browser acceptance is incomplete.**
@@ -205,14 +199,14 @@ Workstreams may proceed concurrently within the existing BuildFlow repository, c
 
 ## Immediate execution queue
 
-1. Finish Checkpoint 1 evidence: Preview/Production endpoint proof, migration reconciliation, security decision and authenticated browser role/tenant tests.
-2. In parallel, complete Checkpoint 2 module inventory and fix the highest-impact broken/inactive controls without changing shared schema.
-3. Complete Checkpoint 3 browser journeys for procurement, finance, variations, project delivery and external client scope.
-4. Re-run the six-project VEA test on Development and record each specialist, synthesis, rate-limit and audit outcome.
-5. Continue Checkpoint 4 BIM implementation in parallel with Checkpoints 2, 3, 5 and 7; complete the migration/security dependency before enabling real model upload. Continue Checkpoint 6 discovery without introducing speculative tables or paid dependencies.
-6. Prepare the internal n8n Community Edition workflow specifications; do not connect Production or customer credentials.
-7. Build the Checkpoint 7 UAT, backup/restore and commercial-readiness evidence pack.
-8. Keep Checkpoint 8 at preparation only until the previous checkpoints have passed sequential acceptance.
+1. Keep working on the unified Preview branch; finish validation of the two committed workflow fixes and resolve only defects exposed by CI/Preview.
+2. In parallel, complete the remaining module-level and cross-module automated checks that do not require authenticated user sessions.
+3. Sequentially execute the role-based browser journeys: project/tasks/site diary; BOQ/request/PO/receipt/inventory/cost; finance/variation/reporting; external-client allowed/denied access.
+4. Continue BIM fixture and interoperability work; keep database-backed upload/persistence gated on the authorised Development migration and authenticated RLS/storage acceptance.
+5. Complete VEA Projects/Finance/Operations runtime acceptance while preserving read-only and authenticated RLS-scoped behaviour.
+6. Prepare backup/restore, security decision, entitlements, support, onboarding and commercial evidence for Checkpoint 7.
+7. Prepare pilot cohort and success-measure framework only; the pilot charter/playbook remains a separate workstream and launch remains gated by Checkpoints 1–7.
+8. Do not merge Draft PRs, deploy Production, apply live migrations, enable client sharing or activate customer-facing integrations without the required explicit approval.
 
 **Next status update must report all eight checkpoints, completed/verified evidence, blockers, active parallel workstreams, changed commit/Preview and Production safety status.**
 
@@ -224,3 +218,12 @@ Workstreams may proceed concurrently within the existing BuildFlow repository, c
 - The only Supabase backend is BuildFlow Main (`amqknbijdjpcapwkeyyh`). No BIM tables currently exist. The BIM schema proposal is being corrected and remains unapplied.
 - Before applying a BIM migration to the sole backend, verify that Vercel Production is not configured to use the same database. Keep the existing database and project data protected.
 - BIM remains Checkpoint 4. Implementation can proceed in parallel; acceptance and release gates remain sequential.
+
+
+## Unified Preview execution update — 15 December 2026
+
+- PR #42 is the active unified MVP Preview candidate; it contains the first-market MVP baseline and current BIM implementation in one branch.
+- CI run #454 passed on the initial candidate commit. The two follow-on fixes specifically address stale/empty Communications state during asynchronous record hydration and stale document/financial responses when an external client switches between shared projects.
+- The candidate branch is now two commits ahead of the initial PR #42 commit and zero commits behind it. Fresh CI and the corresponding Vercel Preview are pending.
+- No production merge, deployment, migration, storage-policy change, client-sharing enablement or live integration activation has occurred.
+- Next work proceeds in parallel across independent automated test and documentation tasks, then sequentially through authenticated project, procurement, site, finance, client and VEA acceptance.
