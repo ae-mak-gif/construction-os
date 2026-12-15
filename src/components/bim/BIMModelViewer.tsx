@@ -13,6 +13,9 @@ type BIMModelViewerProps = {
   modelName: string;
   sourceUrl?: string;
   fragmentUrl?: string;
+  onConversionStart?: () => Promise<void>;
+  onFragmentsReady?: (buffer: ArrayBuffer | Uint8Array) => Promise<void>;
+  onProcessingError?: (message: string) => Promise<void>;
   onElementSelected?: (item: SelectedItem | null) => void;
   authorEmail?: string;
   onBcfReady?: (runtime: BIMBCFRuntime | null) => void;
@@ -24,6 +27,9 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
   const elementCallbackRef = useRef(onElementSelected);
   const bcfCallbackRef = useRef(onBcfReady);
   const summaryCallbackRef = useRef(onModelSummary);
+  const conversionStartCallbackRef = useRef(onConversionStart);
+  const fragmentsReadyCallbackRef = useRef(onFragmentsReady);
+  const processingErrorCallbackRef = useRef(onProcessingError);
   const [status, setStatus] = useState('Preparing viewer…');
   const [error, setError] = useState('');
   const [selectedItem, setSelectedItem] = useState<SelectedItem | null>(null);
@@ -32,6 +38,9 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
   useEffect(() => { elementCallbackRef.current = onElementSelected; }, [onElementSelected]);
   useEffect(() => { bcfCallbackRef.current = onBcfReady; }, [onBcfReady]);
   useEffect(() => { summaryCallbackRef.current = onModelSummary; }, [onModelSummary]);
+  useEffect(() => { conversionStartCallbackRef.current = onConversionStart; }, [onConversionStart]);
+  useEffect(() => { fragmentsReadyCallbackRef.current = onFragmentsReady; }, [onFragmentsReady]);
+  useEffect(() => { processingErrorCallbackRef.current = onProcessingError; }, [onProcessingError]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -101,7 +110,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
           const buffer = new Uint8Array(await response.arrayBuffer());
           if (disposed) return;
           try {
-            await onConversionStart?.();
+            await conversionStartCallbackRef.current?.();
           } catch (processingStartError) {
             setError(processingStartError instanceof Error ? 'The model can still be viewed in this session, but BuildFlow could not reserve a reusable processed copy: ' + processingStartError.message : 'The model can still be viewed in this session, but its reusable processed copy could not be reserved.');
           }
@@ -109,6 +118,14 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
           const model = await loader.load(buffer, true, modelId);
           loadedModel = model;
           if (disposed) return;
+          try {
+            const fragmentsBuffer = await model.getBuffer(false);
+            await fragmentsReadyCallbackRef.current?.(fragmentsBuffer);
+          } catch (derivativeError) {
+            const message = derivativeError instanceof Error ? derivativeError.message : 'The optimised model could not be saved.';
+            setError('The IFC model is available for this session, but its reusable Fragments copy could not be saved: ' + message);
+            try { await processingErrorCallbackRef.current?.(message); } catch { /* Preserve the usable session model if status reporting fails. */ }
+          }
         }
         if (disposed) return;
         await fragments.core.update(true);
@@ -161,6 +178,7 @@ export function BIMModelViewer({ modelName, sourceUrl, fragmentUrl, onFragmentsR
           const message = initialiseError instanceof Error ? initialiseError.message : 'The BIM viewer could not load this model.';
           setError(message);
           setStatus('Viewer could not load the model.');
+          try { await processingErrorCallbackRef.current?.(message); } catch { /* Keep the original viewer failure visible. */ }
         }
       }
     };
