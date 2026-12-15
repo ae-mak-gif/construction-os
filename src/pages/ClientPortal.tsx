@@ -84,6 +84,8 @@ export function ClientPortal({ clientAccess, onSignOut }: {
   const [error, setError] = useState<string | null>(null);
   const [updatesError, setUpdatesError] = useState<string | null>(null);
   const updatesRequestId = useRef(0);
+  const documentsRequestId = useRef(0);
+  const financialsRequestId = useRef(0);
 
   const loadProjects = useCallback(async () => {
     setLoadingProjects(true);
@@ -132,33 +134,51 @@ export function ClientPortal({ clientAccess, onSignOut }: {
   useEffect(() => { void loadProjects(); }, [loadProjects]);
 
   const loadDocuments = useCallback(async (projectId: string) => {
+    const requestId = ++documentsRequestId.current;
     setLoadingDocuments(true);
+    setDocuments([]);
     setDocumentsError(null);
-    const { data, error: queryError } = await supabase.rpc('get_client_portal_documents', {
-      target_project_id: projectId,
-    });
-    if (queryError) {
-      setDocuments([]);
-      setDocumentsError('Approved project documents are temporarily unavailable.');
-    } else {
-      setDocuments((data ?? []) as SharedDocument[]);
+    try {
+      const { data, error: queryError } = await supabase.rpc('get_client_portal_documents', {
+        target_project_id: projectId,
+      });
+      if (requestId !== documentsRequestId.current) return;
+      if (queryError) {
+        setDocumentsError('Approved project documents are temporarily unavailable.');
+      } else {
+        setDocuments((data ?? []) as SharedDocument[]);
+      }
+    } catch {
+      if (requestId === documentsRequestId.current) {
+        setDocumentsError('Approved project documents are temporarily unavailable.');
+      }
+    } finally {
+      if (requestId === documentsRequestId.current) setLoadingDocuments(false);
     }
-    setLoadingDocuments(false);
   }, []);
 
   const loadFinancials = useCallback(async (projectId: string) => {
+    const requestId = ++financialsRequestId.current;
     setLoadingFinancials(true);
+    setInvoices([]);
     setFinancialsError(null);
-    const { data, error: queryError } = await supabase.rpc('get_client_portal_financials', {
-      target_project_id: projectId,
-    });
-    if (queryError) {
-      setInvoices([]);
-      setFinancialsError('Client-facing financial information is temporarily unavailable.');
-    } else {
-      setInvoices((data ?? []) as SharedInvoice[]);
+    try {
+      const { data, error: queryError } = await supabase.rpc('get_client_portal_financials', {
+        target_project_id: projectId,
+      });
+      if (requestId !== financialsRequestId.current) return;
+      if (queryError) {
+        setFinancialsError('Client-facing financial information is temporarily unavailable.');
+      } else {
+        setInvoices((data ?? []) as SharedInvoice[]);
+      }
+    } catch {
+      if (requestId === financialsRequestId.current) {
+        setFinancialsError('Client-facing financial information is temporarily unavailable.');
+      }
+    } finally {
+      if (requestId === financialsRequestId.current) setLoadingFinancials(false);
     }
-    setLoadingFinancials(false);
   }, []);
 
   const downloadDocument = useCallback(async (document: SharedDocument) => {
@@ -181,14 +201,18 @@ export function ClientPortal({ clientAccess, onSignOut }: {
     if (selectedProject?.can_view_documents) {
       void loadDocuments(selectedProject.project_id);
     } else {
+      documentsRequestId.current += 1;
       setDocuments([]);
       setDocumentsError(null);
+      setLoadingDocuments(false);
     }
     if (selectedProject?.can_view_financials) {
       void loadFinancials(selectedProject.project_id);
     } else {
+      financialsRequestId.current += 1;
       setInvoices([]);
       setFinancialsError(null);
+      setLoadingFinancials(false);
     }
   }, [selectedProject?.project_id, selectedProject?.can_view_documents, selectedProject?.can_view_financials, loadDocuments, loadFinancials]);
 
