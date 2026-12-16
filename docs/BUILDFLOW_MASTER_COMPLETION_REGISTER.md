@@ -68,9 +68,9 @@ These records coordinate the active parallel workstreams. The eight-checkpoint r
 | A06 | Management registers/reports/exports | VALIDATE | Reconcile report values to underlying records; confirm role restrictions. |
 | A07 | External client project/document/finance boundary | VALIDATE | Controlled external account; verify allowed and denied cases with both share switches initially OFF. Do not enable either switch until acceptance. |
 | A08 | VEA live runtime acceptance | VALIDATE | Projects, Finance and Operations; grounded outputs, persistence, audit and read-only proof. |
-| A09 | Backup and restore/recovery drill | FINISH | Complete through the authorised Supabase backup/restore process; record restore evidence, not just backup existence. |
+| A09 | Backup and restore/recovery drill | RUNBOOK READY / EXECUTION REQUIRED | Free-plan runbook prepared at `docs/operations/BUILDFLOW_BACKUP_RESTORE_RUNBOOK.md`. Manual database export, separate Storage/Auth/configuration recovery and local restore rehearsal remain outstanding; do not claim backup readiness until evidence exists. |
 | A10 | Leaked-password-protection warning | FINISH | Administrator decision and evidence before broader external access. Do not change auth settings without the necessary approval. |
-| A11 | PR dependency and release sequence | FINISH | PR #42 is the unified Draft Preview candidate. CI #454 passed on initial assembly; two follow-on workflow fixes are committed and fresh CI/Preview validation is pending. Keep all PRs unmerged until coherent acceptance and explicit release approval. |
+| A11 | PR dependency and release sequence | VALIDATE | Mainline-based PR #43 is the current Draft candidate; CI #493 passed and its latest Preview is READY. PR #42 remains untouched and unmerged. Migration source reconciliation, authenticated acceptance and release gates remain open. Do not merge or deploy Production without explicit release approval. |
 
 
 
