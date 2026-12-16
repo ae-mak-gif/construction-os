@@ -1,6 +1,6 @@
-# BuildFlow Commercial Model: Approved Initial Pricing and Entitlements
+# BuildFlow Commercial Model: Provisional Pricing and Entitlement Hypotheses
 
-**Status:** Initial commercial decisions adopted for MVP planning; subject to pilot validation.  
+**Status:** Working commercial hypotheses only. Tier prices and allocations are not final, are not locked, and require founder approval after customer discovery and pilot validation.  
 **Scope:** Initial launch pricing, plan packaging, quotas, pilot policy and subscription lifecycle.  
 **Implementation boundary:** These are commercial decisions and requirements. They are **not yet enforced** in application code. Do not advertise a quota or feature restriction as technically enforced until server-side checks and lifecycle tests pass.
 
@@ -17,9 +17,9 @@ Decisions:
 - Do not launch paid add-ons or usage-based overage billing in the MVP.
 - Manually provision pilot and initial paid subscriptions. Automated recurring billing is a later workstream.
 - Keep one BuildFlow Main multi-tenant database. Do not create a separate database for each customer.
-- Pricing and quotas are initial launch decisions and should be reviewed against actual pilot usage, support effort, willingness to pay and delivery costs after the first 2–3 pilot organisations.
+- Pricing and quotas are unapproved working hypotheses. Validate them against customer discovery, actual pilot usage, support effort, willingness to pay and delivery costs after the first 2–3 pilot organisations; obtain explicit founder approval before publishing or implementing them.
 
-## 2. Initial plans and prices
+## 2. Provisional plan and pricing hypotheses
 
 All prices are per organisation per month, not per user.
 
@@ -30,7 +30,7 @@ All prices are per organisation per month, not per user.
 | Business | **US$119** | Established contractor managing several concurrent projects and a wider team | 15 | 40 | 30 | 100 GB | 1,000 |
 | Enterprise | **Custom quote** | Larger, multi-entity or specialised organisations | Negotiated | Negotiated | Negotiated | Negotiated | Negotiated |
 
-The prices are initial list prices, not a claim that all features or limits are already enforced. Enterprise pricing requires a scoped proposal and written agreement; do not invent an Enterprise price in the product UI.
+The figures below are discussion anchors for customer discovery, not approved final list prices. They may change materially after interviews, competitor demonstrations, pilot usage, willingness-to-pay research and cost-to-serve analysis. Do not publish them as final prices, hard-code them into subscription logic, configure billing against them or promise these quotas until the founder explicitly approves a final commercial matrix. Enterprise pricing requires a scoped proposal and written agreement; do not invent an Enterprise price in the product UI.
 
 ### 2.1 Feature packaging
 
@@ -247,10 +247,10 @@ Platform administration should support authorised plan assignment, pilot extensi
 | Decision | Initial position | Status |
 |---|---|---|
 | Plan names | Starter, Professional, Business, Enterprise | Adopted |
-| Monthly prices | US$19, US$49, US$119, Enterprise custom | Adopted for launch planning |
+| Monthly price hypotheses | US$19, US$49, US$119, Enterprise custom | Provisional; not final or locked |
 | Billing unit | Per organisation, not per seat | Adopted |
 | Reference currency | USD | Adopted; settlement options to verify |
-| Quotas | Projects, internal users, external client accounts, storage, VEA | Adopted as above |
+| Quota hypotheses | Projects, internal users, external client accounts, storage, VEA | Provisional; not final or enforced |
 | Annual billing | 12 months for the price of 10 | Adopted for later availability |
 | Pilot | 90 days, no charge, standard capped allowance | Adopted |
 | Pilot conversion | Explicit written agreement; no automatic conversion | Adopted |
@@ -264,7 +264,7 @@ Platform administration should support authorised plan assignment, pilot extensi
 ## 14. Recommended delivery sequence
 
 1. Keep pilot provisioning manual and auditable.
-2. Use these commercial decisions as the approved planning baseline.
+2. Use these provisional price and quota hypotheses only as research prompts; do not treat them as approved commercial decisions.
 3. Validate price acceptance, quota fit and support burden with the first 2–3 pilot organisations.
 4. Review the current schema and application architecture before adding subscription tables; do not duplicate existing organisation or permission structures.
 5. Implement the plan/entitlement catalogue and organisation subscription records.
