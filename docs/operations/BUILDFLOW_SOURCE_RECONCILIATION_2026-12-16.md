@@ -68,3 +68,37 @@ Shared high-impact application files also differ, including `src/App.tsx`, `src/
 - No Production migration, schema/data change, environment change or deployment.
 - No client-sharing activation, paid upgrade or new hosted Supabase resource.
 - No claim of authenticated workflow acceptance based solely on CI or a READY Preview.
+
+
+## Detailed migration timestamp mismatches
+
+The following repository filenames have a descriptive name matching a live ledger entry but a different version timestamp. These must be reconciled before the migration directory is promoted:
+
+| Repository filename version | Live applied version | Migration |
+|---|---|---|
+| 20261111130300 | 20261111110810 | role_permission_foundation |
+| 20261111131500 | 20261111110926 | expose_permission_check_for_vea |
+| 20261111133000 | 20261111111122 | extend_rbac_to_delivery_finance |
+| 20261111134500 | 20261111111527 | role_management_and_security_audit |
+| 20261111140000 | 20261111111802 | move_role_admin_functions_private |
+| 20261111143000 | 20261111112221 | extend_rbac_to_remaining_modules |
+| 20261111150000 | 20261111112724 | org_member_role_assignment |
+| 20261113104542 | 20261113104621 | atomic_project_creation_and_initial_membership |
+| 20261116120000 | 20261116095911 | live_notification_triggers |
+| 20261116121500 | 20261116100126 | atomic_inventory_transactions |
+| 20261116123000 | 20261116100338 | remove_duplicate_notification_policies |
+| 20261116124500 | 20261116100502 | equipment_assignment_workflows |
+| 20261116130000 | 20261116100659 | priority_foreign_key_indexes |
+| 20261116131500 | 20261116100911 | consolidate_client_portal_select_policy |
+| 20261118100000 | 20261118210659 | messages_channel_types |
+| 20261201130000 | 20261201104936 | atomic_purchase_request_to_order |
+
+The ten initial numbered files (001–010) match the corresponding live ledger names/versions. The repository-only `011_security_hardening.sql` is not recorded as applied. The live-only entries are `20261110112335_restore_buildflow_core_organization_schema` and `20261110113825_harden_updated_at_trigger_search_path`.
+
+## Additional reconciliation actions
+
+- Imported the 57-file application/configuration/test group from the accepted integration source tree onto this main-based candidate.
+- Added Edge Function source from the live BuildFlow Main deployments, rather than importing the divergent source copies from the integration branch. Captured versions: `vea-chat` v22, `vea-context` v4, `integration-manager` v2, `google-oauth` v2 and `send-communication` v1.
+- Added the CI and Dependabot workflows. The temporary VEA parent-sync workflow was intentionally excluded because it performs an automatic merge and push.
+- Opened Draft PR #43 against `main` for CI and Preview validation. It is not authorised for merge.
+- The first Preview build surfaced four ESLint errors in the deployed Deno Edge Function sources because the browser/Node lint configuration was also applied to Deno files. The candidate now excludes `supabase/functions/**` from ESLint and validates all five deployed functions with Deno typechecking instead. The follow-up CI and Preview runs are pending at the time of this record.
