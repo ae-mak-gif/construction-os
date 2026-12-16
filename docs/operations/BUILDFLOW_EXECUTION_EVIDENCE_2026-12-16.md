@@ -103,3 +103,15 @@ These are sequencing and safety blockers, not a request for another approval. Co
 - GitHub now reports PR #42 as `mergeable: false`; keep it unmerged and Draft while the main-branch divergence is reconciled.
 - Vercel Production deployment history shows the two newest Production-target attempts on `main` were **CANCELED**. The most recent READY Production deployment in the returned history is older, on commit `1a1e2e87033ffceea1b9b21846055ab3caa0289f`. Do not assume the accepted Preview is serving Production or that the current Production alias is on the unified MVP candidate.
 - Supabase Security Advisor remains unchanged: leaked-password protection disabled (warning), and two informational private-schema RLS-without-policy findings. Supabase Health Advisor returned no issues.
+
+
+## Current execution verification — 16 December 2026, 12:18 CAT
+
+- Current PR #42 head is `46dc066415439ab163d5f54e625acfd744497a20`; PR remains **OPEN / DRAFT / UNMERGED** and GitHub currently reports `mergeable: true`. Its base remains `feature/buildflow-bim-viewer`, not `main`.
+- GitHub Actions PR run #471 completed successfully for this exact head. Both jobs passed: dependency security audit (including moderate-and-above audit) and validation (BIM-to-BOQ safety, BIM-to-schedule safety, changed Edge Function typecheck, lint, TypeScript and production build).
+- The latest Vercel Preview is **READY** at https://construction-o4rbypl3y-aemakazhe-9121s-projects.vercel.app (deployment `dpl_FQx7oimojKCP5nFQHzrjvvYDgB58`), built from the same `46dc066` head. This is Preview acceptance evidence only.
+- BuildFlow Main remains `ACTIVE_HEALTHY`. Its current migration ledger has no BIM migration; the existing `tishande-platform-dev` remains inactive and the Development branch list remains empty. No database or storage changes were made.
+- Supabase warning-level issue remains leaked-password protection disabled. No warning-level performance or health findings were returned; security/performance/health checks reported complete. The earlier two informational private-schema findings are not grounds for broadening access policies.
+- The latest returned Production deployment history still shows the most recent READY BuildFlow Production deployment on the older `main` commit `1a1e2e87033ffceea1b9b21846055ab3caa0289f`; two newer Production-target attempts were canceled. No Production action was taken.
+- Outstanding release acceptance remains: authenticated internal/external role and tenant UAT; connected end-to-end construction workflows; founder-controlled authenticated VEA runtime test; real IFC/BCF fixture/browser acceptance; protected database and Storage backup plus isolated restore rehearsal; final security and entitlement decisions.
+- Execution constraints remain unchanged: no PR merge, Production deployment/migration/restore, paid upgrade/branch/provider subscription, or client-sharing activation without separate approval. Do not pause/delete BuildFlow Main or InsurAssist. Keep n8n deferred.
