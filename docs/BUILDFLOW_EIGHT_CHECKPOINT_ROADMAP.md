@@ -34,7 +34,7 @@ This document is the canonical engineering execution register for the eight mand
 
 ## Eight mandatory checkpoints
 
-### 1. Application foundation, architecture and security
+### 1. Application foundation, security and environments
 **Status: DONE* — accepted existing baseline; no repeat audit.**
 
 Scope:
@@ -46,7 +46,7 @@ Scope:
 
 Reopen only if a verified defect or a release-blocking workflow impact is found. Preserve the existing environment, migration and security controls; do not repeat completed foundation work merely to refresh evidence.
 
-### 2. Functional completion of every business module
+### 2. Core construction modules and operational capabilities
 **Status: IN PROGRESS — broad implementation exists; module-level browser acceptance is incomplete.**
 
 Modules:
@@ -63,7 +63,7 @@ Acceptance evidence:
 - Persisted records verified after refresh and through the relevant related module.
 - No critical or high-severity functional defects.
 
-### 3. Integrated end-to-end construction workflows
+### 3. Integrated construction workflows and project control
 **Status: IN PROGRESS — several backend flows tested; complete browser journeys remain outstanding.**
 
 Required connected flow:
@@ -76,24 +76,26 @@ Acceptance evidence:
 - Correct project, organisation, user, quantity and financial relationships.
 - Correct approval boundaries, audit events, stock/cost reconciliation and client visibility.
 
-### 4. Digital construction, BIM and connected project information
-**Status: IN PROGRESS — strategy, workspace, IFC viewer and BCF prototype are implemented in code; secure schema installation and connected workflow acceptance remain.**
+### 4. Organisations, onboarding and commercial operations
+**Status: IN PROGRESS — core organisation and role foundations exist; complete onboarding, external-client lifecycle and commercial entitlement acceptance.**
 
 Scope:
-- Drawing/document registers, revisions, versioning and traceability.
-- IFC import/interoperability and 3D model viewing.
-- BIM model issues and design coordination.
-- Model-linked quantities and BOQ.
-- Foundations for 4D (model-to-schedule) and 5D (model/quantities/cost) BIM.
-- Integrate with established BIM authoring platforms rather than building a full BIM authoring engine.
+- Organisation registration and setup, organisation administrators and role assignment.
+- Project creation and initial team membership.
+- Invitations, user lifecycle and access removal.
+- External client identity and project-scoped access, separate from internal organisation membership.
+- Organisation settings, plan entitlements, usage boundaries and subscription foundations.
+- Repeatable customer onboarding, support and account administration.
 
 Acceptance evidence:
-- A supported IFC sample imported and viewed.
-- Model elements/issues linked to BuildFlow project records.
-- Demonstrated traceability from model quantities to BOQ and, where feasible, schedule/cost records.
-- Documented interoperability limits and supported formats.
+- An organisation administrator can complete setup and assign the intended internal roles.
+- Users can be invited, assigned, changed and removed without cross-tenant access.
+- External clients can access only explicitly shared project information and do not become internal organisation members.
+- Plan entitlements and usage limits are documented; prices and allocations remain provisional until validated.
+- A repeatable manual onboarding and account-support process is documented for the supervised pilot.
 
-### 5. Integrations, automation, VEA and construction intelligence
+
+### 5. Integrations, VEA and construction intelligence
 **Status: VALIDATE — integration registry and VEA foundations exist; provider workflows and authenticated runtime acceptance remain open.**
 
 Scope:
@@ -121,8 +123,8 @@ Acceptance evidence:
 - VEA answers are grounded in current permitted data, disclose incomplete coverage, and cannot perform unauthorised writes or approvals.
 - Forecasts are evaluated against historical/observed outcomes before being represented as predictive capability.
 
-### 6. Advanced field operations and connected resources
-**Status: LATER / DISCOVERY — not a blocker for the first supervised MVP.**
+### 6. Digital construction, BIM and advanced field operations
+**Status: IN PROGRESS — BIM viewer and coordination foundations are implemented in code; secure persistence and initial model-to-workflow links remain gated. Advanced field capabilities progress at bounded MVP depth.**
 
 Scope:
 - Mobile-first/offline site reporting and reliable synchronisation.
@@ -137,7 +139,7 @@ Acceptance evidence:
 - Evidence metadata, actor, time and project relationships are auditable.
 - Resource and material updates reconcile with operational records and permissions.
 
-### 7. Comprehensive QA, product polish and commercial readiness
+### 7. Comprehensive QA, release readiness and operational reliability
 **Status: IN PROGRESS — CI and release documentation exist; UAT, resilience and commercial gates remain open.**
 
 Scope:
@@ -153,7 +155,7 @@ Acceptance evidence:
 - Server-enforced plan/feature entitlements and complete plan lifecycle before paid launch.
 - User/admin guides, known-limitations register, support and incident procedures.
 
-### 8. Controlled pilot and market launch
+### 8. Controlled pilot, market validation and expansion
 **Status: PREPARATION ONLY — no external pilot launch until checkpoints 1–7 pass.**
 
 Scope:
@@ -177,7 +179,7 @@ Workstreams may proceed concurrently within the existing BuildFlow repository, c
 | A. Foundation, auth, tenant security and migrations | 1 | Critical path; migration reconciliation and endpoint proof first |
 | B. Business module completeness | 2 | Continue module/control inventory and targeted fixes against existing schema |
 | C. Construction workflow integration | 3 | Complete procurement, finance, variation and project/site browser journeys |
-| D. BIM and connected information | 4 | IFC workspace/viewer and BCF prototype implemented in code; correct and validate schema, then complete real-model tests and BOQ/schedule/progress integration |
+| D. BIM and connected information | 6 | IFC workspace/viewer and BCF prototype implemented in code; correct and validate schema, then complete real-model tests and BOQ/schedule/progress integration |
 | E. Integrations, n8n, VEA and intelligence | 5 | Internal Development-only n8n design; VEA rate-limit retest |
 | F. Field operations and connected resources | 6 | Mobile/offline, evidence, labour/equipment and supply-chain discovery |
 | G. QA, release readiness and commercial preparation | 7 | UAT evidence, restore drill, security and entitlements |
