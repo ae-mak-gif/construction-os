@@ -93,7 +93,7 @@ The following repository filenames have a descriptive name matching a live ledge
 | 20261118100000 | 20261118210659 | messages_channel_types |
 | 20261201130000 | 20261201104936 | atomic_purchase_request_to_order |
 
-The ten initial numbered files (001–010) match the corresponding live ledger names/versions. The repository-only `011_security_hardening.sql` is not recorded as applied. The live-only entries are `20261110112335_restore_buildflow_core_organization_schema` and `20261110113825_harden_updated_at_trigger_search_path`.
+The ten initial numbered files (001–010) are legacy, unversioned filenames; the live ledger records their applied versions with timestamped IDs (20261110112825 through 20261110112914). They must not be replayed or renamed until the SQL bodies are reconciled. The repository-only `011_security_hardening.sql` is not recorded as applied. The live-only entries are `20261110112335_restore_buildflow_core_organization_schema` and `20261110113825_harden_updated_at_trigger_search_path`.
 
 ## Additional reconciliation actions
 
