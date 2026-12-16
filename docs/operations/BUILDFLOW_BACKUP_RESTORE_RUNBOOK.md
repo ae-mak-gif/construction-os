@@ -58,7 +58,7 @@ Run this on a trusted Windows computer with Docker Desktop running and the Supab
 
 ## 3. What this export does not prove or include
 
-The CLI dump applies Supabase-specific filtering and excludes Supabase-managed schemas such as Auth and Storage. A database dump does not include the actual objects stored through the Storage API. Project-level Auth settings, API keys, Edge Function secrets, deployed Edge Functions, OAuth provider configuration, and Vercel environment variables also need separate controlled records or exports.
+A read-only inventory on 16 December 2026 found one private Storage bucket, `project-documents`, containing one object. This is only an inventory snapshot, not a backup; refresh it immediately before the export and separately copy the actual object bytes. The CLI dump applies Supabase-specific filtering and excludes Supabase-managed schemas such as Auth and Storage. A database dump does not include the actual objects stored through the Storage API. Project-level Auth settings, API keys, Edge Function secrets, deployed Edge Functions, OAuth provider configuration, and Vercel environment variables also need separate controlled records or exports.
 
 Consequently, the three SQL files are an important application-database backup, **not a complete, independently restorable copy of the entire BuildFlow service**.
 
