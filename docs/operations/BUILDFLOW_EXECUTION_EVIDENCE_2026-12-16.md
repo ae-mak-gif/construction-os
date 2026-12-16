@@ -94,3 +94,12 @@ The founder has asked to proceed with PR merge, Production migration and Product
 3. **Production deployment:** blocked until a tested main-targeted release candidate, role/tenant/client UAT, VEA runtime acceptance, integration proof and recovery gate are complete. The READY Preview deployment is not a Production release.
 
 These are sequencing and safety blockers, not a request for another approval. Continue the no-cost reconciliation and test preparation; do not bypass the blockers.
+
+
+## Follow-up verification — 16 December 2026
+
+- Documentation update commit `78ca5185e86e660990688004a460db0248867a29` produced Vercel Preview deployment `dpl_FhW2UEN3qYqs1HFYWLCgzW7P7Ni4`, state **READY**. Its build log shows `npm ci`, `npm run lint`, and `npm run typecheck` completed and the deployment reached READY. This is still a Preview deployment, not Production.
+- The GitHub workflow lookup returned no run for this documentation-only commit; the Vercel deployment status is successful. The earlier application-code CI run #466 remains the latest confirmed full GitHub validation run for application code.
+- GitHub now reports PR #42 as `mergeable: false`; keep it unmerged and Draft while the main-branch divergence is reconciled.
+- Vercel Production deployment history shows the two newest Production-target attempts on `main` were **CANCELED**. The most recent READY Production deployment in the returned history is older, on commit `1a1e2e87033ffceea1b9b21846055ab3caa0289f`. Do not assume the accepted Preview is serving Production or that the current Production alias is on the unified MVP candidate.
+- Supabase Security Advisor remains unchanged: leaked-password protection disabled (warning), and two informational private-schema RLS-without-policy findings. Supabase Health Advisor returned no issues.
