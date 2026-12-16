@@ -163,3 +163,27 @@ These are sequencing and safety blockers, not a request for another approval. Co
 
 ### Safety boundary
 No PR merge, Production deployment, Production migration/restore, client-sharing enablement, paid upgrade, new hosted Development branch/project or provider subscription was performed.
+
+
+## Checkpoint 4 and BIM performance continuation — 16 December 2026
+
+### Commercial and organisation onboarding findings
+- Corrected `docs/BUILDFLOW_COMMERCIAL_READINESS_SUBSCRIPTIONS_ENTITLEMENTS.md`: the US$19 / US$49 / US$119 / Enterprise-custom figures and tier quotas are explicitly provisional research hypotheses, not final approved prices or locked allocations. They must not be hard-coded, published as final or represented as enforced before founder approval.
+- Live schema inspection found no plan-catalogue, subscription or entitlement tables in BuildFlow Main. Subscription lifecycle and server-side plan enforcement are not implemented.
+- Current `Settings.tsx` contains organisation role/permission management, project access management, security audit history and integration settings. It does not currently provide organisation-profile editing or an invitation/onboarding workflow.
+- The live `organizations` table has a member SELECT policy but no direct INSERT/UPDATE policy. No organisation-profile write path should be added by direct client update; a reviewed, permission-checked server-side RPC and audit trail are needed.
+- Current `organization_members`, `client_portal_access`, `organizations`, `profiles` and `roles` tables exist. External client access is a distinct account type in AuthContext. One client-share record exists; document and financial sharing remain disabled.
+- Checkpoint 4 is therefore IN PROGRESS. Next implementation design should cover organisation profile setup, controlled invitations/member lifecycle, external client onboarding, manual subscription provisioning and audited entitlement foundations. Do not add a partial UI that calls a missing RPC or weaken RLS to make the UI work.
+
+### BIM bundle performance improvement
+- The initial build showed a single `BIMModelViewer` bundle of approximately 5.25 MB (gzip approximately 864 KB).
+- Added Vite 8/Rolldown `output.codeSplitting.groups` in `vite.config.ts` to isolate IFC, That Open fragments/components, Three.js, React and remaining vendor dependencies while keeping the BIM workspace lazy-loaded.
+- GitHub Actions CI run #479 completed **SUCCESS** on commit `e7ec7d8011268d1fbca9920e09476f08fcdcf7c6`: dependency security audit, BIM-to-BOQ safety, BIM-to-schedule safety, changed Edge Function Deno typecheck, lint, TypeScript and production build all passed.
+- Vercel Preview for `e7ec7d8` is **READY** at https://construction-5pgnlwlhc-aemakazhe-9121s-projects.vercel.app.
+- New build output separates the viewer code (about 7 KB) from `ifc-web-ifc` (3.66 MB; gzip 431 KB), `bim-fragments` (1.14 MB; gzip 301 KB), `bim-components` (453 KB; gzip 135 KB), React/vendor chunks, and a 1.31 MB IFC worker asset. This materially reduces the viewer entry chunk and improves independent caching; it does **not** reduce the total IFC engine payload when the BIM viewer is opened. The heavy engine remains lazy-loaded and is not part of the initial app entry.
+- The Vercel build no longer emits the previous single 5.25 MB viewer chunk; it still warns that the separate IFC and fragments vendor chunks exceed 500 KB. Treat this as a documented BIM-route performance limitation, not a claim that total BIM download size has been eliminated.
+
+### Latest branch and pricing update
+- Commercial assumptions were corrected in commit `cd4028427ad4a64ee6c2af7bdef72fdeaae50a7f`.
+- PR #42 current head after the commercial documentation correction: `cd4028427ad4a64ee6c2af7bdef72fdeaae50a7f`; PR remains Draft, unmerged, and based on `feature/buildflow-bim-viewer`.
+- No organisation/subscription schema, RLS policy, Edge Function, or Production setting was changed in this continuation.
