@@ -50,6 +50,7 @@ export interface AuthState {
   error: string | null;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
@@ -364,6 +365,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const refreshProfile = async () => {
+    if (!user) return;
+    const currentUser = user;
+    const nextProfile = await loadProfile(currentUser);
+    if (user?.id === currentUser.id) setProfile(nextProfile);
+  };
+
   const signOut = async () => {
     try { await supabase.auth.signOut(); } finally {
       requestSequence.current += 1;
@@ -380,7 +388,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{
-      session, user, profile, membership, clientAccess, accountType, loading, error, signIn, signOut,
+      session, user, profile, membership, clientAccess, accountType, loading, error, signIn, signOut, refreshProfile,
     }}>
       {children}
     </AuthContext.Provider>
