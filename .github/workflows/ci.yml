@@ -48,7 +48,7 @@ jobs:
         run: node --experimental-strip-types --test tests/bim-schedule-mapping.test.mjs
 
       - name: Typecheck changed Supabase Edge Functions
-        run: deno check --no-lock --node-modules-dir=auto supabase/functions/integration-manager/index.ts supabase/functions/google-oauth/index.ts supabase/functions/send-communication/index.ts supabase/functions/vea-chat/index.ts
+        run: deno check --no-lock --node-modules-dir=auto supabase/functions/integration-manager/index.ts supabase/functions/google-oauth/index.ts supabase/functions/send-communication/index.ts supabase/functions/vea-chat/index.ts supabase/functions/vea-context/index.ts
 
       - name: Lint
         run: npm run lint
