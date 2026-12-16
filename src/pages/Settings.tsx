@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { IntegrationConnections } from '@/components/settings/IntegrationConnections';
-import { Plus, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { Plus, LockKeyhole, ShieldCheck, Save, UserRound } from 'lucide-react';
 import { Card, CardHeader, CardBody } from '@/components/ui/Card';
 
 type PermissionItem = { key: string; module: string; description: string };
@@ -474,9 +474,98 @@ function SecurityAuditLog() {
   );
 }
 
+function PersonalProfileSettings() {
+  const { user, profile } = useAuth();
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    async function loadProfile() {
+      if (!user?.id) { setLoading(false); return; }
+      setLoading(true);
+      setError('');
+      const { data, error: queryError } = await supabase
+        .from('profiles')
+        .select('first_name, last_name, display_name, phone')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (!active) return;
+      if (queryError) {
+        setError('Your profile could not be loaded. ' + queryError.message);
+      } else if (data) {
+        setFirstName(data.first_name ?? '');
+        setLastName(data.last_name ?? '');
+        setDisplayName(data.display_name ?? profile?.display_name ?? '');
+        setPhone(data.phone ?? '');
+      } else {
+        const fallback = profile?.display_name ?? user.user_metadata?.display_name ?? '';
+        setDisplayName(typeof fallback === 'string' ? fallback : '');
+      }
+      setLoading(false);
+    }
+    void loadProfile();
+    return () => { active = false; };
+  }, [user?.id, profile?.display_name]);
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user?.id) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      const { data, error: updateError } = await supabase
+        .from('profiles')
+        .update({
+          first_name: firstName.trim() || null,
+          last_name: lastName.trim() || null,
+          display_name: displayName.trim() || null,
+          phone: phone.trim() || null,
+        })
+        .eq('id', user.id)
+        .select('id')
+        .maybeSingle();
+      if (updateError) throw updateError;
+      if (!data?.id) throw new Error('No profile row was updated. Your account may not have a profile record yet.');
+      setNotice('Your profile details have been saved.');
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Your profile could not be saved.');
+    } finally { setSaving(false); }
+  }
+
+  return (
+    <Card>
+      <CardHeader title="Personal Profile" subtitle="Maintain the name and contact details shown in your BuildFlow workspace." />
+      <CardBody>
+        {loading ? <p className="text-sm text-gray-500">Loading your profile…</p> : (
+          <form onSubmit={saveProfile} className="space-y-4">
+            {error && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{error}</p>}
+            {notice && <p role="status" className="text-xs text-emerald-700">{notice}</p>}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <label className="block"><span className="mb-1 block text-xs font-medium text-gray-600">First name</span><input value={firstName} onChange={(event) => setFirstName(event.target.value)} maxLength={80} autoComplete="given-name" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" /></label>
+              <label className="block"><span className="mb-1 block text-xs font-medium text-gray-600">Last name</span><input value={lastName} onChange={(event) => setLastName(event.target.value)} maxLength={80} autoComplete="family-name" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" /></label>
+              <label className="block"><span className="mb-1 block text-xs font-medium text-gray-600">Display name</span><input value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={120} autoComplete="nickname" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" /></label>
+              <label className="block"><span className="mb-1 block text-xs font-medium text-gray-600">Phone</span><input value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={40} type="tel" autoComplete="tel" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" /></label>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-gray-400"><UserRound size={13} className="mr-1 inline" /> Email and access roles are managed separately.</p>
+              <button type="submit" disabled={saving || !user?.id} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"><Save size={14} /> {saving ? 'Saving…' : 'Save profile'}</button>
+            </div>
+          </form>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
 export function Settings() {
   return (
     <div className="space-y-6">
+      <PersonalProfileSettings />
       <RoleManagement />
       <ProjectAccessManagement />
       <SecurityAuditLog />
