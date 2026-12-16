@@ -531,7 +531,21 @@ function PersonalProfileSettings() {
         .select('id')
         .maybeSingle();
       if (updateError) throw updateError;
-      if (!data?.id) throw new Error('No profile row was updated. Your account may not have a profile record yet.');
+      if (!data?.id) {
+        const { data: inserted, error: insertError } = await supabase
+          .from('profiles')
+          .insert({
+            id: user.id,
+            first_name: firstName.trim() || null,
+            last_name: lastName.trim() || null,
+            display_name: displayName.trim() || null,
+            phone: phone.trim() || null,
+          })
+          .select('id')
+          .maybeSingle();
+        if (insertError) throw insertError;
+        if (!inserted?.id) throw new Error('Your profile could not be created. Please contact your organisation administrator.');
+      }
       await refreshProfile();
       setNotice('Your profile details have been saved.');
     } catch (saveError) {
