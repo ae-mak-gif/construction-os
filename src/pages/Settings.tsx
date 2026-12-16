@@ -475,7 +475,7 @@ function SecurityAuditLog() {
 }
 
 function PersonalProfileSettings() {
-  const { user, profile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -532,6 +532,7 @@ function PersonalProfileSettings() {
         .maybeSingle();
       if (updateError) throw updateError;
       if (!data?.id) throw new Error('No profile row was updated. Your account may not have a profile record yet.');
+      await refreshProfile();
       setNotice('Your profile details have been saved.');
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Your profile could not be saved.');
