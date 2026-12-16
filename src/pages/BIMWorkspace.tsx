@@ -52,7 +52,7 @@ export function BIMWorkspace() {
       const message = m.error?.message ?? v.error?.message ?? 'BIM records could not be loaded.';
       const missing = /bim_models|bim_model_versions|does not exist|schema cache/i.test(message);
       setSchemaReady(false);
-      setError(missing ? 'The BIM database foundation is prepared in the development branch but has not yet been installed. Upload is disabled until the reviewed schema and private storage bucket are authorised and applied.' : message);
+      setError(missing ? 'The BIM database schema is not available in the Supabase environment currently connected to this Preview. Upload is disabled. Do not upload until the reviewed schema and private storage bucket have been authorised, applied to an isolated Development database, and verified.' : message);
       setModels([]); setVersions([]);
     } else {
       setSchemaReady(true); setError('');
