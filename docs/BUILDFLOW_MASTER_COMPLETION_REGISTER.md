@@ -1,8 +1,8 @@
 # BuildFlow Master Completion Register
 
 **Version:** 1.0  
-**Baseline date:** 14 December 2026  
-**Active parallel workstream:** Checkpoint 4 — Digital construction and BIM  
+**Baseline date:** 15 December 2026  
+**Active parallel workstreams:** Checkpoint 4 — BIM; Checkpoint 2/3/7 — integrated workflow completion and release acceptance  
 **Overall release workstream:** Checkpoint 7 — QA, product polish and commercial readiness  
 **Next milestone:** complete the connected MVP candidate and its sequential acceptance gates before controlled pilot (Checkpoint 8)
 
@@ -44,13 +44,13 @@ These records coordinate the active parallel workstreams. The eight-checkpoint r
 | Checkpoint | Scope | Status | Remaining work / exit evidence |
 |---|---|---|---|
 | 1 | Application foundation, security and environments | **DONE*** | Treat as complete. Reopen only for a verified defect or release-blocking impact. Preserve the current Dev/Preview/Production isolation and migration controls. |
-| 2 | Functional completion of business modules | **VALIDATE** | Complete the focused authenticated role-based module pass. Retest only verified blockers and material cross-module effects; preserve previously confirmed work. |
-| 3 | Integrated end-to-end construction workflows | **VALIDATE** | Complete CRM → project → BOQ/budget → programme → procurement/receiving → inventory/resources → site execution → finance/variations → reports/client updates. No real transactions for testing. |
-| 4 | Digital construction, BIM and connected project information | **FINISH** | BIM workspace, IFC viewer/revision prototype, BCF coordination and bounded quantity preview are in code. The workspace/viewer are now split into on-demand chunks; Preview passed. Complete schema security/migration, real IFC/BCF tests, trusted extraction persistence, human-reviewed BOQ mapping, schedule/progress links and cost/procurement connections. BIM is active in parallel; acceptance remains sequential. |
+| 2 | Core construction modules and operational capabilities | **VALIDATE** | Complete the focused authenticated role-based module pass. Retest only verified blockers and material cross-module effects; preserve previously confirmed work. |
+| 3 | Integrated construction workflows and project control | **VALIDATE** | Complete CRM → project → BOQ/budget → programme → procurement/receiving → inventory/resources → site execution → finance/variations → reports/client updates. No real transactions for testing. |
+| 4 | Organisations, onboarding and commercial operations | **IN PROGRESS** | Role management, project access and separate external-client identity foundations exist. Organisation profile editing, invitations/member lifecycle and subscription/entitlement foundations remain incomplete. Live organisations table has member SELECT only; do not add direct client updates. No plan/subscription/entitlement tables exist. Prices and quotas remain provisional. |
 | 5 | Integrations, VEA and construction intelligence | **VALIDATE** | Complete authenticated Projects, Finance and Operations VEA tests; finish provider adapters and integration workflows. Keep VEA read-only and retain the three-specialist scope. |
-| 6 | Advanced field operations and connected resources | **LATER / DISCOVERY** | Continue targeted discovery for mobile/offline, geotagged evidence, labour, equipment telematics and supply-chain data. Do not block the first market MVP on advanced capabilities. |
-| 7 | QA, product polish and commercial readiness | **FINISH** | Finish integrated authenticated UAT, tenant/client boundaries, backup/restore, security decision, dependency-ordered PR review, pricing/entitlements, support and release gates. |
-| 8 | Controlled pilot and market validation | **FINISH** | Prepare 2–3 pilot contractors/companies, one suitable project each, role onboarding, support, baseline measures and go/no-go. No pilot launch before earlier gates pass. |
+| 6 | Digital construction, BIM and advanced field operations | **IN PROGRESS** | BIM workspace, IFC viewer/revision prototype, BCF coordination and bounded quantity preview are in code. Complete secure Development migration, real IFC/BCF tests, trusted extraction persistence, human-reviewed BOQ mapping, schedule/progress links and cost/procurement connections. Build useful initial field capabilities without allowing advanced depth to block MVP. |
+| 7 | Comprehensive QA, release readiness and operational reliability | **FINISH** | Finish integrated authenticated UAT, tenant/client boundaries, backup/restore, security decision, dependency-ordered PR review, pricing/entitlements, support and release gates. |
+| 8 | Controlled pilot, market validation and expansion | **FINISH** | Prepare 2–3 pilot contractors/companies, one suitable project each, role onboarding, support, baseline measures and go/no-go. No pilot launch before earlier gates pass. |
 
 *Checkpoint 1 is treated as completed under the existing delivery decisions. This is not a fresh certification.
 
@@ -70,11 +70,11 @@ These records coordinate the active parallel workstreams. The eight-checkpoint r
 | A08 | VEA live runtime acceptance | VALIDATE | Projects, Finance and Operations; grounded outputs, persistence, audit and read-only proof. |
 | A09 | Backup and restore/recovery drill | FINISH | Complete through the authorised Supabase backup/restore process; record restore evidence, not just backup existence. |
 | A10 | Leaked-password-protection warning | FINISH | Administrator decision and evidence before broader external access. Do not change auth settings without the necessary approval. |
-| A11 | PR dependency and release sequence | FINISH | Review PR #35 integration candidate and PR #36 stacked client portal; verify latest CI/Preview and UAT; obtain release approval before merge/deploy. |
+| A11 | PR dependency and release sequence | FINISH | PR #42 is the unified Draft Preview candidate. CI #454 passed on initial assembly; two follow-on workflow fixes are committed and fresh CI/Preview validation is pending. Keep all PRs unmerged until coherent acceptance and explicit release approval. |
 
 
 
-### Checkpoint 4 — Digital construction, BIM and connected project information
+### Checkpoint 6 — Digital construction, BIM and advanced field operations
 
 | ID | Work item | Status | Dependency / acceptance evidence |
 |---|---|---|---|
@@ -206,3 +206,14 @@ At the start and end of each working day, and whenever the user asks for a progr
 - Run #415 correctly caught the stale reference and failed before lint/build; the follow-up correction passed in run #416.
 - Vercel rate-limited the branch deployment request. The last successful frontend Preview remains READY on `96f264c`; the Edge Function-only changes are not part of that frontend deployment and were not deployed to Supabase.
 - Authenticated live VEA acceptance remains outstanding. No database migration, Supabase function deployment, PR merge or Production deployment was performed.
+
+
+## Unified MVP Preview execution update — 15 December 2026
+
+- The active candidate is Draft PR #42, branch `integration/unified-market-mvp-preview`. It carries the existing first-market MVP baseline and current BIM viewer implementation.
+- Candidate CI run #454 passed the production dependency audit, full moderate-and-above audit, BIM-to-BOQ safety tests, BIM-to-schedule safety tests, changed Edge Function typecheck, ESLint, TypeScript and production build.
+- Two focused fixes were committed after the initial candidate: Communications now hydrates its live message list when asynchronous records change; Client Portal document and financial requests now discard stale responses after project selection changes and clear data while a new project is loading.
+- Follow-on commits: `9afcd7ab938f5f5030b04850aa6e7abd8acac3dd` and `4bea6021761f9f3633e56bc0d914406108cefcf5`. CI run #459 passed all validation and dependency-security jobs. Vercel Preview for current head `db45432862c752125018284b144c8411b565481f` is READY at https://construction-rb0wfbe6i-aemakazhe-9121s-projects.vercel.app.
+- Client portal code and integration permission hardening are present in the candidate source. Both external sharing switches remain OFF; email remains gated on verified organisation-owned sender setup. No customer-facing integration was activated.
+- No merge, Production deployment, migration, storage-policy change or BIM persistence activation was performed.
+- The next acceptance work remains: authenticated internal-role and external-client UAT; full procurement/stock/cost and site diary/progress journeys; finance/variation/report reconciliation; VEA runtime tests; real IFC/BCF fixtures; backup/restore; and release-gate evidence.
