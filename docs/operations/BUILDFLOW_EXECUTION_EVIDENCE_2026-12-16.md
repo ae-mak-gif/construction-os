@@ -73,3 +73,24 @@
 - No paid Supabase upgrade, branch, provider subscription or other recurring charge without a separate cost decision.
 - No client-sharing enablement before authenticated allowed/denied tests.
 - No claim that VEA, BIM persistence, or external provider integrations are fully operational until verified.
+
+
+## Release promotion topology — verified after founder's release instruction
+
+- Repository default branch is `main`.
+- PR #42 is based on `feature/buildflow-bim-viewer`, not `main`. Merging PR #42 would update that feature branch; it would not release the candidate to the production branch.
+- PR #40 is based on `feature/buildflow-bim-mvp-foundation`; PR #39 is based on `security/edge-function-authorization-hardening`. These are a stacked chain, not direct release PRs to `main`.
+- GitHub compare reports `main...integration/unified-market-mvp-preview` as diverged: the candidate is 705 commits ahead and 9 commits behind the current main merge base. The security branch is also diverged from main (541 ahead, 9 behind). This is a material branch-reconciliation requirement, not a safe fast-forward.
+- Therefore no PR was merged. The next source-control step is to reconcile the candidate against the current `main` head in a dedicated release branch/PR, resolve and test conflicts, and verify the resulting diff before any merge. Do not simply retarget or merge PR #42 into `main`.
+- The available execution container has Git and Node.js but no Docker, Supabase CLI, or PostgreSQL client, and outbound GitHub DNS is unavailable. A local Supabase stack cannot be started or migrated in this execution environment. The local CLI/Docker route remains the correct no-cost path when run from a developer machine or CI runner with Docker and the CLI available.
+- Latest documentation-only candidate commit `763e9b34dec2a37cc9dead46efb39f1c198b6863` has a READY Vercel Preview deployment (`dpl_56Wiw4TjtgJ4hoovNEcj7jT8Nms5`). The GitHub workflow lookup returned no run for this docs-only push; this does not replace the earlier successful application-code CI run #466.
+
+## Release instruction disposition
+
+The founder has asked to proceed with PR merge, Production migration and Production deployment. These are authorised as intended outcomes, but the present technical gates do not yet permit safe execution:
+
+1. **PR merge:** blocked until the 9-commit main divergence is reconciled and the resulting main-targeted PR passes required CI/review. PR #42's current base is not main.
+2. **Production migration:** blocked until a real isolated Development database is available, the BIM migration is generated from the CLI, schema and RLS/storage tests pass, and a protected backup plus recovery rehearsal is evidenced. No BIM migration is applied to BuildFlow Main.
+3. **Production deployment:** blocked until a tested main-targeted release candidate, role/tenant/client UAT, VEA runtime acceptance, integration proof and recovery gate are complete. The READY Preview deployment is not a Production release.
+
+These are sequencing and safety blockers, not a request for another approval. Continue the no-cost reconciliation and test preparation; do not bypass the blockers.
