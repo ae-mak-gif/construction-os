@@ -4,14 +4,10 @@ import { Card, CardHeader, CardBody } from '@/components/ui/Card';
 import { Table, Th, Td, Tr } from '@/components/ui/Table';
 import { StatusBadge, Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import {
-  enquiries as initialEnquiries,
-  clients as initialClients,
-  type Enquiry,
-  type EnquiryStage,
-  type Client,
-} from '@/data/mockData';
+import { type Enquiry, type EnquiryStage, type Client } from '@/data/mockData';
 import { formatCurrency, formatDate } from '@/utils/format';
+import { useBuildFlowData } from '@/context/BuildFlowDataContext';
+import { supabase } from '@/lib/supabase';
 
 const stages: EnquiryStage[] = [
   'New',
@@ -23,13 +19,29 @@ const stages: EnquiryStage[] = [
 ];
 
 export function Enquiries() {
-  const [enquiries, setEnquiries] = useState<Enquiry[]>(initialEnquiries);
-  const [clients, setClients] = useState<Client[]>(initialClients);
+  const { update, refresh, records } = useBuildFlowData();
+  const clientRows = records.clients ?? [];
+  const contactById = new Map((records.contacts ?? []).map((row) => [row.id, row]));
+  const clientById = new Map(clientRows.map((row) => [row.id, row]));
+  const liveClients: Client[] = clientRows.map((row) => {
+    const contact = (records.contacts ?? []).find((item) => item.client_id === row.id && item.is_primary) ?? (records.contacts ?? []).find((item) => item.client_id === row.id);
+    return { id: row.id, name: contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') : String(row.name ?? ''), company: String(row.name ?? ''), email: String(contact?.email ?? row.email ?? ''), phone: String(contact?.phone ?? row.phone ?? ''), activeProjects: (records.projects ?? []).filter((project) => project.client_id === row.id && project.status === 'active').length, accountBalance: 0, status: row.status === 'prospect' ? 'Prospect' : row.status === 'inactive' ? 'Inactive' : 'Active', since: String(row.created_at ?? '').slice(0, 7) } as Client;
+  });
+  const liveEnquiries: Enquiry[] = (records.enquiries ?? []).map((row) => {
+    const client = clientById.get(String(row.client_id)); const contact = contactById.get(String(row.contact_id));
+    const stage = row.status === 'proposal' ? 'Quoted' : row.status === 'won' ? 'Won' : row.status === 'lost' ? 'Lost' : row.status === 'qualified' ? 'Qualified' : row.status === 'contacted' || row.status === 'on_hold' ? 'Contacted' : 'New';
+    return { id: row.id, client: contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') : String(client?.name ?? 'Prospect'), company: String(client?.name ?? ''), project: String(row.title ?? ''), value: Number(row.estimated_value ?? 0), stage, date: String(row.created_at ?? '').slice(0, 10), source: String(row.source ?? ''), phone: String(contact?.phone ?? ''), email: String(contact?.email ?? '') } as Enquiry;
+  });
+  const enquiries = liveEnquiries;
+  const clients = liveClients;
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] =
     useState<EnquiryStage | 'All'>('All');
   const [selected, setSelected] = useState<Enquiry | null>(null);
   const [showNew, setShowNew] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   const [form, setForm] = useState({
     client: '',
@@ -54,95 +66,102 @@ export function Enquiries() {
     count: enquiries.filter((e) => e.stage === s).length,
   }));
 
-  function createEnquiry() {
-    if (!form.client || !form.company || !form.project || !form.value) return;
-
-    const newEnquiry: Enquiry = {
-      id: `E${String(enquiries.length + 1).padStart(3, '0')}`,
-      client: form.client,
-      company: form.company,
-      project: form.project,
-      value: Number(form.value),
-      stage: 'New',
-      date: new Date().toISOString().split('T')[0],
-      source: form.source,
-      phone: form.phone,
-      email: form.email,
-    };
-
-    setEnquiries((prev) => [newEnquiry, ...prev]);
-
-    setForm({
-      client: '',
-      company: '',
-      project: '',
-      value: '',
-      source: 'Website',
-      phone: '',
-      email: '',
-    });
-
-    setShowNew(false);
-  }
-
-  function moveStage() {
-    if (!selected) return;
-
-    const currentIndex = stages.indexOf(selected.stage);
-    const nextStage = stages[currentIndex + 1];
-
-    if (!nextStage || nextStage === 'Lost') return;
-
-    const updated = {
-      ...selected,
-      stage: nextStage,
-    };
-
-    setEnquiries((prev) =>
-      prev.map((e) => (e.id === selected.id ? updated : e))
-    );
-
-    setSelected(updated);
-  }
-
-  function convertToClient() {
-    if (!selected) return;
-
-    const exists = clients.some(
-      (c) =>
-        c.name.toLowerCase() === selected.client.toLowerCase() ||
-        c.company.toLowerCase() === selected.company.toLowerCase()
-    );
-
-    if (!exists) {
-      const newClient: Client = {
-        id: `C${String(clients.length + 1).padStart(3, '0')}`,
-        name: selected.client,
-        company: selected.company,
-        email: selected.email,
-        phone: selected.phone,
-        activeProjects: 0,
-        accountBalance: 0,
-        status: 'Active',
-        since: new Date().toLocaleDateString('en-US', {
-          month: 'short',
-          year: 'numeric',
-        }),
-      };
-
-      setClients((prev) => [newClient, ...prev]);
+  async function createEnquiry() {
+    const estimatedValue = Number(form.value);
+    if (!form.client.trim() || !form.company.trim() || !form.project.trim() || !form.value.trim()) {
+      setFormError('Complete the client name, company, project and estimated value.');
+      return;
+    }
+    if (!Number.isFinite(estimatedValue) || estimatedValue <= 0) {
+      setFormError('Enter an estimated value greater than zero.');
+      return;
     }
 
-    const updated = {
-      ...selected,
-      stage: 'Won' as EnquiryStage,
+    const nameParts = form.client.trim().split(/\s+/);
+    setFormError('');
+    setSaving(true);
+    try {
+      const { error } = await supabase.rpc('create_crm_enquiry', {
+        p_company_name: form.company.trim(),
+        p_contact_first_name: nameParts[0],
+        p_contact_last_name: nameParts.slice(1).join(' ') || null,
+        p_email: form.email.trim() || null,
+        p_phone: form.phone.trim() || null,
+        p_title: form.project.trim(),
+        p_description: `Prospect: ${form.client.trim()} · ${form.company.trim()}`,
+        p_source: form.source,
+        p_estimated_value: estimatedValue,
+      });
+      if (error) throw error;
+      await refresh();
+      setForm({ client: '', company: '', project: '', value: '', source: 'Website', phone: '', email: '' });
+      setShowNew(false);
+    } catch (error) {
+      console.error('Unable to save enquiry to BuildFlow:', error);
+      setFormError(error instanceof Error ? error.message : 'Unable to save this enquiry. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function moveStage() {
+    if (!selected || saving) return;
+    const currentIndex = stages.indexOf(selected.stage);
+    const nextStage = stages[currentIndex + 1];
+    if (!nextStage || nextStage === 'Lost') return;
+
+    const statusByStage: Record<EnquiryStage, string> = {
+      New: 'new',
+      Contacted: 'contacted',
+      Qualified: 'qualified',
+      Quoted: 'proposal',
+      Won: 'won',
+      Lost: 'lost',
     };
 
-    setEnquiries((prev) =>
-      prev.map((e) => (e.id === selected.id ? updated : e))
-    );
+    setActionError('');
+    setSaving(true);
+    try {
+      await update('enquiries', selected.id, { status: statusByStage[nextStage] });
+      setSelected({ ...selected, stage: nextStage });
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Unable to update the enquiry stage.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
-    setSelected(updated);
+  async function convertToClient() {
+    if (!selected || saving) return;
+    setActionError('');
+    setSaving(true);
+    try {
+      const { error } = await supabase.rpc('convert_crm_enquiry_to_client', {
+        p_enquiry_id: selected.id,
+      });
+      if (error) throw error;
+      await refresh();
+      setSelected({ ...selected, stage: 'Won' });
+    } catch (error) {
+      console.error('Unable to convert enquiry:', error);
+      setActionError(error instanceof Error ? error.message : 'Unable to convert this enquiry.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function markLost() {
+    if (!selected || saving) return;
+    setActionError('');
+    setSaving(true);
+    try {
+      await update('enquiries', selected.id, { status: 'lost' });
+      setSelected({ ...selected, stage: 'Lost' });
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Unable to mark this enquiry as lost.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -303,23 +322,32 @@ export function Enquiries() {
               </div>
             </div>
 
+            {actionError && <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{actionError}</p>}
             <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-gray-100">
               {selected.stage !== 'Won' &&
                 selected.stage !== 'Lost' && (
                   <button
                     onClick={moveStage}
-                    className="flex items-center gap-1.5 bg-brand-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-brand-700 transition-colors"
+                    disabled={saving}
+                    className="disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 bg-brand-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-brand-700 transition-colors"
                   >
                     Move Stage <ArrowRight size={14} />
                   </button>
                 )}
 
-              {selected.stage !== 'Won' && (
+              {selected.stage !== 'Won' && selected.stage !== 'Lost' && (
                 <button
                   onClick={convertToClient}
-                  className="text-sm font-medium text-gray-600 px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
+                  disabled={saving}
+                  className="disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium text-gray-600 px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
                 >
                   Convert to Client
+                </button>
+              )}
+
+              {selected.stage !== 'Won' && selected.stage !== 'Lost' && (
+                <button onClick={markLost} disabled={saving} className="disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium text-red-600 px-4 py-2 rounded-lg border border-red-200 hover:bg-red-50 transition-colors">
+                  Mark Lost
                 </button>
               )}
             </div>
@@ -334,6 +362,7 @@ export function Enquiries() {
         title="New Enquiry"
       >
         <div className="space-y-4">
+          {formError && <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{formError}</p>}
           <Input
             label="Client Name"
             value={form.client}
@@ -423,9 +452,10 @@ export function Enquiries() {
 
             <button
               onClick={createEnquiry}
-              className="px-4 py-2 text-sm font-medium bg-brand-600 text-white rounded-lg hover:bg-brand-700"
+              disabled={saving}
+              className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 text-sm font-medium bg-brand-600 text-white rounded-lg hover:bg-brand-700"
             >
-              Create Enquiry
+              {saving ? 'Saving…' : 'Create Enquiry'}
             </button>
           </div>
         </div>
@@ -438,11 +468,18 @@ export function Enquiries() {
 }
 
 export function Clients() {
+  const { refresh, records } = useBuildFlowData();
+  const liveClients: Client[] = (records.clients ?? []).map((row) => {
+    const contact = (records.contacts ?? []).find((item) => item.client_id === row.id && item.is_primary) ?? (records.contacts ?? []).find((item) => item.client_id === row.id);
+    return { id: row.id, name: contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') : String(row.name ?? ''), company: String(row.name ?? ''), email: String(contact?.email ?? row.email ?? ''), phone: String(contact?.phone ?? row.phone ?? ''), activeProjects: (records.projects ?? []).filter((project) => project.client_id === row.id && project.status === 'active').length, accountBalance: 0, status: row.status === 'prospect' ? 'Prospect' : row.status === 'inactive' ? 'Inactive' : 'Active', since: String(row.created_at ?? '').slice(0, 7) } as Client;
+  });
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Client | null>(null);
-  const [clients, setClients] = useState<Client[]>(initialClients);
+  const clients = liveClients;
 
   const [showNew, setShowNew] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const [form, setForm] = useState({
     name: '',
@@ -457,34 +494,32 @@ export function Clients() {
       c.company.toLowerCase().includes(search.toLowerCase())
   );
 
-  function createClient() {
-    if (!form.name || !form.company) return;
-
-    const newClient: Client = {
-      id: `C${String(clients.length + 1).padStart(3, '0')}`,
-      name: form.name,
-      company: form.company,
-      email: form.email,
-      phone: form.phone,
-      activeProjects: 0,
-      accountBalance: 0,
-      status: 'Active',
-      since: new Date().toLocaleDateString('en-US', {
-        month: 'short',
-        year: 'numeric',
-      }),
-    };
-
-    setClients((prev) => [newClient, ...prev]);
-
-    setForm({
-      name: '',
-      company: '',
-      phone: '',
-      email: '',
-    });
-
-    setShowNew(false);
+  async function createClient() {
+    if (!form.name.trim() || !form.company.trim()) {
+      setFormError('Enter both a client contact name and company name.');
+      return;
+    }
+    const parts = form.name.trim().split(/\s+/);
+    setFormError('');
+    setSaving(true);
+    try {
+      const { error } = await supabase.rpc('create_crm_client', {
+        p_company_name: form.company.trim(),
+        p_contact_first_name: parts[0],
+        p_contact_last_name: parts.slice(1).join(' ') || null,
+        p_email: form.email.trim() || null,
+        p_phone: form.phone.trim() || null,
+      });
+      if (error) throw error;
+      await refresh();
+      setForm({ name: '', company: '', phone: '', email: '' });
+      setShowNew(false);
+    } catch (error) {
+      console.error('Unable to save client to BuildFlow:', error);
+      setFormError(error instanceof Error ? error.message : 'Unable to save this client. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -678,6 +713,7 @@ export function Clients() {
         title="Add Client"
       >
         <div className="space-y-4">
+          {formError && <p role="alert" className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{formError}</p>}
           <Input
             label="Client Name"
             value={form.name}
@@ -724,9 +760,10 @@ export function Clients() {
 
             <button
               onClick={createClient}
-              className="px-4 py-2 text-sm font-medium bg-brand-600 text-white rounded-lg hover:bg-brand-700"
+              disabled={saving}
+              className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 text-sm font-medium bg-brand-600 text-white rounded-lg hover:bg-brand-700"
             >
-              Add Client
+              {saving ? 'Saving…' : 'Add Client'}
             </button>
           </div>
         </div>
