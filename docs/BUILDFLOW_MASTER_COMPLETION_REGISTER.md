@@ -46,9 +46,9 @@ These records coordinate the active parallel workstreams. The eight-checkpoint r
 | 1 | Application foundation, security and environments | **DONE*** | Treat as complete. Reopen only for a verified defect or release-blocking impact. Preserve the current Dev/Preview/Production isolation and migration controls. |
 | 2 | Functional completion of business modules | **VALIDATE** | Complete the focused authenticated role-based module pass. Retest only verified blockers and material cross-module effects; preserve previously confirmed work. |
 | 3 | Integrated end-to-end construction workflows | **VALIDATE** | Complete CRM → project → BOQ/budget → programme → procurement/receiving → inventory/resources → site execution → finance/variations → reports/client updates. No real transactions for testing. |
-| 4 | Digital construction, BIM and connected project information | **FINISH** | BIM workspace, IFC viewer/revision prototype, BCF coordination and bounded quantity preview are in code. The workspace/viewer are now split into on-demand chunks; Preview passed. Complete schema security/migration, real IFC/BCF tests, trusted extraction persistence, human-reviewed BOQ mapping, schedule/progress links and cost/procurement connections. BIM is active in parallel; acceptance remains sequential. |
+| 4 | Organisations, onboarding and commercial operations | **IN PROGRESS** | Complete organisation setup, admin/role lifecycle, invitations, external-client identity and scoped access, manual onboarding, support and server-enforced entitlement foundations. Prices and allocations remain provisional. |
 | 5 | Integrations, VEA and construction intelligence | **VALIDATE** | Complete authenticated Projects, Finance and Operations VEA tests; finish provider adapters and integration workflows. Keep VEA read-only and retain the three-specialist scope. |
-| 6 | Advanced field operations and connected resources | **LATER / DISCOVERY** | Continue targeted discovery for mobile/offline, geotagged evidence, labour, equipment telematics and supply-chain data. Do not block the first market MVP on advanced capabilities. |
+| 6 | Digital construction, BIM and advanced field operations | **IN PROGRESS** | BIM workspace, IFC viewer/revision prototype, BCF coordination and bounded quantity preview are in code. Complete secure Development migration, real IFC/BCF tests, trusted extraction persistence, human-reviewed BOQ mapping, schedule/progress links and cost/procurement connections. Build useful initial field capabilities without allowing advanced depth to block MVP. |
 | 7 | QA, product polish and commercial readiness | **FINISH** | Finish integrated authenticated UAT, tenant/client boundaries, backup/restore, security decision, dependency-ordered PR review, pricing/entitlements, support and release gates. |
 | 8 | Controlled pilot and market validation | **FINISH** | Prepare 2–3 pilot contractors/companies, one suitable project each, role onboarding, support, baseline measures and go/no-go. No pilot launch before earlier gates pass. |
 
@@ -74,7 +74,7 @@ These records coordinate the active parallel workstreams. The eight-checkpoint r
 
 
 
-### Checkpoint 4 — Digital construction, BIM and connected project information
+### Checkpoint 6 — Digital construction, BIM and advanced field operations
 
 | ID | Work item | Status | Dependency / acceptance evidence |
 |---|---|---|---|
