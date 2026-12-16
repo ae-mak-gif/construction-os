@@ -74,3 +74,12 @@
 - The preview is explicitly non-persistent. It does not insert into bim_elements, alter boq_items, change costs or create procurement/inventory records.
 - Quantity unit references are displayed only when available; unit normalisation, full extraction, durable provenance and trusted persistence remain open.
 - The viewer remains useful if the source IFC has geometry but no exported quantity sets; it must not infer commercial quantities from geometry in this preview increment.
+
+
+## Isolated Development migration preparation — 16 December 2026
+
+- Preparation plan: `docs/bim/BIM_DEVELOPMENT_MIGRATION_PREPARATION.md`.
+- Current BuildFlow Main has no Supabase Development branches and no BIM-specific public tables. The unified Vercel Preview still points to BuildFlow Main, so it is not a separate database environment.
+- The existing BIM SQL proposals remain review-only. No BIM migration, bucket, or storage policy has been applied to Main.
+- The preferred next target is a Supabase Development branch inside the existing BuildFlow Main project, subject to an exact cost quote and explicit cost acceptance. A separate Development project is the fallback. No new project/branch is created as part of preparation.
+- Free-plan recovery procedure: `docs/operations/BUILDFLOW_FREE_TIER_BACKUP_RESTORE_RUNBOOK.md`. Logical database export and Storage object backup remain unverified; an isolated restore rehearsal awaits a Development target.
