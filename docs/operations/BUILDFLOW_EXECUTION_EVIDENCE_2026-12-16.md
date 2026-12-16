@@ -187,3 +187,14 @@ No PR merge, Production deployment, Production migration/restore, client-sharing
 - Commercial assumptions were corrected in commit `cd4028427ad4a64ee6c2af7bdef72fdeaae50a7f`.
 - PR #42 current head after the commercial documentation correction: `cd4028427ad4a64ee6c2af7bdef72fdeaae50a7f`; PR remains Draft, unmerged, and based on `feature/buildflow-bim-viewer`.
 - No organisation/subscription schema, RLS policy, Edge Function, or Production setting was changed in this continuation.
+
+
+## Latest continuation checkpoint — 16 December 2026
+
+- PR #42 head is now `68a8d51f78725db00d0f4d7fddb41b121a1fe62f`; it remains OPEN / DRAFT / UNMERGED, based on `feature/buildflow-bim-viewer`. GitHub currently reports `mergeable: false`.
+- The `main` vs candidate comparison is DIVERGED: 721 commits ahead and 9 behind; main head remains `ba4f61795e5e568d07c59cb388603c6604975fc2`. No direct merge or retarget is safe.
+- Vite/Rolldown performance commit `e7ec7d8` passed CI run #479 and its Preview is READY at https://construction-5pgnlwlhc-aemakazhe-9121s-projects.vercel.app. The separate IFC and fragments chunks remain large but are lazy-loaded with the BIM route.
+- Commercial pricing/quotas are now explicitly marked provisional in the commercial planning document. Preview for that documentation commit `cd402842` is READY at https://construction-8xd198cnt-aemakazhe-9121s-projects.vercel.app.
+- The latest roadmap, master-register and evidence documentation commits have new Vercel deployments queued/building; do not call the newest docs Preview READY until deployment status confirms it.
+- The current checkpoint 4 review is targeted to organisation/onboarding/commercial workflow, not a repeat foundation audit. It found no organisation profile editor or invitation workflow in Settings and no subscription/plan/entitlement tables in BuildFlow Main.
+- No Production, database schema, Edge Function, external sharing or billing configuration was changed.
