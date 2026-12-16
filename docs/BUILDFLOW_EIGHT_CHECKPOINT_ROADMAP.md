@@ -77,7 +77,7 @@ Acceptance evidence:
 - Correct approval boundaries, audit events, stock/cost reconciliation and client visibility.
 
 ### 4. Organisations, onboarding and commercial operations
-**Status: IN PROGRESS — core organisation and role foundations exist; complete onboarding, external-client lifecycle and commercial entitlement acceptance.**
+**Status: IN PROGRESS — role management, project access and external-client identity foundations exist; organisation profile editing, invitations/member lifecycle and subscription/entitlement foundations remain incomplete.**
 
 Scope:
 - Organisation registration and setup, organisation administrators and role assignment.
@@ -86,6 +86,11 @@ Scope:
 - External client identity and project-scoped access, separate from internal organisation membership.
 - Organisation settings, plan entitlements, usage boundaries and subscription foundations.
 - Repeatable customer onboarding, support and account administration.
+
+Current verified gaps:
+- The live `organizations` table has a member SELECT policy but no direct INSERT/UPDATE policy; do not add a direct client-side update path.
+- Settings currently includes role management, project access, security audit history and integration settings, but no organisation-profile editor or invitation/onboarding workflow.
+- BuildFlow Main has no subscription, plan-catalogue or entitlement tables. Tier prices and allocations remain provisional.
 
 Acceptance evidence:
 - An organisation administrator can complete setup and assign the intended internal roles.
