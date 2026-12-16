@@ -115,3 +115,51 @@ These are sequencing and safety blockers, not a request for another approval. Co
 - The latest returned Production deployment history still shows the most recent READY BuildFlow Production deployment on the older `main` commit `1a1e2e87033ffceea1b9b21846055ab3caa0289f`; two newer Production-target attempts were canceled. No Production action was taken.
 - Outstanding release acceptance remains: authenticated internal/external role and tenant UAT; connected end-to-end construction workflows; founder-controlled authenticated VEA runtime test; real IFC/BCF fixture/browser acceptance; protected database and Storage backup plus isolated restore rehearsal; final security and entitlement decisions.
 - Execution constraints remain unchanged: no PR merge, Production deployment/migration/restore, paid upgrade/branch/provider subscription, or client-sharing activation without separate approval. Do not pause/delete BuildFlow Main or InsurAssist. Keep n8n deferred.
+
+
+## Continued execution update — 16 December 2026
+
+### Governing checkpoint alignment
+- The adopted product doctrine explicitly supersedes conflicting checkpoint wording in older engineering notes. The exact eight-checkpoint sequence is now aligned across the doctrine, roadmap and master completion register:
+  1. Application foundation, security and environments.
+  2. Core construction modules and operational capabilities.
+  3. Integrated construction workflows and project control.
+  4. Organisations, onboarding and commercial operations.
+  5. Integrations, VEA and construction intelligence.
+  6. Digital construction, BIM and advanced field operations.
+  7. Comprehensive QA, release readiness and operational reliability.
+  8. Controlled pilot, market validation and expansion.
+- The roadmap and master completion register were updated to remove the earlier numbering conflict. BIM is Checkpoint 6; organisation onboarding and commercial operations are Checkpoint 4. The three-stage strategy document already follows this adopted sequence.
+
+### Current source-control and Preview state
+- PR #42 remains OPEN / DRAFT / UNMERGED; current head `7515d49faf16614f66faa05b9c28d0c018efeac0`; base remains `feature/buildflow-bim-viewer`.
+- Current compare of `main` (`ba4f61795e5e568d07c59cb388603c6604975fc2`) to `integration/unified-market-mvp-preview` is DIVERGED: 715 commits ahead, 9 behind; merge base `1120d44a7f868b0b64d4fd0acabc67c524245b19`. This is not safe for a direct merge or retarget.
+- Vercel deployment for the roadmap alignment commit `b71b360bf6ebf1b4b8d5c69bc9283d08f117f07d` is READY at https://construction-93u73rvcr-aemakazhe-9121s-projects.vercel.app.
+- The next deployment for the master-register alignment commit `7515d49faf16614f66faa05b9c28d0c018efeac0` was BUILDING at the time of the check. The preceding Preview remains READY.
+- No new application-code CI run was triggered by these documentation-only changes. The last confirmed application-code validation remains PR CI run #471 on the preceding application candidate head.
+
+### Current Supabase operational evidence
+- BuildFlow Main remains ACTIVE_HEALTHY. The hosted Development branch list is empty; `tishande-platform-dev` remains INACTIVE. No project or branch was created, paused, deleted or upgraded.
+- Live migration ledger includes the existing core, construction workflow, finance, RBAC, document, inventory, integration and client portal migrations through `20261209122504_harden_client_portal_rpc_execution`. It does not include a BIM migration.
+- `vea-chat` is ACTIVE version 22 and `vea-context` ACTIVE version 4; both require JWT verification.
+- Read-only log aggregation for the last 24 hours found no requests to either VEA function. Recent Edge Function activity returned in the query was for `integration-manager`, not VEA. This does not constitute VEA runtime acceptance; a founder-controlled signed-in test remains necessary.
+- Live counts: `organization_integrations = 0`, `private.organization_integration_secrets = 0`, `client_project_shares = 1`, and zero rows have document or financial client-sharing flags enabled.
+- Security findings remain: leaked-password protection disabled (warning); two informational RLS-without-policy findings on private OAuth state and integration secret tables. Do not add broad policies to private tables merely to silence the informational notices.
+- The Supabase query found informational performance lint findings including unindexed foreign keys. No bulk index migration is proposed without query/workload evidence and an isolated Development test.
+
+### Work completed in this continuation
+- Corrected the roadmap's eight checkpoint headings and moved BIM's detailed workstream to Checkpoint 6, adding the organisation/onboarding/commercial scope at Checkpoint 4.
+- Corrected the master completion register to use the adopted exact eight checkpoint names and updated Checkpoint 4 and 6 status summaries.
+- Kept the three-stage strategy, Miniature Construction OS principle, parallel-cum-sequential execution, n8n deferral and release safety boundaries intact.
+
+### Remaining execution priorities
+1. Continue safe Git source reconciliation research and prepare a main-targeted release candidate without merging or retargeting PR #42.
+2. Prepare/complete automated and controlled authenticated UAT for the Checkpoints 2–3 workflows.
+3. Obtain founder-controlled VEA runtime acceptance; do not fabricate a successful runtime test from static inspection or absence of errors.
+4. Keep BIM schema/persistence gated on an isolated Development database and verified RLS/storage tests.
+5. Select one provider integration only when the user supplies credentials through the provider's secure setup; no integration is currently configured.
+6. Complete backup/restore evidence, role/client denial tests, entitlement lifecycle and release-gate records.
+7. Continue market discovery. No customer interviews or competitor hands-on demonstrations are claimed complete by the desk research and interview guide alone.
+
+### Safety boundary
+No PR merge, Production deployment, Production migration/restore, client-sharing enablement, paid upgrade, new hosted Development branch/project or provider subscription was performed.
