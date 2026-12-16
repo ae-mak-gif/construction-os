@@ -53,3 +53,12 @@ Preferred option: a Supabase Development branch within BuildFlow Main, if its qu
 - Supabase branch/project creation: blocked pending exact cost quote and user acceptance.
 - Applying BIM migration to any database: blocked until isolated Development target and migration review are complete.
 - Production migration, PR merge, Production deployment, client-sharing enablement: require their separate explicit approvals.
+
+## Free-plan isolation investigation — 16 December 2026
+
+- The organisation is on the Free plan and its two active project slots are occupied by BuildFlow Main and InsurAssist. The existing `tishande-platform-dev` project is paused/inactive.
+- With the user's approval to investigate and restore the existing Development project, a restore was attempted. Supabase rejected it because the owner has reached the maximum of two active Free projects. No project was resumed, paused, deleted, upgraded or otherwise modified.
+- Do not pause InsurAssist to free a slot; it is a separate active product. Do not upgrade the organisation solely to obtain a BIM branch without a separate cost decision.
+- The no-cost next route is a local Supabase development stack using the Supabase CLI and Docker, which avoids consuming another hosted project slot. It can support migration generation and synthetic-fixture testing; authenticated cloud UAT and hosted Storage acceptance still require an isolated hosted target.
+- The Supabase deployment guidance confirms local CLI development works on all plans, while hosted Preview Branching requires Pro: https://supabase.com/docs/guides/deployment
+- Therefore the BIM SQL remains unapplied. Continue code/CI fixture work and prepare the local migration workflow; keep hosted Development restoration blocked until a free slot is genuinely available or a separately approved cost path is chosen.
